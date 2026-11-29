@@ -115,6 +115,39 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .pk{height:76px;border-radius:18px;font-weight:900;font-size:18px;box-shadow:0 4px 0 rgba(0,0,0,.3);text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .pk:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
 .pk small{display:block;font-size:11.5px;font-weight:700;opacity:.9}
+/* new game sheet */
+.sheet.su{background:radial-gradient(60% 40% at 0% 0%,rgba(228,59,47,.35),transparent 70%),radial-gradient(60% 40% at 100% 0%,rgba(31,116,220,.4),transparent 70%),
+  radial-gradient(60% 35% at 0% 100%,rgba(243,184,21,.22),transparent 70%),radial-gradient(60% 35% at 100% 100%,rgba(47,158,72,.3),transparent 70%),#2a1f5c;padding-top:14px}
+.fanart{display:flex;justify-content:center;height:78px;margin:0 0 2px}
+.fanart .cd{margin:0 -6px;box-shadow:0 4px 10px rgba(0,0,0,.45);animation:deal .5s cubic-bezier(.2,1.3,.4,1) backwards}
+.fanart .cd:nth-child(2){animation-delay:.06s}.fanart .cd:nth-child(3){animation-delay:.12s}.fanart .cd:nth-child(4){animation-delay:.18s}
+@keyframes deal{from{transform:translateY(40px) rotate(0);opacity:0}}
+.su h3{font-size:23px;margin:4px 0 10px}
+.rules{display:flex;gap:6px}
+.rules>div{flex:1;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 4px 7px;text-align:center;font-size:11.5px;font-weight:800;line-height:1.2;opacity:.95}
+.ri{display:flex;justify-content:center;align-items:center;gap:3px;height:26px;margin:0 auto 4px}
+.ri i{width:15px;height:22px;border-radius:3px;border:2px solid #fff}
+.ri.wild{width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:conic-gradient(#e43b2f 0 25%,#1f74dc 0 50%,#2f9e48 0 75%,#f3b815 0)}
+.ri.uno{width:fit-content;height:24px;padding:0 9px;margin:1px auto 5px;display:flex;border-radius:99px;background:#e43b2f;font-weight:900;font-size:12.5px;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.su .lab{margin:14px 2px 7px}
+.pb{gap:5px;padding:10px 4px 9px}
+.pb b{font-size:13px;font-weight:800}
+.faces{display:flex;justify-content:center;height:34px;align-items:center}
+.faces i{font-style:normal;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid #2a1f5c;display:flex;align-items:center;justify-content:center;font-size:18px;margin-left:-9px}
+.faces i:first-child{margin-left:0}
+.pb.on .faces i{background:rgba(255,214,102,.3)}
+.su .lvls{flex-direction:row;gap:8px}
+.su .lv{flex:1;flex-direction:column;align-items:center;text-align:center;gap:1px;padding:10px 4px 8px;border-radius:18px}
+.su .lv em{font-style:normal;font-size:28px;line-height:1.1}
+.su .lv b{min-width:0;font-size:15px}
+.su .lv span{font-size:11.5px}
+.su .lv i{margin:2px 0 0;font-size:11px;min-height:13px}
+.lv.e{background:linear-gradient(160deg,rgba(47,158,72,.55),rgba(47,158,72,.18))}
+.lv.m{background:linear-gradient(160deg,rgba(243,184,21,.55),rgba(243,184,21,.16))}
+.lv.h{background:linear-gradient(160deg,rgba(228,59,47,.6),rgba(228,59,47,.18))}
+.su .lv.on{border-color:#fff;box-shadow:0 0 16px rgba(255,255,255,.35);transform:scale(1.04)}
+.su .lv{transition:transform .15s}
+.btn.deal{background:linear-gradient(90deg,#e43b2f,#f3b815 35%,#2f9e48 68%,#1f74dc);color:#fff;font-size:17px;font-weight:900;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 .toast{position:fixed;left:50%;top:28%;transform:translateX(-50%);background:rgba(0,0,0,.78);padding:9px 16px;border-radius:99px;font-weight:800;font-size:14.5px;z-index:60;pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){#unoBtn,#deck.glow .cb:last-of-type{animation:none}}
 </style></head><body>
@@ -139,22 +172,32 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
   </div>
   <div id="hand"></div>
 </div>
-<div class="overlay" id="setup" hidden><div class="sheet">
-  <h3>New game of Uno</h3>
-  <p>Match the top card's color or number. Wilds go on anything. Tap <b>UNO!</b> when you're down to two cards — if you get caught, draw 2.</p>
-  <div class="lab">Players</div>
+<div class="overlay" id="setup" hidden><div class="sheet su">
+  <div class="fanart" aria-hidden="true">
+    <div class="cd b" style="--cw:46px;transform:rotate(-22deg) translate(12px,8px)"><div class="in"><span class="k tl">⇄</span><div class="ov"><b>⇄</b></div></div></div>
+    <div class="cd y" style="--cw:46px;transform:rotate(-7deg) translateY(-2px)"><div class="in"><span class="k tl">7</span><div class="ov"><b>7</b></div></div></div>
+    <div class="cd w" style="--cw:46px;transform:rotate(8deg) translateY(-2px)"><div class="in"><span class="k tl">+4</span><div class="ov"><b>+4</b></div></div></div>
+    <div class="cd r" style="--cw:46px;transform:rotate(23deg) translate(-12px,8px)"><div class="in"><span class="k tl">+2</span><div class="ov"><b>+2</b></div></div></div>
+  </div>
+  <h3>Let's play Uno!</h3>
+  <div class="rules">
+    <div><span class="ri"><i style="background:#e43b2f"></i><i style="background:#e43b2f"></i></span>Match color<br>or number</div>
+    <div><span class="ri wild"></span>Wilds go<br>on anything</div>
+    <div><span class="ri uno">UNO!</span>Tap it at<br>2 cards</div>
+  </div>
+  <div class="lab">Who's playing?</div>
   <div class="pls">
-    <button class="pb" data-n="2">2<small>you + Benji</small></button>
-    <button class="pb" data-n="3">3<small>+ Gator</small></button>
-    <button class="pb" data-n="4">4<small>+ Owl</small></button>
+    <button class="pb" data-n="2"><span class="faces"><i>🐶</i></span><b>2 players</b></button>
+    <button class="pb" data-n="3"><span class="faces"><i>🐶</i><i>🐊</i></span><b>3 players</b></button>
+    <button class="pb" data-n="4"><span class="faces"><i>🐶</i><i>🐊</i><i>🦉</i></span><b>4 players</b></button>
   </div>
-  <div class="lab">Difficulty</div>
+  <div class="lab">How tough?</div>
   <div class="lvls">
-    <button class="lv" data-lv="easy"><b>Easy</b><span>Plays whatever. Forgets to say Uno.</span><i id="rEasy"></i></button>
-    <button class="lv" data-lv="medium"><b>Medium</b><span>Saves its wilds and plays smart-ish.</span><i id="rMedium"></i></button>
-    <button class="lv" data-lv="hard"><b>Hard</b><span>Hits you with +2s when you're close. Never forgets Uno.</span><i id="rHard"></i></button>
+    <button class="lv e" data-lv="easy"><em>😊</em><b>Easy</b><span>Forgets Uno</span><i id="rEasy"></i></button>
+    <button class="lv m" data-lv="medium"><em>😏</em><b>Medium</b><span>Plays smart</span><i id="rMedium"></i></button>
+    <button class="lv h" data-lv="hard"><em>😈</em><b>Hard</b><span>No mercy</span><i id="rHard"></i></button>
   </div>
-  <div class="row2"><button class="btn" id="cancel">Cancel</button><button class="btn go" id="start">Deal</button></div>
+  <div class="row2"><button class="btn" id="cancel">Cancel</button><button class="btn go deal" id="start">Deal ’em!</button></div>
   <button class="small" id="resetSc">Reset scores</button>
 </div></div>
 <div class="overlay mid" id="pick" hidden><div class="card">
@@ -475,7 +518,7 @@ function openSetup(first){
   const paint=()=>{
     document.querySelectorAll('.pb').forEach(b=>b.classList.toggle('on',+b.dataset.n===s.players));
     document.querySelectorAll('.lv').forEach(b=>b.classList.toggle('on',b.dataset.lv===s.level));
-    for(const k of ['easy','medium','hard']){const c=D.sc[k];$('#r'+k[0].toUpperCase()+k.slice(1)).textContent=c[1]?`${c[0]} of ${c[1]} won`:''}
+    for(const k of ['easy','medium','hard']){const c=D.sc[k];$('#r'+k[0].toUpperCase()+k.slice(1)).textContent=c[1]?`🏆 ${c[0]} of ${c[1]}`:''}
   };
   document.querySelectorAll('.pb').forEach(b=>b.onclick=()=>{s.players=+b.dataset.n;paint()});
   document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{s.level=b.dataset.lv;paint()});
