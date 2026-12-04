@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #scene{position:fixed;inset:0;z-index:0}
 #scene svg{width:100%;height:100%;display:block}
 /* the ground under Benji fades into the page color, so whatever iPhone shows below the page matches the art */
-#scene::after{content:'';position:absolute;left:0;right:0;bottom:0;height:min(9vh,80px);pointer-events:none;background:linear-gradient(180deg,rgba(27,22,48,0) 0%,rgba(27,22,48,.75) 55%,#1b1630 100%)}
+#scene::after{content:'';position:absolute;left:0;right:0;bottom:0;height:min(15vh,130px);pointer-events:none;background:linear-gradient(180deg,rgba(27,22,48,0) 0%,rgba(27,22,48,.06) 22%,rgba(27,22,48,.2) 42%,rgba(27,22,48,.42) 60%,rgba(27,22,48,.68) 76%,rgba(27,22,48,.9) 90%,#1b1630 100%)}
 .screen{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .screen.on{display:flex}
@@ -68,10 +68,10 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .tile .beta{position:absolute;top:5px;right:5px;font-size:8.5px;font-weight:900;letter-spacing:.5px;background:#ffc72c;color:#3a2405;border-radius:6px;padding:1px 4px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .tile .beta.dev{background:#7fd8ff;color:#06283a;left:7px;right:auto;top:7px}
 .tile.locked .lk{width:62px;height:62px;display:flex;align-items:center;justify-content:center;font-size:26px;border-radius:16px;background:rgba(255,255,255,.08)}
-.hsbar{display:block;width:calc(100% - 32px);max-width:428px;margin:6px auto 0;border:1px solid rgba(255,209,102,.45);border-radius:18px;padding:13px;
-  background:rgba(20,14,48,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.28);font-weight:900;font-size:17px;color:#ffd166;flex:none}
+.hsbar{display:block;width:calc(100% - 32px);max-width:428px;margin:4px auto 0;border:1px solid rgba(255,209,102,.5);border-radius:16px;padding:9px;
+  background:rgba(20,14,48,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.35);font-weight:900;font-size:15px;color:#ffd166;flex:none}
 .hsbar:active{transform:scale(.97)}
-.mfoot{margin:10px 0 0;font-size:12px;font-weight:700;opacity:.7;text-align:center;padding:0 20px}
+.mfoot{margin:24px 0 6px;font-size:12px;font-weight:700;opacity:.7;text-align:center;padding:0 20px}
 /* welcome + players */
 .mhead,.tiles,.hsbar,.mfoot{transition:transform .55s cubic-bezier(.2,.8,.3,1),opacity .4s}
 .mbtns{position:absolute;top:calc(8px + env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;z-index:3;pointer-events:none;transition:opacity .3s}
@@ -675,6 +675,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   </header>
   <div class="mshelf" id="mShelf"></div>
   <div class="tiles" id="tiles"></div>
+  <div class="mfoot" id="mfoot" hidden></div>
   </div>
   <div class="mtoast" id="mToast" hidden></div>
   <div class="mupd" id="mUpd" hidden>✨ New update ready <button id="mUpdGo">Update</button></div>
@@ -683,7 +684,6 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
     <form id="welForm" hidden><input id="welName" maxlength="16" placeholder="Your name" autocomplete="off" autocapitalize="words"><button class="go" type="submit">Let's play</button><button class="skip" type="button" id="welSkip">Skip for now</button></form></div>
   <div class="peekhint">Tap anywhere to see the games</div>
   <button class="hsbar" id="hsBtn">🏆 High Scores</button>
-  <div class="mfoot" id="mfoot"></div>
 </section>
 <div class="overlay" id="pSheet" hidden><div class="sheet psheet"><h3>Who's playing?</h3><p>Each player gets their own scores and saves on this phone.</p>
   <div class="plist" id="pList"></div>
