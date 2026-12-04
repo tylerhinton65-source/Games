@@ -92,6 +92,10 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #menu.peek .tiles,#menu.peek .hsbar,#menu.peek .mfoot{transform:translateY(105vh);pointer-events:none}
 #menu.welcome .tiles,#menu.welcome .hsbar,#menu.welcome .mfoot{pointer-events:none}
 #menu.welcome .tile,#menu.welcome .hsbar,#menu.welcome .mfoot{opacity:0}
+.chead{transition:opacity .4s}
+#menu.welcome .chead{opacity:0}
+#menu.peek .chead{opacity:0}
+.tiles.pop .chead{animation:tfade .7s ease .1s backwards}
 #menu.peek .mhead{transform:translateY(-140%)}
 #menu.peek .mbtns .r,#menu.peek .mbtns .tst{opacity:0;pointer-events:none}
 /* tiles drift up and fade in, one after another — calm, no bounce */
@@ -101,6 +105,27 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes tfade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.tiles.pop .tile{animation:tfade .4s ease backwards}}
 .plist .opt.sel{outline:3px solid #ffd166}
+/* categories: chips + sections (Main Attractions gets big 2-up tiles) */
+#tiles.tiles{display:block}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tsec{margin-top:6px}
+.tsec+.tsec{margin-top:4px}
+.chead{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:34px 2px 12px;text-align:left}
+.tsec:first-child .chead{padding-top:22px}
+.chead>span{font-size:21px;font-weight:900;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.chead i{flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,209,102,.75),rgba(255,209,102,0))}
+.chead small{font-size:12px;font-weight:800;opacity:.75;display:flex;align-items:center;gap:6px;white-space:nowrap;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.chead .car{display:inline-block;transition:transform .2s;font-size:12px}
+.tsec.fold .car{transform:rotate(-90deg)}
+.tsec.fold .tgrid{display:none}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:14px 2px 2px;margin:0 -2px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(20,14,48,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:7px 13px;font-weight:800;font-size:13px;white-space:nowrap}
+.chip.on{background:#ffd166;color:#2a1a00;border-color:#ffd166}
+.chip:last-child{margin-right:16px}
+.tgrid.mainx .tile{border-color:rgba(255,209,102,.6);box-shadow:0 6px 18px rgba(0,0,0,.28),0 0 0 1px rgba(255,209,102,.18)}
+.tgrid .tile .tx{display:contents}
+.tgrid .tile .td{display:none}
 /* Jump back in (last 3 played, per player) + favorites */
 .mshelf{width:100%;max-width:460px;padding:0 16px;transition:transform .55s cubic-bezier(.2,.8,.3,1),opacity .4s}
 .mlab{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:18px 2px 8px;font-size:13px;font-weight:900;letter-spacing:.02em;text-shadow:0 2px 6px rgba(0,0,0,.6)}
@@ -1666,26 +1691,52 @@ const favs=()=>{const f=store.get('tg_favs',[]);return Array.isArray(f)?f:[]};
 const recents=()=>{const r=store.get('tg_recent',[]);return Array.isArray(r)?r.filter(id=>GAMES.some(g=>g.id===id&&!g.locked)):[]};
 function noteRecent(id){if(!GAMES.some(g=>g.id===id))return;store.set('tg_recent',[id,...recents().filter(x=>x!==id)].slice(0,3))}
 const icoOf=g=>typeof g.icon==='function'?g.icon():g.icon;
+const CATS=[
+  {id:'main',name:'Main Attractions',chip:'🎪 Main',order:['swamp','patch','cabin','ranch']},
+  {id:'puzzle',name:'Puzzles',chip:'🧩 Puzzles',order:['sort','blocks','2048','words','mines']},
+  {id:'arcade',name:'Arcade',chip:'🕹️ Arcade',order:['snake','bounce','gate','copter']},
+  {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','chess','checkers','c4','ttt']}];
+// a game can also set cat:'puzzle' etc. in GAMES; anything unlisted lands in Arcade
+const catOf=g=>g.cat||(CATS.find(c=>c.order.includes(g.id))||CATS[2]).id;
+let menuCat=null;const SHOW_CHIPS=false;
+const folds=()=>{const f=store.get('tg_menu_fold',[]);return Array.isArray(f)?f:[]};
+function tileHTML(g,i,f){
+  if(g.locked)return `<div class="tile locked"><div class="lk">🔒</div><div class="tn">Soon</div><div class="ts">&nbsp;</div></div>`;
+  const on=f.includes(g.id);
+  return `<button class="tile" data-game="${g.id}" aria-label="${g.name}" style="--i:${i};${g.style||''}"><span class="fav${on?' on':''}" data-fav="${g.id}" role="button" aria-label="${on?'Unfavorite':'Favorite'} ${g.name}">${on?'★':'☆'}</span>${icoOf(g)}<span class="tx"><div class="tn">${g.name}</div><div class="td">${g.desc||''}</div><div class="ts">${g.stats?g.stats():''}</div></span>${g.beta?'<span class="beta">BETA</span>':''}${g.dev?'<span class="beta dev">DEV</span>':''}</button>`;
+}
 function renderTiles(){
-  // the games Tyler and Lauren play most come first; favorites still jump above everything
-  const TOP=['swamp','patch','cabin','sort'],rank=g=>{const i=TOP.indexOf(g.id);return i<0?TOP.length:i};
-  const ordered=GAMES.map((g,i)=>[g,i]).sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]).map(x=>x[0]);
-  const f=favs(),list=[...ordered.filter(g=>f.includes(g.id)),...ordered.filter(g=>!f.includes(g.id))];
-  $('#tiles').innerHTML=list.map((g,i)=>g.locked
-    ?`<div class="tile locked"><div class="lk">🔒</div><div class="tn">Soon</div><div class="ts">&nbsp;</div></div>`
-    :`<button class="tile" data-game="${g.id}" aria-label="${g.name}" style="--i:${i};${g.style||''}"><span class="fav${f.includes(g.id)?' on':''}" data-fav="${g.id}" role="button" aria-label="${f.includes(g.id)?'Unfavorite':'Favorite'} ${g.name}">${f.includes(g.id)?'★':'☆'}</span>${icoOf(g)}<div class="tn">${g.name}</div><div class="ts">${g.stats?g.stats():''}</div>${g.beta?'<span class="beta">BETA</span>':''}${g.dev?'<span class="beta dev">DEV</span>':''}</button>`).join('');
+  if(menuCat===null)menuCat=SHOW_CHIPS?store.get('tg_menu_cat','all'):'all';
+  if(menuCat!=='all'&&!CATS.some(c=>c.id===menuCat))menuCat='all';
+  const f=favs(),fd=folds();let n=0;
+  const sec=(id,name,games,big,count)=>games.length?`<div class="tsec${fd.includes(id)&&menuCat==='all'?' fold':''}" data-sec="${id}"><button class="chead" data-fold="${id}"><span>${name}</span><i></i><small>${count||games.length+' game'+(games.length>1?'s':'')}${menuCat==='all'?'<span class="car">▾</span>':''}</small></button><div class="tgrid${big?' mainx':''}">${games.map(g=>tileHTML(g,n++,f)).join('')}</div></div>`:'';
+  let html='';
+  if(menuCat==='all'){
+    const fg=f.map(id=>GAMES.find(g=>g.id===id)).filter(Boolean);
+    html+=sec('fav','Favorites',fg,false);
+  }
+  for(const c of CATS){
+    if(menuCat!=='all'&&menuCat!==c.id)continue;
+    const list=GAMES.filter(g=>catOf(g)===c.id&&(menuCat!=='all'||!f.includes(g.id)))
+      .sort((a,b)=>{const ia=c.order.indexOf(a.id),ib=c.order.indexOf(b.id);return (ia<0?99:ia)-(ib<0?99:ib)});
+    html+=sec(c.id,c.name,list,c.id==='main');
+  }
+  $('#tiles').innerHTML=html;
   const r=recents().map(id=>GAMES.find(g=>g.id===id));
   $('#mShelf').innerHTML=(r.length?`<div class="mlab"><span>▶ Jump back in</span></div><div class="jbi">${r.map(g=>
-    `<button class="jbc" data-game="${g.id}" aria-label="${g.name}"><div class="ico" style="${g.style||''};border-radius:10px;padding:2px">${icoOf(g)}</div><b>${g.name}</b></button>`).join('')}</div>`:'')+
-    `<div class="mlab"><span>${f.length?'⭐ Favorites':'All games'}</span><small>Tap ☆ to favorite</small></div>`;
+    `<button class="jbc" data-game="${g.id}" aria-label="${g.name}"><div class="ico" style="${g.style||''};border-radius:10px;padding:2px">${icoOf(g)}</div><b>${g.name}</b></button>`).join('')}</div>`:'')+(SHOW_CHIPS?
+    `<div class="chips" role="tablist">${[{id:'all',chip:'All'},...CATS].map(c=>`<button class="chip${menuCat===c.id?' on':''}" data-cat="${c.id}" role="tab">${c.chip}</button>`).join('')}</div>`:'');
 }
 let mtT=0;function mToast(m){const t=$('#mToast');t.textContent=m;t.hidden=false;clearTimeout(mtT);mtT=setTimeout(()=>t.hidden=true,1800)}
 function toggleFav(id){const f=favs(),on=!f.includes(id);store.set('tg_favs',on?[...f,id]:f.filter(x=>x!==id));
-  const g=GAMES.find(x=>x.id===id);renderTiles();mToast(on?`⭐ ${g.name} moved to the top`:`${g.name} removed from favorites`);try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
+  const g=GAMES.find(x=>x.id===id);renderTiles();mToast(on?`⭐ ${g.name} added to Favorites`:`${g.name} removed from favorites`);try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
 $('#tiles').addEventListener('click',e=>{
   const star=e.target.closest('[data-fav]');if(star){e.stopPropagation();toggleFav(star.dataset.fav);return}
+  const fh=e.target.closest('[data-fold]');if(fh){if(menuCat!=='all')return;const id=fh.dataset.fold,f=folds();store.set('tg_menu_fold',f.includes(id)?f.filter(x=>x!==id):[...f,id]);fh.parentNode.classList.toggle('fold');return}
   const b=e.target.closest('[data-game]');if(b)go(b.dataset.game)});
-$('#mShelf').addEventListener('click',e=>{const b=e.target.closest('[data-game]');if(b)go(b.dataset.game)});
+$('#mShelf').addEventListener('click',e=>{
+  const c=e.target.closest('[data-cat]');if(c){menuCat=c.dataset.cat;store.set('tg_menu_cat',menuCat);const x=$('#mShelf .chips').scrollLeft;renderTiles();$('#mShelf .chips').scrollLeft=x;return}
+  const b=e.target.closest('[data-game]');if(b)go(b.dataset.game)});
 function go(id){
   // replaceState (not location.hash=) so opening a game adds no back-history: an accidental edge swipe can't back out of a game
   try{ history.replaceState(null,'',location.pathname+location.search+(id?'#'+id:'')) }catch(e){}
