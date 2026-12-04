@@ -65,7 +65,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 #acts{height:48px;display:flex;align-items:center;justify-content:center;gap:10px}
 .ab{border-radius:99px;padding:10px 20px;font-weight:900;font-size:16px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
 .ab:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
-#unoBtn{background:#e43b2f;font-size:18px;letter-spacing:.03em;animation:pulse 1s ease-in-out infinite}
+#unoBtn{background:#e43b2f;font-size:18px;letter-spacing:.03em;animation:pulse 1s ease-in-out infinite;padding:5px 22px;line-height:1.05}
+#unoBtn small{display:block;font-size:10px;font-weight:800;letter-spacing:.02em;opacity:.9;text-transform:none}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 #passBtn{background:rgba(255,255,255,.2)}
 #catchBtn{background:#ff9a2e;color:#3a1a00}
@@ -166,7 +167,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
   </div>
   <div class="stat" id="stat">&nbsp;</div>
   <div id="acts">
-    <button class="ab" id="unoBtn" hidden>UNO!</button>
+    <button class="ab" id="unoBtn" hidden aria-label="UNO! Tap before you play your next card">UNO!<small>tap before you play</small></button>
     <button class="ab" id="passBtn" hidden>Keep it · Pass</button>
     <button class="ab" id="catchBtn" hidden>Catch!</button>
   </div>
@@ -446,7 +447,7 @@ async function playCard(s,card,color){
   if(s===0&&h.length===1&&!G.uno[0]&&Math.random()<CATCH_P[G.lv]){
     await sleep(500);if(my!==gen)return;
     const c=1+Math.floor(Math.random()*(G.n-1));
-    toast(`${NAMES[c]} caught you! You forgot UNO — draw 2`);status(`${NAMES[c]} caught you!`,'Tap UNO! when you\'re down to two cards.');
+    toast(`${NAMES[c]} caught you! You forgot UNO — draw 2`);status(`${NAMES[c]} caught you!`,'Tap UNO! before you play your second-to-last card.');
     await drawCards(0,2);if(my!==gen)return;await sleep(300);if(my!==gen)return;
   }
   let next=step(s);
