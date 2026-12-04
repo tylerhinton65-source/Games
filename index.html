@@ -694,6 +694,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <section id="gate" class="screen" style="background:#141a24"><iframe id="gateFrame" title="Gate Dash" style="flex:1;width:100%;border:0;display:block;background:#141a24"></iframe></section>
 <section id="swamp" class="screen" style="background:#0e1a14;padding:0"><iframe id="swampFrame" title="Swamp Defense" allow="fullscreen" allowfullscreen style="flex:1;width:100%;border:0;display:block;background:#0e1a14"></iframe></section>
 <section id="c4" class="screen" style="background:#101a33"><iframe id="c4Frame" title="Connect Four" style="flex:1;width:100%;border:0;display:block;background:#101a33"></iframe></section>
+<section id="copter" class="screen" style="background:#2a1630"><iframe id="copterFrame" title="Canyon Copter" style="flex:1;width:100%;border:0;display:block;background:#2a1630"></iframe></section>
 <section id="chess" class="screen" style="background:#1d2433"><iframe id="chessFrame" title="Chess" style="flex:1;width:100%;border:0;display:block;background:#1d2433"></iframe></section>
 <section id="uno" class="screen" style="background:#1c1446"><iframe id="unoFrame" title="Uno" style="flex:1;width:100%;border:0;display:block;background:#1c1446"></iframe></section>
 <section id="checkers" class="screen" style="background:#14251c"><iframe id="ckFrame" title="Checkers" style="flex:1;width:100%;border:0;display:block;background:#14251c"></iframe></section>
@@ -1675,7 +1676,11 @@ const GAMES=[
   {id:'chess',name:'Chess',desc:'Chill chess vs a computer that makes mistakes — Easy, Medium, Hard',
    style:'background:linear-gradient(160deg,rgba(92,120,176,.94),rgba(34,44,72,.94))',
    icon:()=>Chess.icon(),
-   stats(){return Chess.stats()}}
+   stats(){return Chess.stats()}},
+  {id:'copter',name:'Canyon Copter',desc:'Hold to fly up, let go to drop — dodge the canyon walls',
+   style:'background:linear-gradient(160deg,rgba(240,138,60,.92),rgba(122,44,58,.94))',
+   icon:()=>Copter.icon(),
+   stats(){return Copter.stats()}}
 ];
 const TAGS=['Offline arcade · Benji approved','No Wi-Fi? No problem.','Airplane-mode friendly','Campfire certified 🔥','Good boy edition 🐾'];
 function showMenu(){
@@ -1745,8 +1750,8 @@ function go(id){
 function route(id){
   if(id===undefined)id=location.hash.slice(1);
   if(id)noteRecent(id);
-  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();
-  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='scores')HS.open();else showMenu();
+  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();Copter.close();
+  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='scores')HS.open();else showMenu();
 }
 window.addEventListener('hashchange',()=>route());
 
@@ -4888,6 +4893,19 @@ const C4M=(()=>{
   };
 })();
 
+/* Canyon Copter lives in copter.html (runs in a frame, like Connect Four); saves tg_copter per player */
+const Copter=(()=>{
+  const scr=$('#copter'),fr=$('#copterFrame');let open=false;
+  return{
+    icon:()=>`<svg class="ico" viewBox="0 0 84 84"><defs><clipPath id="ccclip"><rect x="10" y="10" width="64" height="64" rx="12"/></clipPath><linearGradient id="ccsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2058"/><stop offset="1" stop-color="#e0805a"/></linearGradient></defs><g clip-path="url(#ccclip)"><rect x="10" y="10" width="64" height="64" fill="url(#ccsky)"/><path d="M10 10H74V19L64 22L52 18L40 23L28 19L18 21L10 19Z" fill="#b5502c"/><path d="M10 74H74V65L62 62L50 67L38 63L26 66L16 62L10 65Z" fill="#b5502c"/><path d="M10 19L18 21L28 19L40 23L52 18L64 22L74 19M10 65L16 62L26 66L38 63L50 67L62 62L74 65" stroke="#ffb36b" stroke-width="1.6" fill="none"/><circle cx="18" cy="45" r="2.6" fill="#fff3e0" opacity=".45"/><circle cx="22.5" cy="44" r="2" fill="#fff3e0" opacity=".6"/></g><g transform="translate(48 43) scale(.82)"><path d="M-6 -4L-30 -3L-30 2L-6 4Z" fill="#c8322a"/><path d="M-28 -3L-34 -11L-30 -11L-24 -3Z" fill="#9a221c"/><path d="M-16 13L14 13Q18 13 19 10M-10 9L-8 13M6 9L4 13" stroke="#3a2a2a" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse rx="15" ry="10" fill="#e8402c"/><rect x="-14" y="1" width="26" height="3" fill="#ffd23f"/><ellipse cx="8" cy="-2" rx="6.5" ry="5" fill="#bfe8ff"/><rect x="-2" y="-14" width="4" height="5" fill="#3a2a2a"/><rect x="-26" y="-15.2" width="52" height="2.4" rx="1" fill="#2a2020"/></g></svg>`,
+    stats(){const d=store.get('tg_copter',null);return d&&d.best?`Best ${d.best.toLocaleString()} m`:'New!'},
+    row(g){const d=g('tg_copter',null);return d&&d.best?{v:d.best,t:`${d.best.toLocaleString()} m`,s:d.played?`${d.played} flight${d.played>1?'s':''}`:''}:null},
+    open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
+      fr.src='copter.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+  };
+})();
+
 /* Uno lives in uno.html (runs in a frame, like Connect Four); saves tg_uno per player */
 const UnoM=(()=>{
   const scr=$('#uno'),fr=$('#unoFrame');let open=false;
@@ -4957,6 +4975,7 @@ const HS=(()=>{
     uno:g=>UnoM.row(g),
     chess:g=>Chess.row(g),
     checkers:g=>Ck.row(g),
+    copter:g=>Copter.row(g),
     ttt:g=>{const t=g('tg_ttt',null);if(!t||!t.sc)return null;const w=['easy','medium','hard'].reduce((a,k)=>a+((t.sc[k]||[0])[0]|0),0);
       const h=t.sc.hard||[0,0,0];if(!w&&!h[1])return null;return{v:w*1000+(h[1]|0),t:`${w} win${w===1?'':'s'}`,s:h[1]?`${h[1]} tie${h[1]>1?'s':''} vs Hard`:''}}
   };
