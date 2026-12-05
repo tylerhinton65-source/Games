@@ -15,14 +15,26 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .ahBar{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;position:relative;z-index:2}
 .ahTb{background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;min-width:44px}
 .ahTb:active{background:rgba(255,255,255,.28)}
-.ahHud{flex:1;display:flex;justify-content:center;gap:6px;min-width:0}
-.ahHud{align-items:stretch}
-.ahSc{display:flex;align-items:center;gap:7px;border-radius:12px;padding:4px 9px;min-width:0;flex:1 1 0;max-width:118px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
-.ahSc span{flex:1;min-width:0;font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ahSc b{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
-.ahSc.ahP0{background:#2a3f7a}.ahSc.ahP1{background:#e8622c;flex-direction:row-reverse;text-align:right}
-.ahMid{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 2px;flex:none}
-.ahMid small{font-size:9px;font-weight:900;opacity:.7;letter-spacing:.3px;line-height:1.05;text-align:center}
+.ahHud{flex:1;display:flex;align-items:stretch;justify-content:center;min-width:0;max-width:300px;margin:0 auto;border-radius:14px;padding:3px;
+  background:linear-gradient(180deg,#3a3f4c,#1a1d24);box-shadow:0 3px 8px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18);border:1px solid #0c0e12}
+.ahSc{position:relative;display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 0;padding:4px 5px 4px 8px;border-radius:11px 4px 4px 11px;overflow:hidden;
+  background:linear-gradient(180deg,var(--lt),var(--c) 55%,var(--dk));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.25)}
+.ahSc::after{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));pointer-events:none}
+.ahSc span{flex:1;min-width:0;font-size:11.5px;font-weight:900;line-height:1.05;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;text-shadow:0 1px 1px rgba(0,0,0,.45)}
+.ahSc b{flex:none;min-width:34px;text-align:center;font:900 23px/1 ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums;color:#ffcf4a;
+  background:#0b0c10;border-radius:7px;padding:4px 4px 3px;box-shadow:inset 0 2px 4px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.12);
+  text-shadow:0 0 6px rgba(255,190,40,.85),0 0 14px rgba(255,150,20,.45)}
+.ahSc.ahP1{flex-direction:row-reverse;text-align:right;padding:4px 8px 4px 5px;border-radius:4px 11px 11px 4px}
+.ahSc.ahFlash b{animation:ahFlash .9s ease-out}
+@keyframes ahFlash{0%{transform:scale(1.35);color:#fff;text-shadow:0 0 12px #fff,0 0 24px #ffcf4a}100%{transform:scale(1)}}
+.ahMid{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 4px;flex:none;gap:1px}
+.ahMid i{display:block;width:14px;height:5px;border-radius:50%;background:#111;box-shadow:0 1px 0 rgba(255,255,255,.25),inset 0 -1px 0 #444;margin-bottom:2px}
+.ahMid small{font-size:9px;font-weight:900;color:#c9d2e0;letter-spacing:.6px;line-height:1.05;text-align:center}
+.ahMid small+small{color:#ffcf4a}
+.ahSw{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.ahSw button{width:29px;height:29px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--lt),var(--c) 60%,var(--dk));box-shadow:inset 0 0 0 5px rgba(0,0,0,.18),0 2px 0 rgba(0,0,0,.2)}
+.ahSw button.ahOn{outline:3px solid #3a2218;outline-offset:2px}
+.ahSw button:disabled{opacity:.25}
 #ahStage{flex:1;min-height:0;position:relative;touch-action:none;overflow:hidden}
 #ahCv{position:absolute;inset:0;width:100%;height:100%;display:block}
 @keyframes ahPop{from{transform:scale(.85);opacity:0}}
@@ -53,7 +65,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 <div id="ahApp">
   <div class="ahBar">
     <button class="ahTb" id="ahBack" aria-label="Back to games">‹</button>
-    <div class="ahHud"><div class="ahSc ahP0"><span id="ahN0">Player 1</span><b id="ahS0">0</b></div><div class="ahMid"><small>FIRST</small><small id="ahTo">TO 7</small></div><div class="ahSc ahP1"><span id="ahN1">Player 2</span><b id="ahS1">0</b></div></div>
+    <div class="ahHud"><div class="ahSc ahP0"><span id="ahN0">Player 1</span><b id="ahS0">0</b></div><div class="ahMid"><i></i><small>FIRST TO</small><small id="ahTo">7</small></div><div class="ahSc ahP1"><span id="ahN1">Player 2</span><b id="ahS1">0</b></div></div>
     <button class="ahTb" id="ahPauseBtn" aria-label="Pause">❚❚</button>
   </div>
   <div id="ahStage">
@@ -61,6 +73,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
     <div class="ahSheet" id="ahStart"><div class="ahCard"><img class="ahIco" id="ahIco1" alt=""><h2 class="ahTitle">Air Hockey</h2>
       <div class="ahLab">PLAYERS</div><div class="ahSeg" id="ahMode"><button data-v="2p">2 Players</button><button data-v="cpu">vs Computer</button></div>
       <div id="ahDiffBox"><div class="ahLab">COMPUTER</div><div class="ahSeg" id="ahDiff"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div></div>
+      <div class="ahLab">YOUR PADDLE</div><div class="ahSw" id="ahC0"></div>
+      <div class="ahLab" id="ahC1Lab">PLAYER 2 PADDLE</div><div class="ahSw" id="ahC1"></div>
       <div class="ahLab">FIRST TO</div><div class="ahSeg" id="ahPts"><button data-v="5">5</button><button data-v="7">7</button><button data-v="10">10</button></div>
       <div class="ahBtns"><button class="ahBtn ahGo" id="ahGo">▶ Play</button><button class="ahBtn ahAlt" id="ahHowBtn">📖 How to play</button></div></div></div>
     <div class="ahSheet" id="ahHow" hidden><div class="ahCard"><h2>📖 How to play</h2>
@@ -91,15 +105,21 @@ const sv=(k,v)=>{try{localStorage.setItem(K(k),JSON.stringify(v))}catch(e){}};
 const myName=(()=>{try{const o=JSON.parse(localStorage.getItem('tg_players'));const id=PID?+PID:(o&&o.cur)||0;const p=o&&o.list&&o.list.find(x=>x.id===id);return p&&p.name&&p.name!=='You'?String(p.name).slice(0,14):'Player 1'}catch(e){return 'Player 1'}})();
 let REC=ld('tg_hockey',null);if(!REC||typeof REC!=='object')REC={};
 REC=Object.assign({set:{},wins:{},losses:{},matches2p:0},REC);
-REC.set=Object.assign({mode:'2p',diff:'easy',to:7},REC.set);REC.wins=Object.assign({easy:0,medium:0,hard:0},REC.wins);REC.losses=Object.assign({easy:0,medium:0,hard:0},REC.losses);
+REC.set=Object.assign({mode:'2p',diff:'easy',to:7,c0:'navy',c1:'orange'},REC.set);REC.wins=Object.assign({easy:0,medium:0,hard:0},REC.wins);REC.losses=Object.assign({easy:0,medium:0,hard:0},REC.losses);
 if(![5,7,10].includes(+REC.set.to))REC.set.to=7;if(!['easy','medium','hard'].includes(REC.set.diff))REC.set.diff='easy';if(!['2p','cpu'].includes(REC.set.mode))REC.set.mode='2p';
+// paddle colors: [main, dark rim, highlight]
+const COLORS={navy:['#2a3f7a','#16224a','#6a86d0'],orange:['#e8622c','#9a3810','#ffb36b'],red:['#d42a2a','#7a1010','#ff8a80'],green:['#2f9e4a','#155a26','#8ee09a'],
+  teal:['#1fa3a8','#0c5a5e','#7fe3e6'],purple:['#7a3fc0','#3f1a72','#c39af0'],pink:['#e84a9a','#8a1a52','#ffa6d0'],gold:['#e0a81c','#7a5408','#ffe08a']};
+if(!COLORS[REC.set.c0])REC.set.c0='navy';if(!COLORS[REC.set.c1]||REC.set.c1===REC.set.c0)REC.set.c1=REC.set.c0==='orange'?'navy':'orange';
+const col=i=>COLORS[i?REC.set.c1:REC.set.c0];
+function paintChips(){for(const i of [0,1]){const [c,d,l]=col(i),el=document.querySelector('.ahP'+i);el.style.setProperty('--c',c);el.style.setProperty('--dk',d);el.style.setProperty('--lt',l)}}
 const save=()=>sv('tg_hockey',REC);
 
 /* ================= PHYSICS (logical units; the playfield is TW wide, TH tall; y grows downward) ================= */
 const TW=300,PR=15,MR=24,GW=100,MVMAX=2800,E_WALL=.9,E_HIT=.9;
 let TH=520,VMAX=1500,FRIC=.3;
 // puck top speed + glide: slow on Easy so it's easier to keep up
-const PUCK={easy:[760,.55],medium:[1100,.4],hard:[1500,.3],'2p':[1250,.35]};
+const PUCK={easy:[1130,.42],medium:[1300,.35],hard:[1500,.3],'2p':[1375,.32]};
 function puckFeel(){const k=REC.set.mode==='cpu'?REC.set.diff:'2p';[VMAX,FRIC]=PUCK[k]}
 // world: puck p, mallets m[0] = bottom player, m[1] = top player
 const world={p:{x:150,y:390,vx:0,vy:0},m:[{x:150,y:470,vx:0,vy:0,tx:150,ty:470},{x:150,y:50,vx:0,vy:0,tx:150,ty:50}],frozen:false,hits:0,goal:0,minGap:1e9};
@@ -188,10 +208,11 @@ function serve(to){ // puck waits in the half of the player who was scored on
 }
 function newGame(){puckFeel();score=[0,0];resetPositions();hud();serve(lastLoser);aiReset()}
 let lastLoser=0;
-function hud(){const nm=names();$('#ahS0').textContent=score[0];$('#ahS1').textContent=score[1];$('#ahN0').textContent=nm[0];$('#ahN1').textContent=nm[1];$('#ahTo').textContent=`TO ${REC.set.to}`;document.querySelectorAll('.ahToN').forEach(e=>e.textContent=REC.set.to)}
+function hud(){const nm=names();$('#ahS0').textContent=score[0];$('#ahS1').textContent=score[1];$('#ahN0').textContent=nm[0];$('#ahN1').textContent=cpu()?'CPU':nm[1];$('#ahTo').textContent=REC.set.to;paintChips();document.querySelectorAll('.ahToN').forEach(e=>e.textContent=REC.set.to)}
 
 function goal(who){ // who: 0 bottom scored, 1 top scored
   score[who]++;scorer=who;state='goal';goalT=0;hud();
+  {const el=document.querySelector('.ahP'+who);el.classList.remove('ahFlash');void el.offsetWidth;el.classList.add('ahFlash')}
   const gx=TW/2,gy=who===0?0:TH;
   for(let i=0;i<34;i++){const a=(who===0?Math.PI:0)+Math.random()*Math.PI,v=120+Math.random()*360;sparks.push({x:gx+(Math.random()-.5)*GW,y:gy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+Math.random()*.6,c:['#ffd23f','#ff7a2c','#fff3c0','#e8402c'][i%4]})}
   pops.push({who,t:0});buzz(70);
@@ -228,7 +249,7 @@ function endMatch(){
 }
 
 /* ---------- computer player (top mallet) ---------- */
-const AI={easy:{spd:340,react:.42,err:55,attack:.18,home:54,pred:0,push:30},medium:{spd:950,react:.12,err:16,attack:.8,home:66,pred:.75,push:70},hard:{spd:1400,react:.04,err:6,attack:1,home:72,pred:1,push:80}};
+const AI={easy:{spd:290,react:.5,err:70,attack:.12,home:52,pred:0,push:22},medium:{spd:950,react:.12,err:16,attack:.8,home:66,pred:.75,push:70},hard:{spd:1400,react:.04,err:6,attack:1,home:72,pred:1,push:80}};
 let ai={t:0,tx:150,ty:60,mode:'home',strike:0,hes:0};
 function aiReset(){ai={t:0,tx:TW/2,ty:60,sx:TW/2,sy:60,mode:'home',strike:0,hes:0,aim:null,aimT:0,ex:0,et:0,side:1}}
 function aiStep(dt){
@@ -251,7 +272,7 @@ function aiStep(dt){
       const lead=Math.min(.12,P.react+.04),px=p.x+p.vx*lead,py=p.y+p.vy*lead,bx=px-ux*(PR+MR+8),by=py-uy*(PR+MR+8);
       if(!ai.strike&&Math.hypot(m.x-bx,m.y-by)>14&&spd<520){ai.tx=bx;ai.ty=by}
       else{ai.strike=.3;const sx=px-m.x,sy=py-m.y,sd=Math.hypot(sx,sy)||1;ai.tx=px+sx/sd*P.push;ai.ty=py+sy/sd*P.push} // drive straight through the puck's center
-      if(REC.set.diff==='easy'&&Math.random()<.4)ai.hes=.9; // Easy often hesitates
+      if(REC.set.diff==='easy'&&Math.random()<.5)ai.hes=1; // Easy often hesitates
     }else if(!incoming&&inHalf){
       // the puck slipped past us: circle around it on the slot side
       if(Math.abs(m.x-p.x)>18)ai.side=m.x<p.x?-1:1;ai.tx=p.x+ai.side*(PR+MR+12);ai.ty=Math.max(MR,p.y-PR-MR-8);
@@ -348,13 +369,13 @@ function draw(){
     c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.arc(p.x+2,p.y+3,PR,0,7);c.fill();
     c.fillStyle='#1c1c22';c.beginPath();c.arc(p.x,p.y,PR,0,7);c.fill();c.strokeStyle='#3a3a44';c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,PR-3,0,7);c.stroke();
     c.fillStyle='rgba(255,255,255,.25)';c.beginPath();c.ellipse(p.x-4,p.y-5,5,2.5,-.6,0,7);c.fill()}
-  mallet(c,world.m[1],'#e8622c','#9a3810','#ffb36b');mallet(c,world.m[0],'#2a3f7a','#16224a','#6a86d0');
+  mallet(c,world.m[1],...col(1));mallet(c,world.m[0],...col(0));
   for(const s of sparks){c.globalAlpha=Math.min(1,s.l*2);c.fillStyle=s.c;c.beginPath();c.arc(s.x,s.y,2.4,0,7);c.fill()}c.globalAlpha=1;
   // GOAL! faces the player who scored, with a +1 pop by their score
   for(const q of pops){const k=Math.min(1,q.t*5),y=q.who===0?TH*.62:TH*.38;
     c.save();c.translate(TW/2,y);if(q.who===1&&flipTop())c.rotate(Math.PI);const s=k*(1+.12*Math.sin(q.t*12)*(1-q.t));c.scale(s,s);c.globalAlpha=Math.min(1,(1.2-q.t)*3);
     c.font='900 60px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=8;c.strokeStyle='#5a1a08';c.strokeText('GOAL!',0,0);
-    c.fillStyle=q.who===0?'#3a6ae8':'#ff8a3c';c.fillText('GOAL!',0,0);c.font='900 22px ui-rounded,system-ui,sans-serif';c.lineWidth=5;c.strokeText('+1',0,40);c.fillStyle='#ffd23f';c.fillText('+1',0,40);c.restore()}
+    c.fillStyle=col(q.who)[0];c.fillText('GOAL!',0,0);c.font='900 22px ui-rounded,system-ui,sans-serif';c.lineWidth=5;c.strokeText('+1',0,40);c.fillStyle='#ffd23f';c.fillText('+1',0,40);c.restore()}
   // 3-2-1 by the puck, facing the player who gets it
   if(state==='count'){const n=Math.max(1,Math.ceil(count/.8)),ph=1-(count%.8)/.8,pop=ph<.18?.75+.25*(1-Math.pow(1-ph/.18,3)):1;
     c.save();c.translate(Math.round(p.x),Math.round(p.y+(serveTo===0?-58:58)));if(serveTo===1&&flipTop())c.rotate(Math.PI);c.scale(pop,pop);
@@ -395,10 +416,14 @@ $('#ahBack').onclick=goHome;$('#ahMenu1').onclick=goHome;$('#ahMenu2').onclick=g
 // setup screen
 function segUI(){
   for(const [id,val] of [['#ahMode',REC.set.mode],['#ahDiff',REC.set.diff],['#ahPts',String(REC.set.to)]])$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('ahOn',b.dataset.v===val));
-  $('#ahDiffBox').hidden=REC.set.mode!=='cpu';hud();
+  $('#ahDiffBox').hidden=REC.set.mode!=='cpu';$('#ahC1Lab').textContent=REC.set.mode==='cpu'?'COMPUTER PADDLE':'PLAYER 2 PADDLE';
+  for(const i of [0,1]){const box=$('#ahC'+i),mine=i?REC.set.c1:REC.set.c0,other=i?REC.set.c0:REC.set.c1;
+    box.innerHTML=Object.keys(COLORS).map(k=>{const [c,d,l]=COLORS[k];return `<button data-c="${k}" aria-label="${k}" style="--c:${c};--dk:${d};--lt:${l}" class="${k===mine?'ahOn':''}" ${k===other?'disabled':''}></button>`}).join('')}
+  hud();
 }
 $('#ahMode').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;REC.set.mode=b.dataset.v;save();segUI()};
 $('#ahDiff').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;REC.set.diff=b.dataset.v;save();segUI()};
+for(const i of [0,1])$('#ahC'+i).onclick=e=>{const b=e.target.closest('[data-c]');if(!b||b.disabled)return;REC.set[i?'c1':'c0']=b.dataset.c;save();segUI()};
 $('#ahPts').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;REC.set.to=+b.dataset.v;save();segUI()};
 $('#ahGo').onclick=()=>{$('#ahStart').hidden=true;owner.clear();newGame()};
 $('#ahHowBtn').onclick=()=>{$('#ahStart').hidden=true;$('#ahHow').hidden=false;$('#ahHow').dataset.back='start'};
