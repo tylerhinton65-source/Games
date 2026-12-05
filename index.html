@@ -688,7 +688,13 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <div class="overlay" id="pSheet" hidden><div class="sheet psheet"><h3>Who's playing?</h3><p>Each player gets their own scores and saves on this phone.</p>
   <div class="plist" id="pList"></div>
   <form id="pAddForm" hidden style="display:flex;gap:8px;margin:8px 0"><input id="pAddName" maxlength="16" placeholder="Name" autocomplete="off" autocapitalize="words" style="flex:1;min-width:0"><button class="opt primary" type="submit" style="width:auto;margin:0;text-align:center">Add</button></form>
-  <button class="opt" id="pAdd">＋ Add a player</button><button class="opt" id="pRename">✏️ Rename me</button><button class="opt ghost" id="pClose">Close</button></div></div>
+  <button class="opt" id="pAdd">＋ Add a player</button><button class="opt" id="pRename">✏️ Rename me</button><button class="opt" id="bkOpen">☁️ Backup<small id="bkSub">Keep everyone's saves safe</small></button><button class="opt ghost" id="pClose">Close</button></div></div>
+<div class="overlay" id="bkSheet" hidden><div class="sheet psheet"><h3>☁️ Backup</h3>
+  <p id="bkStat">Saves every player's games to your private GitHub, all on its own.</p>
+  <form id="bkKeyForm" style="display:flex;flex-direction:column;gap:8px;margin:8px 0"><input id="bkKey" placeholder="Paste backup key" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:14px"><button class="opt primary" type="submit" style="margin:0;text-align:center">Turn on backup</button></form>
+  <div id="bkOn" hidden><button class="opt" id="bkNow">⬆️ Back up now</button><button class="opt" id="bkRestore">⬇️ Restore a backup<small>Bring back saves from any phone</small></button></div>
+  <div class="plist" id="bkList" hidden></div>
+  <button class="opt ghost" id="bkOff" hidden>Turn off on this phone</button><button class="opt ghost" id="bkClose">Close</button></div></div>
 
 <!-- HIGH SCORES -->
 <section id="gate" class="screen" style="background:#141a24"><iframe id="gateFrame" title="Gate Dash" style="flex:1;width:100%;border:0;display:block;background:#141a24"></iframe></section>
@@ -5271,6 +5277,80 @@ const Welcome=(()=>{
 
 route();
 Welcome.start();
+
+/* Backup: every player's saves on this phone go to a private GitHub Gist, automatically.
+   One file per phone (dev id), so a wiped phone can never overwrite a good backup. */
+const Backup=(()=>{
+  const BK='tg_backup',DESC="Tyler's Games saves (don't edit)",API='https://api.github.com';
+  const ld=()=>{try{return JSON.parse(localStorage.getItem(BK))||{}}catch(e){return{}}};
+  const sv=o=>{try{localStorage.setItem(BK,JSON.stringify(o))}catch(e){}};
+  let st=ld(),busy=false,lastSent=null;
+  const hdr=()=>({Authorization:'Bearer '+st.key,Accept:'application/vnd.github+json','Content-Type':'application/json'});
+  const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':new Date(t).toLocaleDateString()};
+  function names(){try{const o=JSON.parse(localStorage.getItem('tg_players'));return(o&&o.list||[]).map(p=>p.name).filter(Boolean)}catch(e){return[]}}
+  function snapshot(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!==BK)data[k]=localStorage.getItem(k)}return data}
+  async function gh(path,opt){const r=await fetch(API+path,Object.assign({headers:hdr(),cache:'no-store'},opt||{}));
+    if(r.status===401)throw new Error('key');if(!r.ok)throw new Error('http '+r.status);return r.status===204?null:r.json()}
+  async function findGist(){
+    if(st.gist)return st.gist;
+    for(let pg=1;pg<=5;pg++){const l=await gh('/gists?per_page=100&page='+pg);const g=l.find(x=>x.description===DESC);if(g){st.gist=g.id;sv(st);return g.id}if(l.length<100)break}
+    return null}
+  async function backup(force){
+    if(!st.key||busy)return;const data=snapshot();if(!Object.keys(data).length)return;
+    const body=JSON.stringify({v:1,dev:st.dev,names:names(),at:Date.now(),data});
+    const sig=JSON.stringify(data);if(!force&&sig===lastSent)return;
+    busy=true;
+    try{
+      const file={['phone-'+st.dev+'.json']:{content:body}};
+      let id=await findGist();
+      if(id){try{await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files:file})})}catch(e){if(e.message!=='http 404')throw e;st.gist=null;id=null}}
+      if(!id){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:DESC,public:false,files:file})});st.gist=g.id}
+      lastSent=sig;st.last=Date.now();st.err=null;sv(st);
+      if(force)mToast('☁️ Backed up');
+    }catch(e){st.err=e.message==='key'?'key':'net';sv(st);if(force)mToast(st.err==='key'?'That key isn\'t working':'No signal — will try again later')}
+    busy=false;paint();
+  }
+  async function listBackups(){
+    const id=await findGist();if(!id)return[];const g=await gh('/gists/'+id);const out=[];
+    for(const f of Object.values(g.files||{})){
+      try{const txt=f.truncated?await (await fetch(f.raw_url,{cache:'no-store'})).text():f.content;const b=JSON.parse(txt);if(b&&b.data)out.push(Object.assign(b,{size:txt.length}))}catch(e){}}
+    return out.sort((a,b)=>b.at-a.at)}
+  function restore(b){
+    if(!confirm(`Restore saves from ${new Date(b.at).toLocaleString()}?\n\nThis replaces what's on this phone right now.`))return;
+    const keep=localStorage.getItem(BK);
+    try{localStorage.clear();for(const[k,v]of Object.entries(b.data))localStorage.setItem(k,v)}catch(e){mToast('Restore failed');return}
+    st=JSON.parse(keep||'{}');st.dev=b.dev;st.last=b.at;sv(st); // keep backing up into that phone's file
+    mToast('⬇️ Restored!');setTimeout(()=>location.reload(),700)}
+  function paint(){
+    const on=!!st.key;
+    $('#bkSub').textContent=on?(st.err==='key'?'⚠️ Key stopped working':'On · last backup '+ago(st.last)):'Keep everyone\'s saves safe';
+    $('#bkKeyForm').hidden=on;$('#bkOn').hidden=!on;$('#bkOff').hidden=!on;
+    $('#bkStat').textContent=on?(st.err==='key'?'⚠️ The backup key stopped working. Turn off, then paste a new key.':`On ✓ Backs up every player on this phone automatically. Last backup: ${ago(st.last)}.`):'Saves every player\'s games to your private GitHub, all on its own. Paste the backup key to turn it on.';
+  }
+  $('#bkOpen').onclick=()=>{$('#pSheet').hidden=true;$('#bkList').hidden=true;paint();$('#bkSheet').hidden=false};
+  $('#bkClose').onclick=()=>$('#bkSheet').hidden=true;
+  $('#bkSheet').addEventListener('click',e=>{if(e.target===$('#bkSheet'))$('#bkSheet').hidden=true});
+  $('#bkKeyForm').addEventListener('submit',async e=>{e.preventDefault();const k=$('#bkKey').value.trim();if(!k)return;$('#bkKey').blur();
+    st={key:k,dev:st.dev||Math.random().toString(36).slice(2,10)};sv(st);
+    try{await gh('/gists?per_page=1');mToast('☁️ Backup is on');await backup(true)}catch(err){st={};sv(st);mToast(err.message==='key'?'That key didn\'t work — check it and try again':'No signal — try again');}
+    $('#bkKey').value='';paint()});
+  $('#bkNow').onclick=()=>backup(true);
+  $('#bkRestore').onclick=async()=>{const L=$('#bkList');L.hidden=false;L.innerHTML='<p>Looking for backups…</p>';
+    try{const bs=await listBackups();
+      if(!bs.length){L.innerHTML='<p>No backups yet.</p>';return}
+      L.innerHTML=bs.map((b,i)=>`<button class="opt" data-i="${i}">${(b.names&&b.names.length?b.names.join(', '):'Unnamed').replace(/[<&]/g,'')}${b.dev===st.dev?' · this phone':''}<small>${new Date(b.at).toLocaleString()} · ${Math.max(1,Math.round(b.size/1024))} KB</small></button>`).join('');
+      L.onclick=e=>{const x=e.target.closest('[data-i]');if(x)restore(bs[+x.dataset.i])};
+    }catch(err){L.innerHTML=`<p>${err.message==='key'?'The key isn\'t working.':'No signal — try again.'}</p>`}};
+  $('#bkOff').onclick=()=>{if(!confirm('Turn off backup on this phone? Your backups stay safe on GitHub.'))return;st={dev:st.dev};sv(st);paint()};
+  // ask the phone to keep our storage (helps stop iOS clearing it when space is low)
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  setTimeout(()=>backup(false),6000);
+  setInterval(()=>backup(false),2*60*1000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)backup(false)});
+  paint();
+  return{backup,paint,st:()=>st};
+})();
+
 
 /* offline support (works once hosted, e.g. GitHub Pages) */
 /* Refresh + Share: the Home Screen app has no Safari bar, so these stand in for it */
