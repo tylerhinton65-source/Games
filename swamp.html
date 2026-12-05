@@ -127,15 +127,15 @@ body:has(.ov:not(#title):not(.hide)) #gatorPortrait{display:none}
 #toast.show{opacity:1}
 .howto{text-align:left;font-size:14px;line-height:1.35;margin:6px 0;padding-left:20px}
 .howto li{margin:4px 0}
-.zcard{max-width:720px}
-.zcards{display:flex;gap:10px;margin-top:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
-.zc{flex:1 0 190px;scroll-snap-align:start;background:rgba(0,0,0,.25);border:2px solid #5d8a5c;border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:6px;text-align:left;color:inherit;font:inherit}
+.zcard{max-width:min(860px,97vw);padding-left:12px;padding-right:12px}
+.zcards{display:grid;grid-template-columns:repeat(4,minmax(138px,1fr));gap:8px;margin-top:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px} /* 4 zones side by side; scrolls sideways only on very narrow screens */
+.zc{min-width:0;scroll-snap-align:start;background:rgba(0,0,0,.25);border:2px solid #5d8a5c;border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:4px;text-align:left;color:inherit;font:inherit}
 .zc.cur{border-color:#ffc72c;box-shadow:0 0 0 2px rgba(255,199,44,.35)}
 .zc .zprev{width:100%;aspect-ratio:16/7.2;border-radius:10px;overflow:hidden;background:#0d1a12;position:relative}
 .zc .zprev canvas{width:100%;height:100%;object-fit:cover;display:block}
-.zc .zprev .zbadge{position:absolute;top:6px;left:6px;background:#ffc72c;color:#3a2405;font-size:11px;font-weight:900;border-radius:7px;padding:2px 6px}
-.zc b{font-size:18px}.zc small{opacity:.8;font-size:13px;line-height:1.3}
-.zc .zgo{margin-top:auto;height:40px;border-radius:12px;border:none;font-weight:900;font-size:16px;background:#ffc72c;color:#3a2405}
+.zc .zprev .zbadge{position:absolute;top:5px;left:5px;background:#ff8a3d;letter-spacing:.5px;color:#3a2405;font-size:11px;font-weight:900;border-radius:7px;padding:2px 6px}
+.zc b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zc small{opacity:.8;font-size:12px;line-height:1.25}
+.zc .zgo{margin-top:auto;height:36px;border-radius:11px;border:none;font-weight:900;font-size:15px;background:#ffc72c;color:#3a2405}
 .zc.cur .zgo{background:rgba(255,255,255,.12);color:#fff}
 .zc.lock{opacity:.65}.zc.lock .zprev{display:flex;align-items:center;justify-content:center;font-size:34px;background:repeating-linear-gradient(45deg,#1b2a20 0 10px,#22352a 10px 20px)}
 .volrow{gap:10px}.volrow input{flex:1;accent-color:#ffc72c;height:28px}.volrow b{min-width:32px;text-align:right}.sndTip{font-size:13px;opacity:.75;margin:2px 0 0}
@@ -264,6 +264,8 @@ body:has(.ov:not(#title):not(.hide)) #gatorPortrait{display:none}
 
 <script src="swamp-music.js"></script>
 <script src="swamp-beach.js"></script>
+<script src="swamp-jungle.js"></script>
+<script src="swamp-volcano.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -361,7 +363,7 @@ const ECON=.75;   // overall coin income (Tyler: economy still too fast)
 /* ---------------- state ---------------- */
 let S=null;
 const SET=Object.assign({flag:'gator',mute:false,auto:false,rot:90,hat:'straw',shades:'none',kid:'boy',vol:80,music:true},store.get('swamp_set',{}));
-ZONE_SUF=(SET.zone==='beach')?'_beach':'';
+ZONE_SUF=SET.zone==='beach'?'_beach':SET.zone==='jungle'?'_jungle':SET.zone==='volcano'?'_volcano':'';
 let BEST=Object.assign({score:0,wave:0},store.get('swamp_best',{})); BEST.reach=Math.max(BEST.reach||0,BEST.wave||0); // reach = furthest wave in any run (DEV runs too) — unlocks style items
 const P={a:.25,touch:false,tx:0,ty:0,cool:0,recoil:0,flameOn:false,aimTo:null};
 let Z=[],B=[],FX=[],C=[],EP=[],BOMBS=[],PLANE=null,FIRE=[];
@@ -1043,6 +1045,8 @@ function drawBG(){
   bgCv=document.createElement('canvas'); bgCv.width=cv.width; bgCv.height=cv.height; MOSS=[];
   const c=bgCv.getContext('2d'); c.setTransform(DPR*K,0,0,DPR*K,0,OY*DPR*K);
   if(isBeach()) return drawBeachBG(c);
+  if(isJungle()) return drawJungleBG(c);
+  if(isVolcano()) return drawVolcanoBG(c);
   const R=mulberry(11), top=-OY-2, Wd=W+4;
   // sky
   let g=c.createLinearGradient(0,top,0,215); g.addColorStop(0,'#1b1838'); g.addColorStop(.5,'#4a2a56'); g.addColorStop(.82,'#b8574a'); g.addColorStop(1,'#e88a4e');
@@ -2411,6 +2415,8 @@ function frogOld(x,y,puff,dir){
 }
 function drawWildlife(){
   if(isBeach()){ drawBeachLife(); return; }
+  if(isJungle()){ drawJungleLife(); return; }
+  if(isVolcano()){ drawVolcanoLife(); return; }
   if(!WL.frogs)return;
   // more cypress knees and a dead snag in the water
   // turtles sunning on a floating log
@@ -2635,10 +2641,11 @@ function render(){
   const sx=shake?rnd(-shake,shake)*.5:0, sy=shake?rnd(-shake,shake)*.5:0;
   ctx.setTransform(1,0,0,1,sx*DPR*K,sy*DPR*K); ctx.drawImage(bgCv,0,0);
   ctx.setTransform(DPR*K,0,0,DPR*K,sx*DPR*K,(OY+sy)*DPR*K);
-  drawAmbient();
-  drawWaterShimmer();
+  const NZ=isJungle()||isVolcano(); // newer zones bring their own sky, water and bugs
+  if(!NZ)drawAmbient();
+  if(!isVolcano())drawWaterShimmer();
   drawFlyers();
-  drawShootingStar();
+  if(!NZ)drawShootingStar();
   drawFireworks();
   drawMoss();
   drawWildlife();
@@ -2657,9 +2664,7 @@ function render(){
   drawFX('top');
   drawAir();
   for(const c of C){ ctx.fillStyle='#c98a12'; ell(c.x,c.y,4.5*Math.abs(Math.cos(c.t*8))+1,4.5); ctx.fillStyle='#ffd34a'; ell(c.x,c.y,3.4*Math.abs(Math.cos(c.t*8))+.6,3.4); }
-  drawReeds();
-  drawFlies();
-  drawFirefly();
+  if(!NZ){ drawReeds(); drawFlies(); drawFirefly(); }
   drawAim(); drawReload();
 }
 
@@ -2688,7 +2693,7 @@ function showUI(){
 function refreshTitle(){
   const r=store.get('swamp_run2',null); $('#contBtn').classList.toggle('hide',!r);
   if(r)$('#contBtn').textContent='▶ Continue · Wave '+r.wave;
-  $('#titleBest').textContent=BEST.score?('🏆 High score '+BEST.score.toLocaleString()+' · Best wave '+BEST.wave):(isBeach()?'🏖️ Beach zone · Defend the beach house.':'Defend the cabin. Save the bayou.');
+  $('#titleBest').textContent=BEST.score?('🏆 High score '+BEST.score.toLocaleString()+' · Best wave '+BEST.wave):(isBeach()?'🏖️ Beach zone · Defend the beach house.':isJungle()?'🌴 Jungle zone (Beta) · Hold the river camp.':isVolcano()?'🌋 Volcano Island (Beta) · Stand firm on the black sand.':'Defend the cabin. Save the bayou.');
 }
 let hudCache={};
 function hudTick(force){
@@ -2809,7 +2814,7 @@ function styleRows(rows){
     for(const [k,n,d] of [['boy','Male gator','Blue overalls'],['girl','Female gator','Lashes, a bow and rosy overalls']]){ const on=(SET.kid||'boy')===k;
       rows.push({icon:styleIcon('kid',k),name:n,sub:d,cur:on,btn:{pick:true,on,label:on?'Playing':'Pick',act:()=>{SET.kid=k; store.set('swamp_set',SET); refreshPortrait(); renderSheet();}}}); } }
   if(BEACH_ZONE){ rows.push({icon:'🗺️',name:'Zone',sub:'Where the gator makes his stand',hdr:true});
-    for(const [k,n,d,ic] of [['swamp','Swamp','The bayou cabin','🐊'],['beach','Beach','New! Work in progress','🏖️']]){ const on=(SET.zone||'swamp')===k;
+    for(const [k,n,d,ic] of [['swamp','Swamp','The bayou cabin','🐊'],['beach','Beach','A beach house at sunset','🏖️'],['jungle','Jungle','Beta: a temple waterfall deep in the rainforest','🌴'],['volcano','Volcano Island','Beta: lava, smoke and black sand','🌋']]){ const on=(SET.zone||'swamp')===k;
       rows.push({icon:ic,name:n,sub:d,cur:on,btn:{pick:true,on,label:on?'Here':'Go',act:()=>goZone(k)}}); } }
   rows.push({icon:'🎩',name:'Hats',sub:'Unlock more by reaching new waves (your best: wave '+best+')',hdr:true});
   HATS.forEach(h=>{ const ok=best>=h.w; rows.push({icon:styleIcon('hat',h.id),name:h.name,sub:ok?(h.w?'Unlocked at wave '+h.w:'The classic'):'Reach wave '+h.w+' to unlock',cur:(SET.hat||'straw')===h.id,
@@ -2916,13 +2921,16 @@ $('#zoneBtn').onclick=openZones;
 $('#zoneClose').onclick=()=>$('#zoneOv').classList.add('hide');
 /* Zone picker: one card per zone with a little picture of it, its best wave, and a Play button.
    Add a new zone by adding it to ZONES (and drawing its background). */
-const ZONES=[{id:'swamp',name:'Swamp',sub:'The bayou cabin under the moon',suf:''},{id:'beach',name:'Beach',sub:'A sea-blue beach house at sunset',suf:'_beach',badge:'NEW'}];
+const ZONES=[{id:'swamp',name:'Swamp',sub:'The bayou cabin under the moon',suf:''},{id:'beach',name:'Beach',sub:'A sea-blue beach house at sunset',suf:'_beach'},
+  {id:'jungle',name:'Jungle',sub:'A temple waterfall deep in the rainforest',suf:'_jungle',badge:'BETA'},{id:'volcano',name:'Volcano Island',sub:'Lava, smoke and black sand',suf:'_volcano',badge:'BETA'}];
 function zonePreview(id){ const keep=SET.zone; SET.zone=id; const bg=drawBG(); SET.zone=keep; bgCv=null;
   const t=document.createElement('canvas'); t.width=480; t.height=240; const g=t.getContext('2d');
   // crop to the cabin + water band so the picture reads at this size
   const sx=0, sy=bg.height*.12, sw=bg.width, sh=bg.width/2; g.drawImage(bg,sx,Math.min(sy,bg.height-sh),sw,Math.min(sh,bg.height),0,0,480,240);
   if(id==='beach'){ const k=480/bg.width*DPR*K; g.setTransform(k,0,0,k,0,(OY*DPR*K-Math.min(sy,bg.height-sh))*480/bg.width); const R=mulberry(77), fw=W-L.FX;
     for(const p of [{x:L.FX+fw*.3,s:.75,l:.3},{x:L.FX+fw*.52,s:.95,l:-.2},{x:L.FX+fw*.74,s:.7,l:.35},{x:W-14,s:1.15,l:-.4}]) palm(g,p.x,294,p.s,R,p.l,0); }
+  if(id==='jungle') jungleZonePreview(g,bg,sy,sh);
+  if(id==='volcano') volcanoZonePreview(g,bg,sy,sh);
   return t; }
 function zoneBest(z){ const keep=ZONE_SUF; ZONE_SUF=z.suf; const b=store.get('swamp_best',{}), r=store.get('swamp_run2',null); ZONE_SUF=keep; return {b,r}; }
 function openZones(){ const box=$('#zcards'); box.innerHTML=''; const here=SET.zone||'swamp';
@@ -2930,9 +2938,8 @@ function openZones(){ const box=$('#zcards'); box.innerHTML=''; const here=SET.z
     const pv=document.createElement('div'); pv.className='zprev'; pv.appendChild(zonePreview(z.id)); if(z.badge){ const bd=document.createElement('span'); bd.className='zbadge'; bd.textContent=z.badge; pv.appendChild(bd); }
     el.appendChild(pv); const nm=document.createElement('b'); nm.textContent=z.name; el.appendChild(nm);
     const sb=document.createElement('small'); sb.textContent=z.sub+' · '+(b&&b.wave?('Best wave '+b.wave):'Not played yet')+(r&&r.wave?(' · Saved game on wave '+r.wave):''); el.appendChild(sb);
-    const go=document.createElement('span'); go.className='zgo'; go.style.display='flex'; go.style.alignItems='center'; go.style.justifyContent='center'; go.textContent=on?"✓ You're here":'▶ Play here'; el.appendChild(go);
+    const go=document.createElement('span'); go.className='zgo'; go.style.display='flex'; go.style.alignItems='center'; go.style.justifyContent='center'; go.textContent=on?"✓ You're here":'▶ Play'; el.appendChild(go);
     el.onclick=()=>{ if(on)$('#zoneOv').classList.add('hide'); else goZone(z.id); }; box.appendChild(el); }
-  const lk=document.createElement('div'); lk.className='zc lock'; lk.innerHTML='<div class="zprev">🔒</div><b>More zones</b><small>Coming soon…</small>'; box.appendChild(lk);
   $('#zoneOv').classList.remove('hide'); }
 $('#sndBtn').onclick=()=>{ syncSnd(); $('#sndOv').classList.remove('hide'); $('#gatorPortrait').style.visibility='hidden'; };
 $('#sndDone').onclick=()=>{ $('#sndOv').classList.add('hide'); $('#gatorPortrait').style.visibility=''; };
