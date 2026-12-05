@@ -702,6 +702,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <section id="c4" class="screen" style="background:#101a33"><iframe id="c4Frame" title="Connect Four" style="flex:1;width:100%;border:0;display:block;background:#101a33"></iframe></section>
 <section id="pool" class="screen" style="background:#0f1f17"><iframe id="poolFrame" title="8-Ball Pool" style="flex:1;width:100%;border:0;display:block;background:#0f1f17"></iframe></section>
 <section id="copter" class="screen" style="background:#2a1630"><iframe id="copterFrame" title="Canyon Copter" style="flex:1;width:100%;border:0;display:block;background:#2a1630"></iframe></section>
+<section id="fishing" class="screen" style="background:#1c1838"><iframe id="fishingFrame" title="Benji's Fishing Spot" style="flex:1;width:100%;border:0;display:block;background:#1c1838"></iframe></section>
+<section id="hockey" class="screen" style="background:#2a1a14"><iframe id="hockeyFrame" title="Air Hockey" style="flex:1;width:100%;border:0;display:block;background:#2a1a14"></iframe></section>
 <section id="chess" class="screen" style="background:#1d2433"><iframe id="chessFrame" title="Chess" style="flex:1;width:100%;border:0;display:block;background:#1d2433"></iframe></section>
 <section id="uno" class="screen" style="background:#1c1446"><iframe id="unoFrame" title="Uno" style="flex:1;width:100%;border:0;display:block;background:#1c1446"></iframe></section>
 <section id="checkers" class="screen" style="background:#14251c"><iframe id="ckFrame" title="Checkers" style="flex:1;width:100%;border:0;display:block;background:#14251c"></iframe></section>
@@ -1691,7 +1693,15 @@ const GAMES=[
   {id:'copter',name:'Canyon Copter',desc:'Hold to fly up, let go to drop — dodge the canyon walls',
    style:'background:linear-gradient(160deg,rgba(240,138,60,.92),rgba(122,44,58,.94))',
    icon:()=>Copter.icon(),
-   stats(){return Copter.stats()}}
+   stats(){return Copter.stats()}},
+  {id:'fishing',name:"Benji's Fishing Spot",desc:'Cast, catch and fill your fish log — Utah lakes and rivers',
+   style:'background:linear-gradient(160deg,rgba(240,138,90,.92),rgba(36,70,120,.94))',
+   icon:()=>FishM.icon(),
+   stats(){return FishM.stats()}},
+  {id:'hockey',name:'Air Hockey',desc:'Two players on one phone, or vs the computer',
+   style:'background:linear-gradient(160deg,rgba(216,50,42,.92),rgba(42,63,122,.94))',
+   icon:()=>HockeyM.icon(),
+   stats(){return HockeyM.stats()}}
 ];
 const TAGS=['Offline arcade · Benji approved','No Wi-Fi? No problem.','Airplane-mode friendly','Campfire certified 🔥','Good boy edition 🐾'];
 function showMenu(){
@@ -1708,10 +1718,10 @@ const recents=()=>{const r=store.get('tg_recent',[]);return Array.isArray(r)?r.f
 function noteRecent(id){if(!GAMES.some(g=>g.id===id))return;store.set('tg_recent',[id,...recents().filter(x=>x!==id)].slice(0,3))}
 const icoOf=g=>typeof g.icon==='function'?g.icon():g.icon;
 const CATS=[
-  {id:'main',name:'Main Attractions',chip:'🎪 Main',order:['swamp','patch','cabin','ranch']},
+  {id:'main',name:'Main Attractions',chip:'🎪 Main',order:['swamp','patch','cabin','fishing','ranch']},
   {id:'puzzle',name:'Puzzles',chip:'🧩 Puzzles',order:['sort','blocks','2048','words','mines']},
   {id:'arcade',name:'Arcade',chip:'🕹️ Arcade',order:['snake','bounce','gate','copter']},
-  {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','chess','checkers','c4','pool','ttt']}];
+  {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','chess','checkers','c4','pool','ttt','hockey']}];
 // a game can also set cat:'puzzle' etc. in GAMES; anything unlisted lands in Arcade
 const catOf=g=>g.cat||(CATS.find(c=>c.order.includes(g.id))||CATS[2]).id;
 let menuCat=null;const SHOW_CHIPS=false;
@@ -1761,8 +1771,8 @@ function go(id){
 function route(id){
   if(id===undefined)id=location.hash.slice(1);
   if(id)noteRecent(id);
-  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();Copter.close();Pool.close();
-  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='pool')Pool.open();else if(id==='scores')HS.open();else showMenu();
+  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();Copter.close();Pool.close();FishM.close();HockeyM.close();
+  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='pool')Pool.open();else if(id==='fishing')FishM.open();else if(id==='hockey')HockeyM.open();else if(id==='scores')HS.open();else showMenu();
 }
 window.addEventListener('hashchange',()=>route());
 
@@ -4931,6 +4941,38 @@ const Copter=(()=>{
   };
 })();
 
+/* Benji's Fishing Spot lives in fishing.html (runs in a frame, like Canyon Copter); saves tg_fishing per player */
+const FishM=(()=>{
+  const scr=$('#fishing'),fr=$('#fishingFrame');let open=false;
+  const JUNK=['boot','tire','lure','ball'];
+  const kinds=d=>d&&d.log?Object.keys(d.log).filter(k=>!JUNK.includes(k)&&d.log[k]&&d.log[k].count>0).length:0;
+  return{
+    icon:()=>`<svg class="ico" viewBox="0 0 84 84"><defs><clipPath id="fgclip"><rect x="10" y="10" width="64" height="64" rx="12"/></clipPath><linearGradient id="fgsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a6a"/><stop offset=".55" stop-color="#e0805a"/><stop offset="1" stop-color="#ffc27a"/></linearGradient><linearGradient id="fgwat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6a8a"/><stop offset="1" stop-color="#0e2a4a"/></linearGradient></defs><g clip-path="url(#fgclip)"><rect x="10" y="10" width="64" height="64" fill="url(#fgsky)"/><circle cx="58" cy="40" r="7" fill="#ffe2a0"/><path d="M10 44L22 34L30 40L42 28L54 40L62 36L74 42V46H10Z" fill="#5a3f7e"/><rect x="10" y="45" width="64" height="29" fill="url(#fgwat)"/><path d="M14 50h8M30 53h10M50 50h12" stroke="#fff" stroke-opacity=".35" stroke-width="1.4" stroke-linecap="round"/><g transform="translate(46 62)"><path d="M-12 0c4-5 11-6 16-3l5-3v12l-5-3c-5 3-12 2-16-3z" fill="#ffb13a"/><circle cx="-8" cy="-1" r="1.3" fill="#3a2218"/></g><path d="M16 18Q30 22 38 47" stroke="#f4efe6" stroke-width=".9" fill="none"/></g><path d="M12 76L20 16" stroke="#3a2a6a" stroke-width="3" stroke-linecap="round"/><circle cx="38" cy="47" r="3.6" fill="#e8322a"/><path d="M34.4 47a3.6 3.6 0 0 0 7.2 0z" fill="#fff"/></svg>`,
+    stats(){const d=store.get('tg_fishing',null),k=kinds(d);return k?`${k} kind${k>1?'s':''} caught`:d&&d.total?`${d.total} caught`:'New!'},
+    row(g){const d=g('tg_fishing',null),k=kinds(d);if(!k)return null;const b=d.big;
+      return{v:k*1000+(b?b.len:0),t:`${k} kind${k>1?'s':''}`,s:b?`biggest ${b.len}"`:''}},
+    open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
+      fr.src='fishing.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+  };
+})();
+
+/* Air Hockey lives in hockey.html (runs in a frame, like Canyon Copter); saves tg_hockey per player */
+const HockeyM=(()=>{
+  const scr=$('#hockey'),fr=$('#hockeyFrame');let open=false;
+  const W=d=>d&&d.wins?{easy:d.wins.easy|0,medium:d.wins.medium|0,hard:d.wins.hard|0}:{easy:0,medium:0,hard:0};
+  return{
+    icon:()=>`<svg class="ico" viewBox="0 0 84 84"><defs><clipPath id="ahclip"><rect x="10" y="10" width="64" height="64" rx="12"/></clipPath></defs><g clip-path="url(#ahclip)"><rect x="10" y="10" width="64" height="64" fill="#9a5a2a"/><rect x="15" y="15" width="54" height="54" rx="4" fill="#fbf4ea"/><rect x="18" y="18" width="48" height="48" rx="2" fill="none" stroke="#d8322a" stroke-width="2"/><path d="M18 42H66" stroke="#d8322a" stroke-width="2"/><circle cx="42" cy="42" r="8" fill="none" stroke="#d8322a" stroke-width="2"/><rect x="32" y="12" width="20" height="4" rx="1.5" fill="#ffb33a"/><rect x="32" y="68" width="20" height="4" rx="1.5" fill="#ffb33a"/><circle cx="48" cy="33" r="4.5" fill="#1c1c22"/><circle cx="30" cy="56" r="8" fill="#2a3f7a"/><circle cx="30" cy="56" r="4" fill="#16224a"/><circle cx="54" cy="24" r="8" fill="#e8622c"/><circle cx="54" cy="24" r="4" fill="#9a3810"/><path d="M36 50L45 37" stroke="#1c1c22" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/></g></svg>`,
+    stats(){const d=store.get('tg_hockey',null),w=W(d),n=w.easy+w.medium+w.hard;return n?`${n} win${n>1?'s':''} vs CPU`:d&&d.matches2p?`${d.matches2p} played`:'New!'},
+    row(g){const d=g('tg_hockey',null),w=W(d);const top=['hard','medium','easy'].find(k=>w[k]);if(!top)return null;
+      const nm=k=>k[0].toUpperCase()+k.slice(1);
+      return{v:w.hard*10000+w.medium*100+w.easy,t:`<span style="font-size:13px">${nm(top)}: ${w[top]} win${w[top]>1?'s':''}</span>`,s:['hard','medium','easy'].filter(k=>k!==top&&w[k]).map(k=>`${{hard:'Hard',medium:'Med',easy:'Easy'}[k]} ${w[k]}`).join(' · ')}},
+    open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
+      fr.src='hockey.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+  };
+})();
+
 /* Uno lives in uno.html (runs in a frame, like Connect Four); saves tg_uno per player */
 const UnoM=(()=>{
   const scr=$('#uno'),fr=$('#unoFrame');let open=false;
@@ -5002,6 +5044,8 @@ const HS=(()=>{
     chess:g=>Chess.row(g),
     checkers:g=>Ck.row(g),
     copter:g=>Copter.row(g),
+    fishing:g=>FishM.row(g),
+    hockey:g=>HockeyM.row(g),
     ttt:g=>{const t=g('tg_ttt',null);if(!t||!t.sc)return null;const w=['easy','medium','hard'].reduce((a,k)=>a+((t.sc[k]||[0])[0]|0),0);
       const h=t.sc.hard||[0,0,0];if(!w&&!h[1])return null;return{v:w*1000+(h[1]|0),t:`${w} win${w===1?'':'s'}`,s:h[1]?`${h[1]} tie${h[1]>1?'s':''} vs Hard`:''}}
   };

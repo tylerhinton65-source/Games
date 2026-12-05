@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Air Hockey</title>
+<style>
+/* Air Hockey — Tyler's Games. Runs in a frame inside index.html (like copter.html). Ids/classes use the ah prefix. */
+:root{--font:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;color:#fff;font-family:var(--font);background:#2a1a14;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none}
+#ahApp{position:fixed;inset:0;display:flex;flex-direction:column;background:#2a1a14;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.ahBar{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;position:relative;z-index:2}
+.ahTb{background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;min-width:44px}
+.ahTb:active{background:rgba(255,255,255,.28)}
+.ahHud{flex:1;display:flex;justify-content:center;gap:6px;min-width:0}
+.ahHud div{background:rgba(0,0,0,.25);border-radius:12px;padding:4px 10px;text-align:center;min-width:64px}
+.ahHud small{display:block;font-size:10px;font-weight:800;opacity:.75;letter-spacing:.3px;white-space:nowrap}
+.ahHud b{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ahStage{flex:1;min-height:0;position:relative;touch-action:none;overflow:hidden}
+#ahCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+@keyframes ahPop{from{transform:scale(.85);opacity:0}}
+.ahSheet{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,10,6,.55);z-index:5}
+.ahCard{background:linear-gradient(170deg,#fff8ee,#f6e2c8);color:#3a2218;border-radius:22px;padding:18px 18px 16px;width:min(88vw,330px);text-align:center;
+  box-shadow:0 18px 40px rgba(0,0,0,.45);animation:ahPop .28s ease-out;max-height:calc(100% - 16px);overflow:auto}
+.ahCard h2{margin:2px 0 2px;font-size:24px}
+.ahCard p{margin:2px 0 10px;font-size:15px;opacity:.8}
+.ahLab{font-size:12px;font-weight:900;letter-spacing:.5px;opacity:.6;text-align:left;margin:10px 2px 5px}
+.ahSeg{display:flex;background:rgba(58,34,24,.08);border-radius:12px;padding:3px;gap:3px}
+.ahSeg button{flex:1;border-radius:10px;padding:10px 4px;font-weight:900;font-size:15px;color:#3a2218}
+.ahSeg button.ahOn{background:#e8622c;color:#fff}
+.ahBtns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.ahBtn{background:#e8622c;color:#fff;border-radius:14px;padding:13px;font-weight:900;font-size:17px;box-shadow:0 3px 0 #a63d14}
+.ahBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #a63d14}
+.ahBtn.ahGo{background:linear-gradient(180deg,#5fd36a,#2fa54a);box-shadow:0 4px 0 #1d7a33;font-size:20px}
+.ahBtn.ahGo:active{box-shadow:0 1px 0 #1d7a33}
+.ahBtn.ahAlt{background:rgba(58,34,24,.1);color:#3a2218;box-shadow:none;font-size:15px;padding:10px}
+.ahTips{text-align:left;margin:6px 0 2px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.ahTips li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.3;font-weight:600}
+.ahTips b{flex:none;width:24px;height:24px;border-radius:50%;background:#e8622c;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;margin-top:-1px}
+.ahIco{width:76px;height:76px;margin:0 auto 4px;display:block}
+.ahBig{font-size:44px;font-weight:900;line-height:1;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.ahNb{display:inline-block;background:#ffd23f;color:#5a3300;border-radius:999px;padding:3px 12px;font-weight:900;font-size:13px;margin:4px 0}
+.ahTitle{font-size:28px!important;margin-top:0!important}
+</style></head>
+<body>
+<div id="ahApp">
+  <div class="ahBar">
+    <button class="ahTb" id="ahBack" aria-label="Back to games">‹</button>
+    <div class="ahHud"><div><small id="ahTo">FIRST TO 7</small><b id="ahScore">0 – 0</b></div></div>
+    <button class="ahTb" id="ahPauseBtn" aria-label="Pause">❚❚</button>
+  </div>
+  <div id="ahStage">
+    <canvas id="ahCv"></canvas>
+    <div class="ahSheet" id="ahStart"><div class="ahCard"><img class="ahIco" id="ahIco1" alt=""><h2 class="ahTitle">Air Hockey</h2>
+      <div class="ahLab">PLAYERS</div><div class="ahSeg" id="ahMode"><button data-v="2p">2 Players</button><button data-v="cpu">vs Computer</button></div>
+      <div id="ahDiffBox"><div class="ahLab">COMPUTER</div><div class="ahSeg" id="ahDiff"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div></div>
+      <div class="ahLab">FIRST TO</div><div class="ahSeg" id="ahPts"><button data-v="5">5</button><button data-v="7">7</button><button data-v="10">10</button></div>
+      <div class="ahBtns"><button class="ahBtn ahGo" id="ahGo">▶ Play</button><button class="ahBtn ahAlt" id="ahHowBtn">📖 How to play</button></div></div></div>
+    <div class="ahSheet" id="ahHow" hidden><div class="ahCard"><h2>📖 How to play</h2>
+      <ol class="ahTips">
+        <li><b>1</b><span>Lay the phone flat between you. One player sits at the <strong>top</strong>, one at the <strong>bottom</strong>.</span></li>
+        <li><b>2</b><span><strong>Drag your mallet</strong> with one finger. You can only move in your own half.</span></li>
+        <li><b>3</b><span>Knock the puck into the <strong>glowing slot</strong> at the other end to score.</span></li>
+        <li><b>4</b><span><strong>Swing through</strong> the puck to hit it harder. Block your own slot when the puck comes back.</span></li>
+        <li><b>5</b><span>First to <span class="ahToN">7</span> wins. After a goal, the puck goes to whoever got scored on.</span></li>
+      </ol>
+      <div class="ahBtns"><button class="ahBtn" id="ahHowOk">Got it!</button></div></div></div>
+    <div class="ahSheet" id="ahPause" hidden><div class="ahCard"><h2>Paused</h2><p>Catch your breath.</p>
+      <div class="ahBtns"><button class="ahBtn" id="ahResume">Resume</button><button class="ahBtn ahAlt" id="ahPHow">📖 How to play</button><button class="ahBtn ahAlt" id="ahRestart">New game</button><button class="ahBtn ahAlt" id="ahMenu2">Menu</button></div></div></div>
+    <div class="ahSheet" id="ahEnd" hidden><div class="ahCard"><img class="ahIco" id="ahIco2" alt="">
+      <h2 id="ahEndTitle">Nicely played!</h2><p id="ahEndWho">Player 1 wins</p><div class="ahBig" id="ahEndScore">7 – 4</div><div class="ahNb" id="ahEndNb" hidden>First win on Hard!</div>
+      <div class="ahBtns"><button class="ahBtn" id="ahAgain">Rematch</button><button class="ahBtn ahAlt" id="ahSetup">Change setup</button><button class="ahBtn ahAlt" id="ahMenu1">Menu</button></div></div></div>
+  </div>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+// Saves follow Tyler's Games players: player 0 uses plain keys, others get a "p<id>:" prefix (?p=<id>).
+const PID=(()=>{try{return new URLSearchParams(location.search).get('p')}catch(e){return null}})();
+const K=k=>PID&&PID!=='0'?'p'+PID+':'+k:k;
+const ld=(k,d)=>{try{const v=localStorage.getItem(K(k));return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(K(k),JSON.stringify(v))}catch(e){}};
+// Player name: read tg_players the way Tic Tac Toe does (the current player's name), else "Player 1"
+const myName=(()=>{try{const o=JSON.parse(localStorage.getItem('tg_players'));const id=PID?+PID:(o&&o.cur)||0;const p=o&&o.list&&o.list.find(x=>x.id===id);return p&&p.name&&p.name!=='You'?String(p.name).slice(0,14):'Player 1'}catch(e){return 'Player 1'}})();
+let REC=ld('tg_hockey',null);if(!REC||typeof REC!=='object')REC={};
+REC=Object.assign({set:{},wins:{},losses:{},matches2p:0},REC);
+REC.set=Object.assign({mode:'2p',diff:'easy',to:7},REC.set);REC.wins=Object.assign({easy:0,medium:0,hard:0},REC.wins);REC.losses=Object.assign({easy:0,medium:0,hard:0},REC.losses);
+if(![5,7,10].includes(+REC.set.to))REC.set.to=7;if(!['easy','medium','hard'].includes(REC.set.diff))REC.set.diff='easy';if(!['2p','cpu'].includes(REC.set.mode))REC.set.mode='2p';
+const save=()=>sv('tg_hockey',REC);
+
+/* ================= PHYSICS (logical units; the playfield is TW wide, TH tall; y grows downward) ================= */
+const TW=300,PR=15,MR=24,GW=100,VMAX=1500,MVMAX=2800,E_WALL=.9,E_HIT=.9,FRIC=.3;
+let TH=520;
+// world: puck p, mallets m[0] = bottom player, m[1] = top player
+const world={p:{x:150,y:390,vx:0,vy:0},m:[{x:150,y:470,vx:0,vy:0,tx:150,ty:470},{x:150,y:50,vx:0,vy:0,tx:150,ty:50}],frozen:false,hits:0,goal:0,minGap:1e9};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+function limitMallet(i,x,y){ // own half only, inside the rails
+  x=clamp(x,MR,TW-MR);
+  return i===0?[x,clamp(y,TH/2+MR,TH-MR)]:[x,clamp(y,MR,TH/2-MR)];
+}
+function capPuck(p){const s=Math.hypot(p.vx,p.vy);if(s>VMAX){p.vx*=VMAX/s;p.vy*=VMAX/s}}
+// one frame: mallets move toward their targets, everything advances in small substeps so nothing can tunnel
+function physStep(dt){
+  const W_=world,p=W_.p;
+  const mv=W_.m.map((m,i)=>{let [tx,ty]=limitMallet(i,m.tx,m.ty);let dx=tx-m.x,dy=ty-m.y,d=Math.hypot(dx,dy),mx=MVMAX*dt;if(d>mx){dx*=mx/d;dy*=mx/d}return[dx,dy]});
+  const ps=Math.hypot(p.vx,p.vy)*dt,ms=Math.max(Math.hypot(...mv[0]),Math.hypot(...mv[1]));
+  const n=clamp(Math.ceil(Math.max(ps,ms)/3.5),1,60),h=dt/n;
+  for(const [i,m] of W_.m.entries()){m.vx=mv[i][0]/dt;m.vy=mv[i][1]/dt}
+  for(let s=0;s<n&&!W_.goal;s++){
+    for(const [i,m] of W_.m.entries()){m.x+=mv[i][0]/n;m.y+=mv[i][1]/n}
+    if(!W_.frozen){p.x+=p.vx*h;p.y+=p.vy*h}
+    for(const m of W_.m){
+      const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy),min=PR+MR;
+      if(d<W_.minGap)W_.minGap=d;
+      if(d<min){
+        const nx=d>1e-6?dx/d:0,ny=d>1e-6?dy/d:(m===W_.m[0]?-1:1);
+        if(W_.frozen){m.x=p.x-nx*min;m.y=p.y-ny*min;continue} // puck is waiting for the 3-2-1: mallets slide off it
+        p.x=m.x+nx*min;p.y=m.y+ny*min;
+        const rv=(p.vx-m.vx)*nx+(p.vy-m.vy)*ny;
+        if(rv<0){p.vx-=(1+E_HIT)*rv*nx;p.vy-=(1+E_HIT)*rv*ny;capPuck(p)}
+      }
+    }
+    walls(p);
+    // if the puck got squeezed (against a wall or between both mallets), the mallets give way and the puck squirts out sideways;
+    // it never ends up inside or past a mallet
+    for(let it=0;it<4;it++){let any=false;
+      for(const [i,m] of W_.m.entries()){const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy),min=PR+MR;
+        if(d<min-.01){any=true;const nx=d>1e-6?dx/d:0,ny=d>1e-6?dy/d:(i===0?-1:1);m.x=p.x-nx*min;m.y=p.y-ny*min;[m.x,m.y]=limitMallet(i,m.x,m.y)}}
+      if(!any)break;
+      for(const [i,m] of W_.m.entries()){const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy),min=PR+MR;
+        if(d<min-.01){let nx=d>1e-6?dx/d:0,ny=d>1e-6?dy/d:(i===0?-1:1);if(Math.abs(ny)>.9&&W_.m[1-i]&&Math.hypot(p.x-W_.m[1-i].x,p.y-W_.m[1-i].y)<min){nx=p.x<TW/2?1:-1;ny=0}
+          p.x=m.x+nx*min;p.y=m.y+ny*min;if(W_.frozen)continue;const rv=(p.vx-m.vx)*nx+(p.vy-m.vy)*ny;if(rv<0){p.vx-=(1+E_HIT)*rv*nx;p.vy-=(1+E_HIT)*rv*ny;capPuck(p)}}}
+      walls(p);
+    }
+    for(const m of W_.m){const t=Math.hypot(p.x-m.x,p.y-m.y)<PR+MR+.6;if(t&&!m.touch){W_.hits++;if(onHit)onHit(m,Math.hypot(p.vx-m.vx,p.vy-m.vy))}m.touch=t}
+    if(p.y<-PR){W_.goal=1}else if(p.y>TH+PR){W_.goal=2} // 1: bottom player scored (top slot), 2: top player scored
+  }
+  if(!W_.frozen){const f=Math.exp(-FRIC*dt);p.vx*=f;p.vy*=f}
+}
+function walls(p){
+  const g0=TW/2-GW/2,g1=TW/2+GW/2,inMouth=p.x>g0&&p.x<g1;
+  if(p.x<PR){p.x=PR;p.vx=Math.abs(p.vx)*E_WALL;bump(p)}else if(p.x>TW-PR){p.x=TW-PR;p.vx=-Math.abs(p.vx)*E_WALL;bump(p)}
+  for(const [y0,dir] of [[0,1],[TH,-1]]){
+    const dy=(p.y-y0)*dir; // distance into the table from this end
+    if(dy<PR){
+      if(!inMouth){if(dy>-PR*.2||true){p.y=y0+dir*PR;if(p.vy*dir<0)p.vy=-p.vy*E_WALL;bump(p)}}
+      else{ // goal posts are the slot's corners
+        for(const gx of [g0,g1]){const ex=p.x-gx,ey=p.y-y0,d=Math.hypot(ex,ey);
+          if(d<PR&&d>1e-6){const nx=ex/d,ny=ey/d;p.x=gx+nx*PR;p.y=y0+ny*PR;const rv=p.vx*nx+p.vy*ny;if(rv<0){p.vx-=(1+E_WALL)*rv*nx;p.vy-=(1+E_WALL)*rv*ny}}}
+        if(dy<0)p.x=clamp(p.x,g0+PR*.6,g1-PR*.6); // inside the slot: keep it between the slot's sides
+      }
+    }
+  }
+}
+let onHit=null,bump=()=>{};
+
+/* ================= GAME ================= */
+const cv=$('#ahCv'),cx=cv.getContext('2d');
+let dpr=1,scale=1,ox=0,oy=0,SW=300,SH=600,RAIL=16;
+let state='setup'; // setup, count, play, goal, over, paused
+let prev='play',score=[0,0],count=0,goalT=0,scorer=0,serveTo=0,trail=[],sparks=[],pops=[],last=0,clock=0,toast='',toastT=0;
+const names=()=>REC.set.mode==='cpu'?[myName,'Computer']:[myName,'Player 2'];
+const cpu=()=>REC.set.mode==='cpu';
+function layout(){
+  const r=$('#ahStage').getBoundingClientRect();dpr=Math.min(3,window.devicePixelRatio||1);
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);SW=r.width;SH=r.height;
+  const m=10;const aw=SW-2*(RAIL+m),ah=SH-2*(RAIL+m);
+  scale=aw/TW;let th=ah/scale;if(th<430){scale=ah/430;th=430}TH=Math.min(640,th);
+  ox=(SW-TW*scale)/2;oy=(SH-TH*scale)/2;
+  buildTable();
+}
+function resetPositions(){const w=world;w.m[0].x=w.m[0].tx=TW/2;w.m[0].y=w.m[0].ty=TH-60;w.m[1].x=w.m[1].tx=TW/2;w.m[1].y=w.m[1].ty=60}
+function serve(to){ // puck waits in the half of the player who was scored on
+  const p=world.p;p.x=TW/2;p.y=to===0?TH*.72:TH*.28;p.vx=p.vy=0;world.goal=0;world.frozen=true;serveTo=to;
+  for(const [i,m] of world.m.entries()){const d=Math.hypot(m.x-p.x,m.y-p.y);if(d<PR+MR+4){m.y=i===0?Math.min(TH-MR,p.y+PR+MR+6):Math.max(MR,p.y-PR-MR-6);m.ty=m.y}}
+  state='count';count=2.4;trail=[];
+}
+function newGame(){score=[0,0];resetPositions();hud();serve(lastLoser);aiReset()}
+let lastLoser=0;
+function hud(){$('#ahScore').textContent=`${score[0]} – ${score[1]}`;$('#ahTo').textContent=`FIRST TO ${REC.set.to}`;document.querySelectorAll('.ahToN').forEach(e=>e.textContent=REC.set.to)}
+
+function goal(who){ // who: 0 bottom scored, 1 top scored
+  score[who]++;scorer=who;state='goal';goalT=0;hud();
+  const gx=TW/2,gy=who===0?0:TH;
+  for(let i=0;i<34;i++){const a=(who===0?Math.PI:0)+Math.random()*Math.PI,v=120+Math.random()*360;sparks.push({x:gx+(Math.random()-.5)*GW,y:gy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5+Math.random()*.6,c:['#ffd23f','#ff7a2c','#fff3c0','#e8402c'][i%4]})}
+  pops.push({who,t:0});buzz(70);
+}
+function step(dt){
+  clock+=dt;
+  for(const s of sparks){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=.96;s.vy*=.96;s.l-=dt}sparks=sparks.filter(s=>s.l>0);
+  for(const q of pops)q.t+=dt;pops=pops.filter(q=>q.t<1.2);
+  if(toastT>0)toastT-=dt;
+  if(state==='setup'||state==='over'){idleDemo(dt);return}
+  if(cpu())aiStep(dt);
+  if(state==='count'){count-=dt;physStep(dt);if(count<=0){state='play';world.frozen=false}return}
+  if(state==='goal'){goalT+=dt;physStep(dt);
+    if(goalT>1.5){if(score[scorer]>=REC.set.to)return endMatch();serve(1-scorer)}return}
+  if(state==='play'){
+    physStep(dt);const p=world.p;
+    trail.push({x:p.x,y:p.y});if(trail.length>9)trail.shift();
+    if(world.goal){goal(world.goal===1?0:1)}
+  }
+}
+function idleDemo(dt){physStep(dt)}
+function endMatch(){
+  state='over';const win=score[0]>score[1]?0:1;lastLoser=1-win;
+  let nb='';
+  if(cpu()){const d=REC.set.diff;if(win===0){REC.wins[d]++;if(REC.wins[d]===1)nb=`First win on ${d[0].toUpperCase()+d.slice(1)}!`}else REC.losses[d]++}
+  else REC.matches2p=(REC.matches2p|0)+1;
+  save();
+  const nm=names();
+  $('#ahEndTitle').textContent=cpu()?(win===0?'Nicely played!':'Good game!'):'Nicely played!';
+  $('#ahEndWho').textContent=cpu()&&win===1?'The computer wins this one.':`${nm[win]} wins!`;
+  $('#ahEndScore').textContent=`${score[0]} – ${score[1]}`;
+  $('#ahEndNb').hidden=!nb;$('#ahEndNb').textContent=nb;
+  setTimeout(()=>{if(state==='over')$('#ahEnd').hidden=false},300);
+}
+
+/* ---------- computer player (top mallet) ---------- */
+const AI={easy:{spd:520,react:.3,err:40,attack:.35,home:58,pred:0},medium:{spd:950,react:.12,err:16,attack:.8,home:66,pred:.75},hard:{spd:1400,react:.04,err:6,attack:1,home:72,pred:1}};
+let ai={t:0,tx:150,ty:60,mode:'home',strike:0,hes:0};
+function aiReset(){ai={t:0,tx:TW/2,ty:60,mode:'home',strike:0,hes:0,aim:null,aimT:0}}
+function aiStep(dt){
+  const P=AI[REC.set.diff],p=world.p,m=world.m[1];
+  ai.t-=dt;
+  if(ai.t<=0){ai.t=P.react;
+    const inHalf=p.y<TH/2-2,spd=Math.hypot(p.vx,p.vy);
+    // a fast shot headed for our slot: block it (better computers do this every time)
+    const incoming=p.vy<-250&&p.y>m.y-4&&Math.abs(p.x+p.vx*(p.y/-p.vy)-TW/2)<GW*.95&&Math.random()<P.attack;
+    if(state==='count'&&serveTo!==1){ai.tx=TW/2;ai.ty=P.home}
+    else if(!incoming&&inHalf&&p.y>m.y+6&&ai.hes<=0&&(spd<520||p.vy>-150||Math.random()<P.attack)){
+      // the puck is in front of us: pick a shot — straight at either side of the slot, or a bank off a side wall.
+      // Better computers pick the lane farthest from your mallet.
+      if(!ai.aim||ai.aimT<=0){const me=world.m[0],L=[];
+        for(const off of [-GW*.3,GW*.3]){const gx=TW/2+off;L.push([gx,TH+20]);L.push([-gx,TH+20]);L.push([2*TW-gx,TH+20])}
+        const lane=([gx,gy])=>{const t=(me.y-p.y)/(gy-p.y),x=p.x+(gx-p.x)*t;let fx=x;if(fx<0)fx=-fx;if(fx>TW)fx=2*TW-fx;return Math.abs(fx-me.x)};
+        L.sort((a,b)=>lane(b)-lane(a));const pickN=REC.set.diff==='hard'?1:REC.set.diff==='medium'?3:L.length;ai.aim=L[Math.random()*pickN|0];ai.aimT=1}
+      const gx=ai.aim[0]+(Math.random()-.5)*P.err*2,dx=gx-p.x,dy=ai.aim[1]-p.y,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d;
+      const lead=Math.min(.12,P.react+.04),px=p.x+p.vx*lead,py=p.y+p.vy*lead,bx=px-ux*(PR+MR+8),by=py-uy*(PR+MR+8);
+      if(!ai.strike&&Math.hypot(m.x-bx,m.y-by)>14&&spd<520){ai.tx=bx;ai.ty=by}
+      else{ai.strike=.3;const sx=px-m.x,sy=py-m.y,sd=Math.hypot(sx,sy)||1;ai.tx=px+sx/sd*80;ai.ty=py+sy/sd*80} // drive straight through the puck's center
+      if(REC.set.diff==='easy'&&Math.random()<.18)ai.hes=.7; // Easy often hesitates
+    }else if(!incoming&&inHalf){
+      // the puck slipped past us: circle around it on the slot side
+      ai.tx=p.x+(m.x<p.x?-1:1)*(PR+MR+12);ai.ty=Math.max(MR,p.y-PR-MR-8);
+    }else{
+      // defend: stand on the line between our slot and where the puck will cross our side
+      let fx=p.x;
+      if(p.vy<-20&&P.pred){const tt=(p.y-P.home)/-p.vy;fx=p.x+p.vx*tt*P.pred;const span=TW-2*PR;fx-=PR;fx=((fx%(2*span))+2*span)%(2*span);if(fx>span)fx=2*span-fx;fx+=PR}
+      const hy=P.home+(p.vy>0?20:0),k=hy/Math.max(hy+1,Math.min(p.y,TH/2+60));
+      ai.tx=TW/2+(fx-TW/2)*Math.max(.35,k*1.6)+(Math.random()-.5)*P.err;ai.ty=hy;ai.aim=null;
+    }
+  }
+  if(ai.strike>0)ai.strike-=dt;if(ai.hes>0)ai.hes-=dt;if(ai.aimT>0)ai.aimT-=dt;
+  // move toward the target at this difficulty's top speed
+  const dx=ai.tx-m.tx,dy=ai.ty-m.ty,d=Math.hypot(dx,dy),mx=P.spd*dt;
+  if(d>mx){m.tx+=dx/d*mx;m.ty+=dy/d*mx}else{m.tx=ai.tx;m.ty=ai.ty}
+  [m.tx,m.ty]=limitMallet(1,m.tx,m.ty);
+}
+
+/* ---------- drawing ---------- */
+const tbl=document.createElement('canvas');
+function buildTable(){
+  tbl.width=cv.width;tbl.height=cv.height;const c=tbl.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  // cabin rec room: knotty-pine plank wall, warm lamp glow
+  const bgG=c.createLinearGradient(0,0,0,SH);bgG.addColorStop(0,'#5a3420');bgG.addColorStop(1,'#3a2014');c.fillStyle=bgG;c.fillRect(0,0,SW,SH);
+  for(let x=0;x<SW;x+=34){c.fillStyle=(x/34)%2?'rgba(255,200,140,.05)':'rgba(0,0,0,.08)';c.fillRect(x,0,34,SH);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(x,0,1.5,SH);
+    for(let k=0;k<3;k++){const y=((x*7+k*197)%SH);c.fillStyle='rgba(60,30,14,.35)';c.beginPath();c.ellipse(x+17,y,3.5,5,0,0,7);c.fill()}}
+  const lg=c.createRadialGradient(SW/2,SH/2,20,SW/2,SH/2,Math.max(SW,SH)*.7);lg.addColorStop(0,'rgba(255,200,120,.25)');lg.addColorStop(1,'rgba(0,0,0,.35)');c.fillStyle=lg;c.fillRect(0,0,SW,SH);
+  c.save();c.translate(ox,oy);c.scale(scale,scale);
+  const R=RAIL/scale*1.0;
+  // table shadow + wooden rail
+  c.fillStyle='rgba(0,0,0,.45)';rr(c,-R-2,-R+6,TW+2*R+4,TH+2*R+4,R*1.2);c.fill();
+  const wg=c.createLinearGradient(-R,0,TW+R,0);wg.addColorStop(0,'#8a4e26');wg.addColorStop(.5,'#b8743a');wg.addColorStop(1,'#7a4220');
+  c.fillStyle=wg;rr(c,-R,-R,TW+2*R,TH+2*R,R*1.1);c.fill();
+  c.strokeStyle='rgba(60,25,8,.35)';c.lineWidth=.8;for(let i=0;i<10;i++){c.beginPath();c.moveTo(-R+2,-R+3+i*(TH+2*R-6)/10);c.bezierCurveTo(-R/2,-R+40+i*(TH+2*R)/10,-R/2,-R+20+i*(TH+2*R)/10,-2,-R+60+i*(TH+2*R)/10);c.stroke()}
+  c.fillStyle='rgba(255,230,180,.25)';rr(c,-R+2,-R+2,TW+2*R-4,3,2);c.fill();
+  // surface: glossy white with red border band
+  const sg=c.createLinearGradient(0,0,TW,TH);sg.addColorStop(0,'#fffaf2');sg.addColorStop(1,'#efe6da');c.fillStyle=sg;c.fillRect(0,0,TW,TH);
+  // air holes
+  c.fillStyle='rgba(120,90,80,.18)';for(let y=10;y<TH;y+=14)for(let x=10+((y/14|0)%2)*7;x<TW;x+=14){c.beginPath();c.arc(x,y,.9,0,7);c.fill()}
+  const RED='#d8322a';
+  c.strokeStyle=RED;c.lineWidth=5;c.strokeRect(5,5,TW-10,TH-10);
+  // center line + circle, goal creases
+  c.lineWidth=4;c.beginPath();c.moveTo(5,TH/2);c.lineTo(TW-5,TH/2);c.stroke();
+  c.beginPath();c.arc(TW/2,TH/2,46,0,7);c.stroke();c.fillStyle=RED;c.beginPath();c.arc(TW/2,TH/2,7,0,7);c.fill();
+  c.lineWidth=3;c.beginPath();c.arc(TW/2,0,GW*.62,0,Math.PI);c.stroke();c.beginPath();c.arc(TW/2,TH,GW*.62,Math.PI,0);c.stroke();
+  c.strokeStyle='rgba(216,50,42,.35)';c.lineWidth=2;c.beginPath();c.moveTo(5,TH*.25);c.lineTo(TW-5,TH*.25);c.moveTo(5,TH*.75);c.lineTo(TW-5,TH*.75);c.stroke();
+  // goal slots cut into the rail, glowing
+  for(const [y,dir] of [[0,-1],[TH,1]]){
+    const gg=c.createRadialGradient(TW/2,y,4,TW/2,y,GW*.75);gg.addColorStop(0,'rgba(255,170,60,.55)');gg.addColorStop(1,'rgba(255,170,60,0)');c.fillStyle=gg;c.fillRect(TW/2-GW,y-GW*.7,GW*2,GW*1.4);
+    c.fillStyle='#1a0e08';rr(c,TW/2-GW/2,dir<0?-R:TH,GW,R,4);c.fill();
+    c.fillStyle='#ffb33a';c.fillRect(TW/2-GW/2+4,dir<0?-3:TH+1,GW-8,2);
+  }
+  // gloss sheen
+  c.save();c.beginPath();c.rect(0,0,TW,TH);c.clip();c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.moveTo(-20,TH*.15);c.lineTo(TW*.6,-20);c.lineTo(TW*.85,-20);c.lineTo(-20,TH*.32);c.fill();
+  c.fillStyle='rgba(255,255,255,.18)';c.beginPath();c.moveTo(TW*.2,TH+20);c.lineTo(TW+20,TH*.55);c.lineTo(TW+20,TH*.62);c.lineTo(TW*.32,TH+20);c.fill();c.restore();
+  c.restore();
+}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function mallet(c,m,col,dk,lt){
+  c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.arc(m.x+3,m.y+4,MR,0,7);c.fill();
+  const g=c.createRadialGradient(m.x-8,m.y-8,4,m.x,m.y,MR);g.addColorStop(0,lt);g.addColorStop(1,col);c.fillStyle=g;c.beginPath();c.arc(m.x,m.y,MR,0,7);c.fill();
+  c.strokeStyle=dk;c.lineWidth=2.5;c.beginPath();c.arc(m.x,m.y,MR-1.5,0,7);c.stroke();
+  c.fillStyle=dk;c.beginPath();c.arc(m.x,m.y,MR*.55,0,7);c.fill();
+  const g2=c.createRadialGradient(m.x-4,m.y-5,1,m.x,m.y,MR*.5);g2.addColorStop(0,lt);g2.addColorStop(1,col);c.fillStyle=g2;c.beginPath();c.arc(m.x,m.y,MR*.45,0,7);c.fill();
+  c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.ellipse(m.x-7,m.y-9,6,3,-.6,0,7);c.fill();
+}
+function txt(c,s,x,y,size,col,rot,align,alpha){c.save();c.translate(x,y);if(rot)c.rotate(Math.PI);c.globalAlpha=alpha==null?1:alpha;c.fillStyle=col;c.font=`900 ${size}px ui-rounded,system-ui,sans-serif`;c.textAlign=align||'center';c.textBaseline='middle';c.fillText(s,0,0);c.restore()}
+function draw(){
+  const c=cx;c.setTransform(1,0,0,1,0,0);c.drawImage(tbl,0,0);
+  c.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
+  const nm=names();
+  // big faint scores in each half, each facing its player
+  txt(c,score[0],TW/2,TH*.75,96,'rgba(216,50,42,.13)',false);txt(c,score[1],TW/2,TH*.25,96,'rgba(216,50,42,.13)',true);
+  // name + score along the center line (top player's text is upside down so it reads from their side)
+  txt(c,`${nm[0]}  ${score[0]}`,12,TH/2+20,15,'#2a3a6a',false,'left',.9);
+  txt(c,`${nm[1]}  ${score[1]}`,TW-12,TH/2-20,15,'#c24a12',true,'left',.9);
+  // puck trail
+  for(let i=0;i<trail.length;i++){const t=trail[i],a=(i+1)/trail.length;c.globalAlpha=a*.18;c.fillStyle='#202028';c.beginPath();c.arc(t.x,t.y,PR*(.5+.5*a),0,7);c.fill()}c.globalAlpha=1;
+  const p=world.p;
+  if(!(state==='goal'&&world.goal)){
+    c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.arc(p.x+2,p.y+3,PR,0,7);c.fill();
+    c.fillStyle='#1c1c22';c.beginPath();c.arc(p.x,p.y,PR,0,7);c.fill();c.strokeStyle='#3a3a44';c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,PR-3,0,7);c.stroke();
+    c.fillStyle='rgba(255,255,255,.25)';c.beginPath();c.ellipse(p.x-4,p.y-5,5,2.5,-.6,0,7);c.fill()}
+  mallet(c,world.m[1],'#e8622c','#9a3810','#ffb36b');mallet(c,world.m[0],'#2a3f7a','#16224a','#6a86d0');
+  for(const s of sparks){c.globalAlpha=Math.min(1,s.l*2);c.fillStyle=s.c;c.beginPath();c.arc(s.x,s.y,2.4,0,7);c.fill()}c.globalAlpha=1;
+  // GOAL! faces the player who scored, with a +1 pop by their score
+  for(const q of pops){const k=Math.min(1,q.t*5),y=q.who===0?TH*.62:TH*.38;
+    c.save();c.translate(TW/2,y);if(q.who===1)c.rotate(Math.PI);const s=k*(1+.12*Math.sin(q.t*12)*(1-q.t));c.scale(s,s);c.globalAlpha=Math.min(1,(1.2-q.t)*3);
+    c.font='900 60px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=8;c.strokeStyle='#5a1a08';c.strokeText('GOAL!',0,0);
+    c.fillStyle=q.who===0?'#3a6ae8':'#ff8a3c';c.fillText('GOAL!',0,0);c.font='900 22px ui-rounded,system-ui,sans-serif';c.lineWidth=5;c.strokeText('+1',0,40);c.fillStyle='#ffd23f';c.fillText('+1',0,40);c.restore()}
+  // 3-2-1 by the puck, facing the player who gets it
+  if(state==='count'){const n=Math.ceil(count/.8),k=(count%.8)/.8;c.save();c.translate(p.x,p.y+(serveTo===0?-58:58));if(serveTo===1)c.rotate(Math.PI);
+    c.globalAlpha=.4+.6*k;c.font=`900 ${34+14*k}px ui-rounded,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=6;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText(n,0,0);c.fillStyle='#d8322a';c.fillText(n,0,0);c.restore();
+    c.save();c.globalAlpha=.25+.25*Math.sin(clock*8);c.strokeStyle='#d8322a';c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,PR+6,0,7);c.stroke();c.restore()}
+}
+
+/* ---------- input: every finger drives the mallet on its side (two at once) ---------- */
+const stg=$('#ahStage');const owner=new Map();
+const toTable=e=>{const r=stg.getBoundingClientRect();return[(e.clientX-r.left-ox)/scale,(e.clientY-r.top-oy)/scale]};
+const sheetOpen=()=>[...document.querySelectorAll('.ahSheet')].some(s=>!s.hidden);
+stg.addEventListener('pointerdown',e=>{if(e.target.closest('.ahSheet,button')||sheetOpen())return;e.preventDefault();
+  const [x,y]=toTable(e),side=y>TH/2?0:1;if(side===1&&cpu())return;
+  for(const [,v] of owner)if(v===side)return; // one finger per mallet
+  owner.set(e.pointerId,side);try{stg.setPointerCapture(e.pointerId)}catch(_){}move(e)});
+function move(e){const s=owner.get(e.pointerId);if(s===undefined)return;const [x,y]=toTable(e),m=world.m[s];
+  // the mallet sits a little ahead of the finger so you can see it
+  m.tx=x;m.ty=y+(s===0?-12:12)}
+stg.addEventListener('pointermove',e=>{if(owner.has(e.pointerId)){e.preventDefault();move(e)}});
+const lift=e=>{owner.delete(e.pointerId)};
+stg.addEventListener('pointerup',lift);stg.addEventListener('pointercancel',lift);stg.addEventListener('lostpointercapture',lift);
+stg.addEventListener('contextmenu',e=>e.preventDefault());
+// iPhone: stop the long-press magnifier / text selection
+const noLoupe=e=>{if(e.target.closest('.ahSheet,button'))return;if(e.cancelable)e.preventDefault()};
+for(const ev of ['touchstart','touchmove','touchend'])stg.addEventListener(ev,noLoupe,{passive:false});
+document.addEventListener('selectstart',e=>e.preventDefault());
+window.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP')pause()});
+
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+onHit=(m,v)=>{if(v>500&&m===world.m[0])buzz(10)};
+function pause(){if(state==='setup'||state==='over'||state==='paused'||sheetOpen())return;prev=state;state='paused';owner.clear();$('#ahPause').hidden=false}
+function resume(){$('#ahPause').hidden=true;if(state==='paused')state=prev;last=0}
+$('#ahPauseBtn').onclick=pause;$('#ahResume').onclick=resume;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+window.addEventListener('blur',pause);
+function goHome(){try{if(window.parent!==window&&window.parent.tgGoHome){window.parent.tgGoHome();return}}catch(e){}history.back()}
+$('#ahBack').onclick=goHome;$('#ahMenu1').onclick=goHome;$('#ahMenu2').onclick=goHome;
+// setup screen
+function segUI(){
+  for(const [id,val] of [['#ahMode',REC.set.mode],['#ahDiff',REC.set.diff],['#ahPts',String(REC.set.to)]])$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('ahOn',b.dataset.v===val));
+  $('#ahDiffBox').hidden=REC.set.mode!=='cpu';hud();
+}
+$('#ahMode').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;REC.set.mode=b.dataset.v;save();segUI()};
+$('#ahDiff').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;REC.set.diff=b.dataset.v;save();segUI()};
+$('#ahPts').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;REC.set.to=+b.dataset.v;save();segUI()};
+$('#ahGo').onclick=()=>{$('#ahStart').hidden=true;owner.clear();newGame()};
+$('#ahHowBtn').onclick=()=>{$('#ahStart').hidden=true;$('#ahHow').hidden=false;$('#ahHow').dataset.back='start'};
+$('#ahPHow').onclick=()=>{$('#ahPause').hidden=true;$('#ahHow').hidden=false;$('#ahHow').dataset.back='pause'};
+$('#ahHowOk').onclick=()=>{$('#ahHow').hidden=true;$('#'+($('#ahHow').dataset.back==='pause'?'ahPause':'ahStart')).hidden=false};
+$('#ahRestart').onclick=()=>{$('#ahPause').hidden=true;state='setup';showSetup()};
+$('#ahAgain').onclick=()=>{$('#ahEnd').hidden=true;newGame()};
+$('#ahSetup').onclick=()=>{$('#ahEnd').hidden=true;showSetup()};
+function showSetup(){state='setup';score=[0,0];resetPositions();const p=world.p;p.x=TW/2;p.y=TH/2;p.vx=p.vy=0;world.frozen=false;world.goal=0;segUI();$('#ahStart').hidden=false}
+// the game's menu icon on the start and end cards
+const ICON_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 10 64 64"><defs><clipPath id="ahc"><rect x="10" y="10" width="64" height="64" rx="12"/></clipPath></defs><g clip-path="url(#ahc)"><rect x="10" y="10" width="64" height="64" fill="#9a5a2a"/><rect x="15" y="15" width="54" height="54" rx="4" fill="#fbf4ea"/><rect x="18" y="18" width="48" height="48" rx="2" fill="none" stroke="#d8322a" stroke-width="2"/><path d="M18 42H66" stroke="#d8322a" stroke-width="2"/><circle cx="42" cy="42" r="8" fill="none" stroke="#d8322a" stroke-width="2"/><rect x="32" y="12" width="20" height="4" rx="1.5" fill="#ffb33a"/><rect x="32" y="68" width="20" height="4" rx="1.5" fill="#ffb33a"/><circle cx="48" cy="33" r="4.5" fill="#1c1c22"/><circle cx="30" cy="56" r="8" fill="#2a3f7a"/><circle cx="30" cy="56" r="4" fill="#16224a"/><circle cx="54" cy="24" r="8" fill="#e8622c"/><circle cx="54" cy="24" r="4" fill="#9a3810"/><path d="M36 50L45 37" stroke="#1c1c22" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/></g></svg>';
+$('#ahIco1').src=$('#ahIco2').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ICON_SVG);
+
+function frame(now){
+  const dt=Math.min(.033,(now-(last||now))/1000);last=now;
+  if(state!=='paused')step(dt);
+  draw();requestAnimationFrame(frame);
+}
+window.addEventListener('resize',()=>{layout()});
+layout();showSetup();requestAnimationFrame(frame);
+
+// test hooks + a headless fuzz that slams the puck around with random mallet swings
+window._ah={get state(){return state},world,get TH(){return TH},score:()=>score.slice(),REC:()=>REC,names,
+  toScreen:(x,y)=>{const r=stg.getBoundingClientRect();return[r.left+ox+x*scale,r.top+oy+y*scale]},
+  setScore:(a,b)=>{score=[a,b];hud()},
+  fuzz(hitsWanted,seed){
+    let s=seed||1;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+    const save={state,score:score.slice()};state='fuzz';world.frozen=false;world.hits=0;world.minGap=1e9;let bad=[],frames=0,goals=0,maxSpd=0;
+    const p=world.p;p.x=TW/2;p.y=TH/2;p.vx=(R()-.5)*1400;p.vy=(R()-.5)*1400;
+    while(world.hits<hitsWanted&&frames<400000){frames++;
+      for(const [i,m] of world.m.entries()){ // wild swings: chase the puck, slam through it, or teleport-ish jumps
+        if(R()<.12){const r=R();if(r<.45){m.tx=p.x+(R()-.5)*50;m.ty=p.y+(i===0?1:-1)*R()*30}else if(r<.85){m.tx=p.x+(p.x-m.x)*2.5;m.ty=p.y+(p.y-m.y)*2.5}else{m.tx=R()*TW;m.ty=R()*TH}}}
+      const pre={x:p.x,y:p.y};physStep(1/60);maxSpd=Math.max(maxSpd,Math.hypot(p.vx,p.vy));
+      const inSlot=Math.abs(p.x-TW/2)<GW/2;
+      if(p.x<PR-.5||p.x>TW-PR+.5||(!inSlot&&(p.y<PR-.5||p.y>TH-PR+.5))||p.y<-PR*2.5||p.y>TH+PR*2.5)bad.push(['escaped',pre,{x:p.x,y:p.y}]);
+      for(const m of world.m){const d=Math.hypot(p.x-m.x,p.y-m.y);if(d<PR+MR-.5)bad.push(['overlap',d])}
+      if(world.goal){goals++;world.goal=0;p.x=TW/2;p.y=TH/2;p.vx=(R()-.5)*1400;p.vy=(R()-.5)*1400}
+      if(Math.hypot(p.vx,p.vy)<60){p.vx=(R()-.5)*1400;p.vy=(R()-.5)*1400}
+    }
+    state=save.state;score=save.score;
+    return{hits:world.hits,frames,goals,bad:bad.length,firstBad:bad.slice(0,3),minGapDuringSubsteps:+world.minGap.toFixed(2),touchDist:PR+MR,maxSpd:Math.round(maxSpd)};
+  }};
+</script>
+</body></html>
