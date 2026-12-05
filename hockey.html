@@ -249,13 +249,16 @@ function endMatch(){
 }
 
 /* ---------- computer player (top mallet) ---------- */
-const AI={easy:{spd:290,react:.5,err:70,attack:.12,home:52,pred:0,push:22},medium:{spd:950,react:.12,err:16,attack:.8,home:66,pred:.75,push:70},hard:{spd:1400,react:.04,err:6,attack:1,home:72,pred:1,push:80}};
+const AI={easy:{spd:315,react:.46,err:62,attack:.15,home:53,pred:0,push:26},medium:{spd:950,react:.12,err:16,attack:.8,home:66,pred:.75,push:70},hard:{spd:1400,react:.04,err:6,attack:1,home:72,pred:1,push:80}};
 let ai={t:0,tx:150,ty:60,mode:'home',strike:0,hes:0};
 function aiReset(){ai={t:0,tx:TW/2,ty:60,sx:TW/2,sy:60,mode:'home',strike:0,hes:0,aim:null,aimT:0,ex:0,et:0,side:1}}
 function aiStep(dt){
   const P=AI[REC.set.diff],p=world.p,m=world.m[1];
   ai.t-=dt;ai.et-=dt;if(ai.et<=0){ai.et=.9;ai.ex=(Math.random()-.5)*P.err*2} // aim error changes slowly, so the mallet doesn't twitch
   if(ai.sx==null){ai.sx=m.tx;ai.sy=m.ty}
+  // right after its own 3-2-1, the computer goes straight at the puck (no circling, no hesitating)
+  if(state==='play'&&ai.wasCount&&serveTo===1){ai.serve=1.5;ai.t=0;ai.hes=0}ai.wasCount=state==='count';
+  if(ai.serve>0&&Math.hypot(p.vx,p.vy)>250)ai.serve=0;
   if(ai.t<=0){ai.t=P.react;
     const inHalf=p.y<TH/2-2,spd=Math.hypot(p.vx,p.vy);
     // a fast shot headed for our slot: block it (better computers do this every time)
@@ -267,12 +270,14 @@ function aiStep(dt){
       if(!ai.aim||ai.aimT<=0){const me=world.m[0],L=[];
         for(const off of [-GW*.3,GW*.3]){const gx=TW/2+off;L.push([gx,TH+20]);L.push([-gx,TH+20]);L.push([2*TW-gx,TH+20])}
         const lane=([gx,gy])=>{const t=(me.y-p.y)/(gy-p.y),x=p.x+(gx-p.x)*t;let fx=x;if(fx<0)fx=-fx;if(fx>TW)fx=2*TW-fx;return Math.abs(fx-me.x)};
-        L.sort((a,b)=>lane(b)-lane(a));const pickN=REC.set.diff==='hard'?1:REC.set.diff==='medium'?3:L.length;ai.aim=L[Math.random()*pickN|0];ai.aimT=1}
+        L.sort((a,b)=>lane(b)-lane(a));const pickN=REC.set.diff==='hard'?1:REC.set.diff==='medium'?3:L.length;ai.aim=L[Math.random()*pickN|0];ai.aimT=spd<150?3:1}
       const gx=ai.aim[0]+ai.ex,dx=gx-p.x,dy=ai.aim[1]-p.y,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d;
       const lead=Math.min(.12,P.react+.04),px=p.x+p.vx*lead,py=p.y+p.vy*lead,bx=px-ux*(PR+MR+8),by=py-uy*(PR+MR+8);
-      if(!ai.strike&&Math.hypot(m.x-bx,m.y-by)>14&&spd<520){ai.tx=bx;ai.ty=by}
+      if(!ai.serve&&!ai.strike&&Math.hypot(m.x-bx,m.y-by)>14&&spd<520){ai.tx=bx;ai.ty=by}
       else{ai.strike=.3;const sx=px-m.x,sy=py-m.y,sd=Math.hypot(sx,sy)||1;ai.tx=px+sx/sd*P.push;ai.ty=py+sy/sd*P.push} // drive straight through the puck's center
-      if(REC.set.diff==='easy'&&Math.random()<.5)ai.hes=1; // Easy often hesitates
+      if(REC.set.diff==='easy'&&!ai.serve&&spd>150&&Math.random()<.45)ai.hes=.95; // Easy often hesitates on moving pucks
+    }else if(!incoming&&inHalf&&p.y>m.y+6&&ai.hes>0){
+      // hesitating: hold still instead of drifting around the puck
     }else if(!incoming&&inHalf){
       // the puck slipped past us: circle around it on the slot side
       if(Math.abs(m.x-p.x)>18)ai.side=m.x<p.x?-1:1;ai.tx=p.x+ai.side*(PR+MR+12);ai.ty=Math.max(MR,p.y-PR-MR-8);
@@ -284,10 +289,10 @@ function aiStep(dt){
       ai.tx=TW/2+(fx-TW/2)*Math.max(.35,k*1.6)+ai.ex*.5;ai.ty=hy;ai.aim=null;
     }
   }
-  if(ai.strike>0)ai.strike-=dt;if(ai.hes>0)ai.hes-=dt;if(ai.aimT>0)ai.aimT-=dt;
+  if(ai.strike>0)ai.strike-=dt;if(ai.serve>0)ai.serve-=dt;if(ai.hes>0)ai.hes-=dt;if(ai.aimT>0)ai.aimT-=dt;
   // move toward the target at this difficulty's top speed
   // ease the target (snappy while striking) so small re-aims glide instead of jitter
-  const ek=1-Math.exp(-(ai.strike>0?40:12)*dt);ai.sx+=(ai.tx-ai.sx)*ek;ai.sy+=(ai.ty-ai.sy)*ek;
+  const ek=1-Math.exp(-(ai.strike>0||ai.serve>0?40:12)*dt);ai.sx+=(ai.tx-ai.sx)*ek;ai.sy+=(ai.ty-ai.sy)*ek;
   const dx=ai.sx-m.tx,dy=ai.sy-m.ty,d=Math.hypot(dx,dy),mx=P.spd*dt;
   if(d>mx){m.tx+=dx/d*mx;m.ty+=dy/d*mx}else{m.tx=ai.sx;m.ty=ai.sy}
   [m.tx,m.ty]=limitMallet(1,m.tx,m.ty);
