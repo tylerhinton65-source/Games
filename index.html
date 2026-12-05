@@ -1696,11 +1696,11 @@ const GAMES=[
    stats(){return Copter.stats()}},
   {id:'fishing',name:"Benji's Fishing Spot",desc:'Cast, catch and fill your fish log — Utah lakes and rivers',
    style:'background:linear-gradient(160deg,rgba(240,138,90,.92),rgba(36,70,120,.94))',
-   icon:()=>FishM.icon(),
+   beta:1,icon:()=>FishM.icon(),
    stats(){return FishM.stats()}},
   {id:'hockey',name:'Air Hockey',desc:'Two players on one phone, or vs the computer',
    style:'background:linear-gradient(160deg,rgba(216,50,42,.92),rgba(42,63,122,.94))',
-   icon:()=>HockeyM.icon(),
+   beta:1,icon:()=>HockeyM.icon(),
    stats(){return HockeyM.stats()}}
 ];
 const TAGS=['Offline arcade · Benji approved','No Wi-Fi? No problem.','Airplane-mode friendly','Campfire certified 🔥','Good boy edition 🐾'];
@@ -1720,8 +1720,8 @@ const icoOf=g=>typeof g.icon==='function'?g.icon():g.icon;
 const CATS=[
   {id:'main',name:'Main Attractions',chip:'🎪 Main',order:['swamp','patch','cabin','fishing','ranch']},
   {id:'puzzle',name:'Puzzles',chip:'🧩 Puzzles',order:['sort','blocks','2048','words','mines']},
-  {id:'arcade',name:'Arcade',chip:'🕹️ Arcade',order:['snake','bounce','gate','copter']},
-  {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','chess','checkers','c4','pool','ttt','hockey']}];
+  {id:'arcade',name:'Arcade',chip:'🕹️ Arcade',order:['snake','bounce','gate','copter','hockey']},
+  {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','chess','checkers','c4','pool','ttt']}];
 // a game can also set cat:'puzzle' etc. in GAMES; anything unlisted lands in Arcade
 const catOf=g=>g.cat||(CATS.find(c=>c.order.includes(g.id))||CATS[2]).id;
 let menuCat=null;const SHOW_CHIPS=false;
