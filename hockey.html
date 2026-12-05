@@ -16,9 +16,13 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .ahTb{background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;min-width:44px}
 .ahTb:active{background:rgba(255,255,255,.28)}
 .ahHud{flex:1;display:flex;justify-content:center;gap:6px;min-width:0}
-.ahHud div{background:rgba(0,0,0,.25);border-radius:12px;padding:4px 10px;text-align:center;min-width:64px}
-.ahHud small{display:block;font-size:10px;font-weight:800;opacity:.75;letter-spacing:.3px;white-space:nowrap}
-.ahHud b{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ahHud{align-items:stretch}
+.ahSc{display:flex;align-items:center;gap:7px;border-radius:12px;padding:4px 9px;min-width:0;flex:1 1 0;max-width:118px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.ahSc span{flex:1;min-width:0;font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ahSc b{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.ahSc.ahP0{background:#2a3f7a}.ahSc.ahP1{background:#e8622c;flex-direction:row-reverse;text-align:right}
+.ahMid{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 2px;flex:none}
+.ahMid small{font-size:9px;font-weight:900;opacity:.7;letter-spacing:.3px;line-height:1.05;text-align:center}
 #ahStage{flex:1;min-height:0;position:relative;touch-action:none;overflow:hidden}
 #ahCv{position:absolute;inset:0;width:100%;height:100%;display:block}
 @keyframes ahPop{from{transform:scale(.85);opacity:0}}
@@ -49,7 +53,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 <div id="ahApp">
   <div class="ahBar">
     <button class="ahTb" id="ahBack" aria-label="Back to games">‹</button>
-    <div class="ahHud"><div><small id="ahTo">FIRST TO 7</small><b id="ahScore">0 – 0</b></div></div>
+    <div class="ahHud"><div class="ahSc ahP0"><span id="ahN0">Player 1</span><b id="ahS0">0</b></div><div class="ahMid"><small>FIRST</small><small id="ahTo">TO 7</small></div><div class="ahSc ahP1"><span id="ahN1">Player 2</span><b id="ahS1">0</b></div></div>
     <button class="ahTb" id="ahPauseBtn" aria-label="Pause">❚❚</button>
   </div>
   <div id="ahStage">
@@ -65,7 +69,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
         <li><b>2</b><span><strong>Drag your mallet</strong> with one finger. You can only move in your own half.</span></li>
         <li><b>3</b><span>Knock the puck into the <strong>glowing slot</strong> at the other end to score.</span></li>
         <li><b>4</b><span><strong>Swing through</strong> the puck to hit it harder. Block your own slot when the puck comes back.</span></li>
-        <li><b>5</b><span>First to <span class="ahToN">7</span> wins. After a goal, the puck goes to whoever got scored on.</span></li>
+        <li><b>5</b><span>First to <span class="ahToN">7</span> wins. After a goal, the puck goes to whoever got scored on — hit it during the 3-2-1 if you want to go early.</span></li>
       </ol>
       <div class="ahBtns"><button class="ahBtn" id="ahHowOk">Got it!</button></div></div></div>
     <div class="ahSheet" id="ahPause" hidden><div class="ahCard"><h2>Paused</h2><p>Catch your breath.</p>
@@ -92,8 +96,11 @@ if(![5,7,10].includes(+REC.set.to))REC.set.to=7;if(!['easy','medium','hard'].inc
 const save=()=>sv('tg_hockey',REC);
 
 /* ================= PHYSICS (logical units; the playfield is TW wide, TH tall; y grows downward) ================= */
-const TW=300,PR=15,MR=24,GW=100,VMAX=1500,MVMAX=2800,E_WALL=.9,E_HIT=.9,FRIC=.3;
-let TH=520;
+const TW=300,PR=15,MR=24,GW=100,MVMAX=2800,E_WALL=.9,E_HIT=.9;
+let TH=520,VMAX=1500,FRIC=.3;
+// puck top speed + glide: slow on Easy so it's easier to keep up
+const PUCK={easy:[760,.55],medium:[1100,.4],hard:[1500,.3],'2p':[1250,.35]};
+function puckFeel(){const k=REC.set.mode==='cpu'?REC.set.diff:'2p';[VMAX,FRIC]=PUCK[k]}
 // world: puck p, mallets m[0] = bottom player, m[1] = top player
 const world={p:{x:150,y:390,vx:0,vy:0},m:[{x:150,y:470,vx:0,vy:0,tx:150,ty:470},{x:150,y:50,vx:0,vy:0,tx:150,ty:50}],frozen:false,hits:0,goal:0,minGap:1e9};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -117,7 +124,7 @@ function physStep(dt){
       if(d<W_.minGap)W_.minGap=d;
       if(d<min){
         const nx=d>1e-6?dx/d:0,ny=d>1e-6?dy/d:(m===W_.m[0]?-1:1);
-        if(W_.frozen){m.x=p.x-nx*min;m.y=p.y-ny*min;continue} // puck is waiting for the 3-2-1: mallets slide off it
+        if(W_.frozen){if(W_.early){W_.frozen=false}else{m.x=p.x-nx*min;m.y=p.y-ny*min;continue}} // during the 3-2-1 the server may hit it early (after a short grace); otherwise mallets slide off
         p.x=m.x+nx*min;p.y=m.y+ny*min;
         const rv=(p.vx-m.vx)*nx+(p.vy-m.vy)*ny;
         if(rv<0){p.vx-=(1+E_HIT)*rv*nx;p.vy-=(1+E_HIT)*rv*ny;capPuck(p)}
@@ -175,13 +182,13 @@ function layout(){
 }
 function resetPositions(){const w=world;w.m[0].x=w.m[0].tx=TW/2;w.m[0].y=w.m[0].ty=TH-60;w.m[1].x=w.m[1].tx=TW/2;w.m[1].y=w.m[1].ty=60}
 function serve(to){ // puck waits in the half of the player who was scored on
-  const p=world.p;p.x=TW/2;p.y=to===0?TH*.72:TH*.28;p.vx=p.vy=0;world.goal=0;world.frozen=true;serveTo=to;
+  const p=world.p;p.x=TW/2;p.y=to===0?TH*.72:TH*.28;p.vx=p.vy=0;world.goal=0;world.frozen=true;world.early=false;serveTo=to;
   for(const [i,m] of world.m.entries()){const d=Math.hypot(m.x-p.x,m.y-p.y);if(d<PR+MR+4){m.y=i===0?Math.min(TH-MR,p.y+PR+MR+6):Math.max(MR,p.y-PR-MR-6);m.ty=m.y}}
   state='count';count=2.4;trail=[];
 }
-function newGame(){score=[0,0];resetPositions();hud();serve(lastLoser);aiReset()}
+function newGame(){puckFeel();score=[0,0];resetPositions();hud();serve(lastLoser);aiReset()}
 let lastLoser=0;
-function hud(){$('#ahScore').textContent=`${score[0]} – ${score[1]}`;$('#ahTo').textContent=`FIRST TO ${REC.set.to}`;document.querySelectorAll('.ahToN').forEach(e=>e.textContent=REC.set.to)}
+function hud(){const nm=names();$('#ahS0').textContent=score[0];$('#ahS1').textContent=score[1];$('#ahN0').textContent=nm[0];$('#ahN1').textContent=nm[1];$('#ahTo').textContent=`TO ${REC.set.to}`;document.querySelectorAll('.ahToN').forEach(e=>e.textContent=REC.set.to)}
 
 function goal(who){ // who: 0 bottom scored, 1 top scored
   score[who]++;scorer=who;state='goal';goalT=0;hud();
@@ -196,7 +203,7 @@ function step(dt){
   if(toastT>0)toastT-=dt;
   if(state==='setup'||state==='over'){idleDemo(dt);return}
   if(cpu())aiStep(dt);
-  if(state==='count'){count-=dt;physStep(dt);if(count<=0){state='play';world.frozen=false}return}
+  if(state==='count'){count-=dt;world.early=count<2.05;physStep(dt);if(count<=0||!world.frozen){state='play';world.frozen=false;world.early=false}return}
   if(state==='goal'){goalT+=dt;physStep(dt);
     if(goalT>1.5){if(score[scorer]>=REC.set.to)return endMatch();serve(1-scorer)}return}
   if(state==='play'){
@@ -334,12 +341,6 @@ function txt(c,s,x,y,size,col,rot,align,alpha){c.save();c.translate(x,y);if(rot)
 function draw(){
   const c=cx;c.setTransform(1,0,0,1,0,0);c.drawImage(tbl,0,0);
   c.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
-  const nm=names();
-  // big faint scores in each half, each facing its player
-  txt(c,score[0],TW/2,TH*.75,96,'rgba(216,50,42,.13)',false);txt(c,score[1],TW/2,TH*.25,96,'rgba(216,50,42,.13)',flipTop());
-  // name + score along the center line (top player's text is upside down so it reads from their side)
-  txt(c,`${nm[0]}  ${score[0]}`,12,TH/2+20,15,'#2a3a6a',false,'left',.9);
-  if(flipTop())txt(c,`${nm[1]}  ${score[1]}`,TW-12,TH/2-20,15,'#c24a12',true,'left',.9);else txt(c,`${nm[1]}  ${score[1]}`,12,TH/2-20,15,'#c24a12',false,'left',.9);
   // puck trail
   for(let i=0;i<trail.length;i++){const t=trail[i],a=(i+1)/trail.length;c.globalAlpha=a*.18;c.fillStyle='#202028';c.beginPath();c.arc(t.x,t.y,PR*(.5+.5*a),0,7);c.fill()}c.globalAlpha=1;
   const p=world.p;
