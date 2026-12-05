@@ -1,11 +1,13 @@
 # Swamp Defense: map for whoever edits it next
 
-The game is one page plus two helper scripts:
+The game is one page plus helper scripts:
 
 | File | What's in it |
 |---|---|
 | `swamp.html` | Everything else: CSS, title/pause/sound/zone panels, game loop, zombies, guns, turrets, shop, swamp scenery, sound effects |
 | `swamp-beach.js` | Zone 2 (Beach): `isBeach()`, `palm()`, `drawBeachBG()` (static picture), `drawBeachLife()` + `beachExtras()` (boat, lighthouse, foam, ship, dolphin, gulls, paraglider, crab; switches in `BEACH_FX`) |
+| `swamp-jungle.js` | Zone 3 (Jungle, BETA): `isJungle()`, `drawJungleBG()`, `drawJungleLife()` + `jungleExtras()` (mist, ripples, fireflies, butterflies, toucan/macaw, monkey, jaguar eyes; switches in `JUNGLE_FX`), `jungleZonePreview()` |
+| `swamp-volcano.js` | Zone 4 (Volcano Island, BETA): `isVolcano()`, `drawVolcanoBG()`, `drawVolcanoLife()` + `volcanoExtras()` (ash, embers, steam, lava bubbles, eruption, flyer, lightning; switches in `VOLCANO_FX`), `volcanoZonePreview()` |
 | `swamp-music.js` | Music: Bayou Stomp (title), Moonlight Gator (shop). `musicStep()` runs every frame. `MUSIC=false` turns it off |
 
 `swamp.html` loads both scripts **before** its main script. They only use the main script's globals (`SET`, `L`, `W`, `ctx`, `AC`, `TIME`…) at call time.
@@ -25,7 +27,7 @@ Search for these markers instead (`grep -n`):
 Feature switches (set to `false` to undo): `SPACE_TREES`, `FILL_GAP`, `SMOOTH_TREES`, `BENJI_CHAD`, `RAISE_GROUND_TURRETS`, `MORE_SOUNDS`, `MUSIC`, `BEACH_ZONE`, `BEACH_FX.*`.
 
 ## Saves (localStorage, per player via `PK()`)
-`swamp_run2` (game in progress), `swamp_best` (best score and wave), `swamp_set` (style, sound, volume, music, zone). The beach adds `_beach` to run and best.
+`swamp_run2` (game in progress), `swamp_best` (best score and wave), `swamp_set` (style, sound, volume, music, zone). Other zones add a suffix to run and best: `_beach`, `_jungle`, `_volcano`. In the new zones the render loop skips the swamp-only moon glint, shooting stars, cattails and fireflies (`NZ` in `render()`).
 
 ## Shipping a change
 1. `git fetch` and rebase onto `origin/main`. Other chats push to this repo all the time.
