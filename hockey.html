@@ -164,6 +164,7 @@ let state='setup'; // setup, count, play, goal, over, paused
 let prev='play',score=[0,0],count=0,goalT=0,scorer=0,serveTo=0,trail=[],sparks=[],pops=[],last=0,clock=0,toast='',toastT=0;
 const names=()=>REC.set.mode==='cpu'?[myName,'Computer']:[myName,'Player 2'];
 const cpu=()=>REC.set.mode==='cpu';
+const flipTop=()=>!cpu(); // the top player's text faces them only when a person sits there
 function layout(){
   const r=$('#ahStage').getBoundingClientRect();dpr=Math.min(3,window.devicePixelRatio||1);
   cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);SW=r.width;SH=r.height;
@@ -220,17 +221,18 @@ function endMatch(){
 }
 
 /* ---------- computer player (top mallet) ---------- */
-const AI={easy:{spd:520,react:.3,err:40,attack:.35,home:58,pred:0},medium:{spd:950,react:.12,err:16,attack:.8,home:66,pred:.75},hard:{spd:1400,react:.04,err:6,attack:1,home:72,pred:1}};
+const AI={easy:{spd:340,react:.42,err:55,attack:.18,home:54,pred:0,push:30},medium:{spd:950,react:.12,err:16,attack:.8,home:66,pred:.75,push:70},hard:{spd:1400,react:.04,err:6,attack:1,home:72,pred:1,push:80}};
 let ai={t:0,tx:150,ty:60,mode:'home',strike:0,hes:0};
-function aiReset(){ai={t:0,tx:TW/2,ty:60,mode:'home',strike:0,hes:0,aim:null,aimT:0}}
+function aiReset(){ai={t:0,tx:TW/2,ty:60,sx:TW/2,sy:60,mode:'home',strike:0,hes:0,aim:null,aimT:0,ex:0,et:0,side:1}}
 function aiStep(dt){
   const P=AI[REC.set.diff],p=world.p,m=world.m[1];
-  ai.t-=dt;
+  ai.t-=dt;ai.et-=dt;if(ai.et<=0){ai.et=.9;ai.ex=(Math.random()-.5)*P.err*2} // aim error changes slowly, so the mallet doesn't twitch
+  if(ai.sx==null){ai.sx=m.tx;ai.sy=m.ty}
   if(ai.t<=0){ai.t=P.react;
     const inHalf=p.y<TH/2-2,spd=Math.hypot(p.vx,p.vy);
     // a fast shot headed for our slot: block it (better computers do this every time)
     const incoming=p.vy<-250&&p.y>m.y-4&&Math.abs(p.x+p.vx*(p.y/-p.vy)-TW/2)<GW*.95&&Math.random()<P.attack;
-    if(state==='count'&&serveTo!==1){ai.tx=TW/2;ai.ty=P.home}
+    if(state==='count'){if(serveTo!==1){ai.tx=TW/2;ai.ty=P.home}else{ai.tx=p.x;ai.ty=Math.max(MR,p.y-PR-MR-22)}ai.strike=0} // wait calmly for the 3-2-1
     else if(!incoming&&inHalf&&p.y>m.y+6&&ai.hes<=0&&(spd<520||p.vy>-150||Math.random()<P.attack)){
       // the puck is in front of us: pick a shot — straight at either side of the slot, or a bank off a side wall.
       // Better computers pick the lane farthest from your mallet.
@@ -238,26 +240,28 @@ function aiStep(dt){
         for(const off of [-GW*.3,GW*.3]){const gx=TW/2+off;L.push([gx,TH+20]);L.push([-gx,TH+20]);L.push([2*TW-gx,TH+20])}
         const lane=([gx,gy])=>{const t=(me.y-p.y)/(gy-p.y),x=p.x+(gx-p.x)*t;let fx=x;if(fx<0)fx=-fx;if(fx>TW)fx=2*TW-fx;return Math.abs(fx-me.x)};
         L.sort((a,b)=>lane(b)-lane(a));const pickN=REC.set.diff==='hard'?1:REC.set.diff==='medium'?3:L.length;ai.aim=L[Math.random()*pickN|0];ai.aimT=1}
-      const gx=ai.aim[0]+(Math.random()-.5)*P.err*2,dx=gx-p.x,dy=ai.aim[1]-p.y,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d;
+      const gx=ai.aim[0]+ai.ex,dx=gx-p.x,dy=ai.aim[1]-p.y,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d;
       const lead=Math.min(.12,P.react+.04),px=p.x+p.vx*lead,py=p.y+p.vy*lead,bx=px-ux*(PR+MR+8),by=py-uy*(PR+MR+8);
       if(!ai.strike&&Math.hypot(m.x-bx,m.y-by)>14&&spd<520){ai.tx=bx;ai.ty=by}
-      else{ai.strike=.3;const sx=px-m.x,sy=py-m.y,sd=Math.hypot(sx,sy)||1;ai.tx=px+sx/sd*80;ai.ty=py+sy/sd*80} // drive straight through the puck's center
-      if(REC.set.diff==='easy'&&Math.random()<.18)ai.hes=.7; // Easy often hesitates
+      else{ai.strike=.3;const sx=px-m.x,sy=py-m.y,sd=Math.hypot(sx,sy)||1;ai.tx=px+sx/sd*P.push;ai.ty=py+sy/sd*P.push} // drive straight through the puck's center
+      if(REC.set.diff==='easy'&&Math.random()<.4)ai.hes=.9; // Easy often hesitates
     }else if(!incoming&&inHalf){
       // the puck slipped past us: circle around it on the slot side
-      ai.tx=p.x+(m.x<p.x?-1:1)*(PR+MR+12);ai.ty=Math.max(MR,p.y-PR-MR-8);
+      if(Math.abs(m.x-p.x)>18)ai.side=m.x<p.x?-1:1;ai.tx=p.x+ai.side*(PR+MR+12);ai.ty=Math.max(MR,p.y-PR-MR-8);
     }else{
       // defend: stand on the line between our slot and where the puck will cross our side
       let fx=p.x;
       if(p.vy<-20&&P.pred){const tt=(p.y-P.home)/-p.vy;fx=p.x+p.vx*tt*P.pred;const span=TW-2*PR;fx-=PR;fx=((fx%(2*span))+2*span)%(2*span);if(fx>span)fx=2*span-fx;fx+=PR}
       const hy=P.home+(p.vy>0?20:0),k=hy/Math.max(hy+1,Math.min(p.y,TH/2+60));
-      ai.tx=TW/2+(fx-TW/2)*Math.max(.35,k*1.6)+(Math.random()-.5)*P.err;ai.ty=hy;ai.aim=null;
+      ai.tx=TW/2+(fx-TW/2)*Math.max(.35,k*1.6)+ai.ex*.5;ai.ty=hy;ai.aim=null;
     }
   }
   if(ai.strike>0)ai.strike-=dt;if(ai.hes>0)ai.hes-=dt;if(ai.aimT>0)ai.aimT-=dt;
   // move toward the target at this difficulty's top speed
-  const dx=ai.tx-m.tx,dy=ai.ty-m.ty,d=Math.hypot(dx,dy),mx=P.spd*dt;
-  if(d>mx){m.tx+=dx/d*mx;m.ty+=dy/d*mx}else{m.tx=ai.tx;m.ty=ai.ty}
+  // ease the target (snappy while striking) so small re-aims glide instead of jitter
+  const ek=1-Math.exp(-(ai.strike>0?40:12)*dt);ai.sx+=(ai.tx-ai.sx)*ek;ai.sy+=(ai.ty-ai.sy)*ek;
+  const dx=ai.sx-m.tx,dy=ai.sy-m.ty,d=Math.hypot(dx,dy),mx=P.spd*dt;
+  if(d>mx){m.tx+=dx/d*mx;m.ty+=dy/d*mx}else{m.tx=ai.sx;m.ty=ai.sy}
   [m.tx,m.ty]=limitMallet(1,m.tx,m.ty);
 }
 
@@ -272,27 +276,44 @@ function buildTable(){
   const lg=c.createRadialGradient(SW/2,SH/2,20,SW/2,SH/2,Math.max(SW,SH)*.7);lg.addColorStop(0,'rgba(255,200,120,.25)');lg.addColorStop(1,'rgba(0,0,0,.35)');c.fillStyle=lg;c.fillRect(0,0,SW,SH);
   c.save();c.translate(ox,oy);c.scale(scale,scale);
   const R=RAIL/scale*1.0;
-  // table shadow + wooden rail
-  c.fillStyle='rgba(0,0,0,.45)';rr(c,-R-2,-R+6,TW+2*R+4,TH+2*R+4,R*1.2);c.fill();
-  const wg=c.createLinearGradient(-R,0,TW+R,0);wg.addColorStop(0,'#8a4e26');wg.addColorStop(.5,'#b8743a');wg.addColorStop(1,'#7a4220');
-  c.fillStyle=wg;rr(c,-R,-R,TW+2*R,TH+2*R,R*1.1);c.fill();
-  c.strokeStyle='rgba(60,25,8,.35)';c.lineWidth=.8;for(let i=0;i<10;i++){c.beginPath();c.moveTo(-R+2,-R+3+i*(TH+2*R-6)/10);c.bezierCurveTo(-R/2,-R+40+i*(TH+2*R)/10,-R/2,-R+20+i*(TH+2*R)/10,-2,-R+60+i*(TH+2*R)/10);c.stroke()}
-  c.fillStyle='rgba(255,230,180,.25)';rr(c,-R+2,-R+2,TW+2*R-4,3,2);c.fill();
-  // surface: glossy white with red border band
-  const sg=c.createLinearGradient(0,0,TW,TH);sg.addColorStop(0,'#fffaf2');sg.addColorStop(1,'#efe6da');c.fillStyle=sg;c.fillRect(0,0,TW,TH);
+  // table shadow + white rink boards with a yellow kick plate
+  c.fillStyle='rgba(0,0,0,.45)';rr(c,-R-2,-R+6,TW+2*R+4,TH+2*R+4,R*1.4);c.fill();
+  const wg=c.createLinearGradient(-R,0,TW+R,0);wg.addColorStop(0,'#d9dee6');wg.addColorStop(.5,'#ffffff');wg.addColorStop(1,'#cfd5de');
+  c.fillStyle=wg;rr(c,-R,-R,TW+2*R,TH+2*R,R*1.4);c.fill();
+  c.strokeStyle='#8a94a6';c.lineWidth=1.2;rr(c,-R+.6,-R+.6,TW+2*R-1.2,TH+2*R-1.2,R*1.35);c.stroke();
+  c.fillStyle='#f2c230';c.fillRect(-3,-3,TW+6,TH+6);
+  c.fillStyle='rgba(0,0,0,.18)';c.fillRect(-3,-3,TW+6,1);
+  // ice: cool white, faint scuffs
+  const sg=c.createLinearGradient(0,0,TW,TH);sg.addColorStop(0,'#f7fbff');sg.addColorStop(.5,'#eef5fb');sg.addColorStop(1,'#e4eef7');c.fillStyle=sg;c.fillRect(0,0,TW,TH);
+  c.strokeStyle='rgba(150,180,210,.18)';c.lineWidth=.7;
+  for(let i=0;i<26;i++){const x=(i*73)%TW,y=(i*131)%TH,a=(i*37%20)/20*Math.PI;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a)*14,y+Math.sin(a)*4,x+Math.cos(a)*30,y+Math.sin(a)*10);c.stroke()}
   // air holes
-  c.fillStyle='rgba(120,90,80,.18)';for(let y=10;y<TH;y+=14)for(let x=10+((y/14|0)%2)*7;x<TW;x+=14){c.beginPath();c.arc(x,y,.9,0,7);c.fill()}
-  const RED='#d8322a';
-  c.strokeStyle=RED;c.lineWidth=5;c.strokeRect(5,5,TW-10,TH-10);
-  // center line + circle, goal creases
-  c.lineWidth=4;c.beginPath();c.moveTo(5,TH/2);c.lineTo(TW-5,TH/2);c.stroke();
-  c.beginPath();c.arc(TW/2,TH/2,46,0,7);c.stroke();c.fillStyle=RED;c.beginPath();c.arc(TW/2,TH/2,7,0,7);c.fill();
-  c.lineWidth=3;c.beginPath();c.arc(TW/2,0,GW*.62,0,Math.PI);c.stroke();c.beginPath();c.arc(TW/2,TH,GW*.62,Math.PI,0);c.stroke();
-  c.strokeStyle='rgba(216,50,42,.35)';c.lineWidth=2;c.beginPath();c.moveTo(5,TH*.25);c.lineTo(TW-5,TH*.25);c.moveTo(5,TH*.75);c.lineTo(TW-5,TH*.75);c.stroke();
-  // goal slots cut into the rail, glowing
+  c.fillStyle='rgba(90,120,150,.16)';for(let y=10;y<TH;y+=14)for(let x=10+((y/14|0)%2)*7;x<TW;x+=14){c.beginPath();c.arc(x,y,.9,0,7);c.fill()}
+  const RED='#d8322a',BLUE='#1f4fb8';
+  // goal lines + blue creases at each end
+  c.strokeStyle=RED;c.lineWidth=2;c.beginPath();c.moveTo(0,3);c.lineTo(TW,3);c.moveTo(0,TH-3);c.lineTo(TW,TH-3);c.stroke();
+  for(const [y,a0,a1] of [[0,0,Math.PI],[TH,Math.PI,0]]){c.fillStyle='rgba(90,150,230,.35)';c.beginPath();c.moveTo(TW/2-GW*.62,y);c.arc(TW/2,y,GW*.62,a0,a1);c.closePath();c.fill();
+    c.strokeStyle=RED;c.lineWidth=2;c.beginPath();c.arc(TW/2,y,GW*.62,a0,a1);c.stroke()}
+  // blue lines split the rink in thirds, red center line
+  c.fillStyle=BLUE;c.fillRect(0,TH/3-3.5,TW,7);c.fillRect(0,TH*2/3-3.5,TW,7);
+  c.fillStyle=RED;c.fillRect(0,TH/2-3,TW,6);
+  c.fillStyle='rgba(255,255,255,.75)';for(let x=6;x<TW;x+=18)c.fillRect(x,TH/2-.8,8,1.6);
+  // center faceoff circle (blue) + dot
+  c.strokeStyle=BLUE;c.lineWidth=2.5;c.beginPath();c.arc(TW/2,TH/2,42,0,7);c.stroke();c.fillStyle=BLUE;c.beginPath();c.arc(TW/2,TH/2,5,0,7);c.fill();
+  // neutral zone dots
+  c.fillStyle=RED;for(const x of [TW*.27,TW*.73])for(const y of [TH/3+22,TH*2/3-22]){c.beginPath();c.arc(x,y,4.5,0,7);c.fill()}
+  // end zone faceoff circles with hash marks
+  for(const x of [TW*.27,TW*.73])for(const y of [TH*.17,TH*.83]){
+    c.strokeStyle=RED;c.lineWidth=2;c.beginPath();c.arc(x,y,30,0,7);c.stroke();
+    c.beginPath();for(const sx of [-1,1])for(const sy of [-1,1]){c.moveTo(x+sx*7,y+sy*30);c.lineTo(x+sx*7,y+sy*36);c.moveTo(x+sx*4,y+sy*5);c.lineTo(x+sx*11,y+sy*5);c.moveTo(x+sx*4,y+sy*5);c.lineTo(x+sx*4,y+sy*12)}c.stroke();
+    c.fillStyle=RED;c.beginPath();c.arc(x,y,4.5,0,7);c.fill()}
+  // goal slots cut into the boards: glowing mouth + red frame + white netting
   for(const [y,dir] of [[0,-1],[TH,1]]){
-    const gg=c.createRadialGradient(TW/2,y,4,TW/2,y,GW*.75);gg.addColorStop(0,'rgba(255,170,60,.55)');gg.addColorStop(1,'rgba(255,170,60,0)');c.fillStyle=gg;c.fillRect(TW/2-GW,y-GW*.7,GW*2,GW*1.4);
-    c.fillStyle='#1a0e08';rr(c,TW/2-GW/2,dir<0?-R:TH,GW,R,4);c.fill();
+    const gg=c.createRadialGradient(TW/2,y,4,TW/2,y,GW*.75);gg.addColorStop(0,'rgba(255,170,60,.4)');gg.addColorStop(1,'rgba(255,170,60,0)');c.fillStyle=gg;c.fillRect(TW/2-GW,y-GW*.7,GW*2,GW*1.4);
+    const ny=dir<0?-R:TH;c.fillStyle='#1a1d26';rr(c,TW/2-GW/2,ny,GW,R,3);c.fill();
+    c.save();rr(c,TW/2-GW/2,ny,GW,R,3);c.clip();c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=.8;c.beginPath();
+    for(let k=-R;k<GW+R;k+=6){c.moveTo(TW/2-GW/2+k,ny);c.lineTo(TW/2-GW/2+k+R,ny+R);c.moveTo(TW/2-GW/2+k+R,ny);c.lineTo(TW/2-GW/2+k,ny+R)}c.stroke();c.restore();
+    c.strokeStyle=RED;c.lineWidth=3;rr(c,TW/2-GW/2,ny,GW,R,3);c.stroke();
     c.fillStyle='#ffb33a';c.fillRect(TW/2-GW/2+4,dir<0?-3:TH+1,GW-8,2);
   }
   // gloss sheen
@@ -315,10 +336,10 @@ function draw(){
   c.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
   const nm=names();
   // big faint scores in each half, each facing its player
-  txt(c,score[0],TW/2,TH*.75,96,'rgba(216,50,42,.13)',false);txt(c,score[1],TW/2,TH*.25,96,'rgba(216,50,42,.13)',true);
+  txt(c,score[0],TW/2,TH*.75,96,'rgba(216,50,42,.13)',false);txt(c,score[1],TW/2,TH*.25,96,'rgba(216,50,42,.13)',flipTop());
   // name + score along the center line (top player's text is upside down so it reads from their side)
   txt(c,`${nm[0]}  ${score[0]}`,12,TH/2+20,15,'#2a3a6a',false,'left',.9);
-  txt(c,`${nm[1]}  ${score[1]}`,TW-12,TH/2-20,15,'#c24a12',true,'left',.9);
+  if(flipTop())txt(c,`${nm[1]}  ${score[1]}`,TW-12,TH/2-20,15,'#c24a12',true,'left',.9);else txt(c,`${nm[1]}  ${score[1]}`,12,TH/2-20,15,'#c24a12',false,'left',.9);
   // puck trail
   for(let i=0;i<trail.length;i++){const t=trail[i],a=(i+1)/trail.length;c.globalAlpha=a*.18;c.fillStyle='#202028';c.beginPath();c.arc(t.x,t.y,PR*(.5+.5*a),0,7);c.fill()}c.globalAlpha=1;
   const p=world.p;
@@ -330,12 +351,13 @@ function draw(){
   for(const s of sparks){c.globalAlpha=Math.min(1,s.l*2);c.fillStyle=s.c;c.beginPath();c.arc(s.x,s.y,2.4,0,7);c.fill()}c.globalAlpha=1;
   // GOAL! faces the player who scored, with a +1 pop by their score
   for(const q of pops){const k=Math.min(1,q.t*5),y=q.who===0?TH*.62:TH*.38;
-    c.save();c.translate(TW/2,y);if(q.who===1)c.rotate(Math.PI);const s=k*(1+.12*Math.sin(q.t*12)*(1-q.t));c.scale(s,s);c.globalAlpha=Math.min(1,(1.2-q.t)*3);
+    c.save();c.translate(TW/2,y);if(q.who===1&&flipTop())c.rotate(Math.PI);const s=k*(1+.12*Math.sin(q.t*12)*(1-q.t));c.scale(s,s);c.globalAlpha=Math.min(1,(1.2-q.t)*3);
     c.font='900 60px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=8;c.strokeStyle='#5a1a08';c.strokeText('GOAL!',0,0);
     c.fillStyle=q.who===0?'#3a6ae8':'#ff8a3c';c.fillText('GOAL!',0,0);c.font='900 22px ui-rounded,system-ui,sans-serif';c.lineWidth=5;c.strokeText('+1',0,40);c.fillStyle='#ffd23f';c.fillText('+1',0,40);c.restore()}
   // 3-2-1 by the puck, facing the player who gets it
-  if(state==='count'){const n=Math.ceil(count/.8),k=(count%.8)/.8;c.save();c.translate(p.x,p.y+(serveTo===0?-58:58));if(serveTo===1)c.rotate(Math.PI);
-    c.globalAlpha=.4+.6*k;c.font=`900 ${34+14*k}px ui-rounded,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=6;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText(n,0,0);c.fillStyle='#d8322a';c.fillText(n,0,0);c.restore();
+  if(state==='count'){const n=Math.max(1,Math.ceil(count/.8)),ph=1-(count%.8)/.8,pop=ph<.18?.75+.25*(1-Math.pow(1-ph/.18,3)):1;
+    c.save();c.translate(Math.round(p.x),Math.round(p.y+(serveTo===0?-58:58)));if(serveTo===1&&flipTop())c.rotate(Math.PI);c.scale(pop,pop);
+    c.globalAlpha=ph>.8?Math.max(.15,(1-ph)/.2):1;c.font='900 46px ui-rounded,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=6;c.strokeStyle='rgba(255,255,255,.95)';c.strokeText(n,0,0);c.fillStyle='#d8322a';c.fillText(n,0,0);c.restore();
     c.save();c.globalAlpha=.25+.25*Math.sin(clock*8);c.strokeStyle='#d8322a';c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,PR+6,0,7);c.stroke();c.restore()}
 }
 
@@ -386,7 +408,7 @@ $('#ahAgain').onclick=()=>{$('#ahEnd').hidden=true;newGame()};
 $('#ahSetup').onclick=()=>{$('#ahEnd').hidden=true;showSetup()};
 function showSetup(){state='setup';score=[0,0];resetPositions();const p=world.p;p.x=TW/2;p.y=TH/2;p.vx=p.vy=0;world.frozen=false;world.goal=0;segUI();$('#ahStart').hidden=false}
 // the game's menu icon on the start and end cards
-const ICON_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 10 64 64"><defs><clipPath id="ahc"><rect x="10" y="10" width="64" height="64" rx="12"/></clipPath></defs><g clip-path="url(#ahc)"><rect x="10" y="10" width="64" height="64" fill="#9a5a2a"/><rect x="15" y="15" width="54" height="54" rx="4" fill="#fbf4ea"/><rect x="18" y="18" width="48" height="48" rx="2" fill="none" stroke="#d8322a" stroke-width="2"/><path d="M18 42H66" stroke="#d8322a" stroke-width="2"/><circle cx="42" cy="42" r="8" fill="none" stroke="#d8322a" stroke-width="2"/><rect x="32" y="12" width="20" height="4" rx="1.5" fill="#ffb33a"/><rect x="32" y="68" width="20" height="4" rx="1.5" fill="#ffb33a"/><circle cx="48" cy="33" r="4.5" fill="#1c1c22"/><circle cx="30" cy="56" r="8" fill="#2a3f7a"/><circle cx="30" cy="56" r="4" fill="#16224a"/><circle cx="54" cy="24" r="8" fill="#e8622c"/><circle cx="54" cy="24" r="4" fill="#9a3810"/><path d="M36 50L45 37" stroke="#1c1c22" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/></g></svg>';
+const ICON_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 10 64 64"><defs><clipPath id="ahc"><rect x="10" y="10" width="64" height="64" rx="12"/></clipPath></defs><g clip-path="url(#ahc)"><rect x="10" y="10" width="64" height="64" fill="#cfd5de"/><rect x="15" y="15" width="54" height="54" rx="4" fill="#eef5fb"/><path d="M15 33H69M15 51H69" stroke="#1f4fb8" stroke-width="3"/><path d="M15 42H69" stroke="#d8322a" stroke-width="2.5"/><circle cx="42" cy="42" r="8" fill="none" stroke="#1f4fb8" stroke-width="1.6"/><rect x="32" y="12" width="20" height="4" rx="1.5" fill="#ffb33a"/><rect x="32" y="68" width="20" height="4" rx="1.5" fill="#ffb33a"/><circle cx="48" cy="33" r="4.5" fill="#1c1c22"/><circle cx="30" cy="56" r="8" fill="#2a3f7a"/><circle cx="30" cy="56" r="4" fill="#16224a"/><circle cx="54" cy="24" r="8" fill="#e8622c"/><circle cx="54" cy="24" r="4" fill="#9a3810"/><path d="M36 50L45 37" stroke="#1c1c22" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/></g></svg>';
 $('#ahIco1').src=$('#ahIco2').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ICON_SVG);
 
 function frame(now){
