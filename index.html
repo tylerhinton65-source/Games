@@ -694,6 +694,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <section id="gate" class="screen" style="background:#141a24"><iframe id="gateFrame" title="Gate Dash" style="flex:1;width:100%;border:0;display:block;background:#141a24"></iframe></section>
 <section id="swamp" class="screen" style="background:#0e1a14;padding:0"><iframe id="swampFrame" title="Swamp Defense" allow="fullscreen" allowfullscreen style="flex:1;width:100%;border:0;display:block;background:#0e1a14"></iframe></section>
 <section id="c4" class="screen" style="background:#101a33"><iframe id="c4Frame" title="Connect Four" style="flex:1;width:100%;border:0;display:block;background:#101a33"></iframe></section>
+<section id="pool" class="screen" style="background:#0f1f17"><iframe id="poolFrame" title="8-Ball Pool" style="flex:1;width:100%;border:0;display:block;background:#0f1f17"></iframe></section>
 <section id="copter" class="screen" style="background:#2a1630"><iframe id="copterFrame" title="Canyon Copter" style="flex:1;width:100%;border:0;display:block;background:#2a1630"></iframe></section>
 <section id="chess" class="screen" style="background:#1d2433"><iframe id="chessFrame" title="Chess" style="flex:1;width:100%;border:0;display:block;background:#1d2433"></iframe></section>
 <section id="uno" class="screen" style="background:#1c1446"><iframe id="unoFrame" title="Uno" style="flex:1;width:100%;border:0;display:block;background:#1c1446"></iframe></section>
@@ -1657,6 +1658,10 @@ const GAMES=[
    style:'background:linear-gradient(160deg,rgba(255,196,48,.94),rgba(36,82,196,.94))',
    icon:()=>C4M.icon(),
    stats(){return C4M.stats()}},
+  {id:'pool',name:'8-Ball Pool',desc:'Rack \'em up — vs the computer or pass the phone to a buddy',
+   style:'background:linear-gradient(160deg,rgba(46,160,96,.94),rgba(74,40,20,.94))',
+   icon:()=>Pool.icon(),
+   stats(){return Pool.stats()}},
   {id:'uno',name:'Uno',desc:'Match colors and numbers, shout UNO — vs Benji, Gator and Owl',
    style:'background:linear-gradient(135deg,rgba(228,59,47,.95) 0%,rgba(243,150,21,.92) 34%,rgba(47,140,72,.92) 66%,rgba(31,96,210,.95) 100%);text-shadow:0 1px 3px rgba(0,0,0,.55)',
    icon:()=>UnoM.icon(),
@@ -1700,7 +1705,7 @@ const CATS=[
   {id:'main',name:'Main Attractions',chip:'🎪 Main',order:['swamp','patch','cabin','ranch']},
   {id:'puzzle',name:'Puzzles',chip:'🧩 Puzzles',order:['sort','blocks','2048','words','mines']},
   {id:'arcade',name:'Arcade',chip:'🕹️ Arcade',order:['snake','bounce','gate','copter']},
-  {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','chess','checkers','c4','ttt']}];
+  {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','chess','checkers','c4','pool','ttt']}];
 // a game can also set cat:'puzzle' etc. in GAMES; anything unlisted lands in Arcade
 const catOf=g=>g.cat||(CATS.find(c=>c.order.includes(g.id))||CATS[2]).id;
 let menuCat=null;const SHOW_CHIPS=false;
@@ -1750,8 +1755,8 @@ function go(id){
 function route(id){
   if(id===undefined)id=location.hash.slice(1);
   if(id)noteRecent(id);
-  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();Copter.close();
-  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='scores')HS.open();else showMenu();
+  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();Copter.close();Pool.close();
+  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='pool')Pool.open();else if(id==='scores')HS.open();else showMenu();
 }
 window.addEventListener('hashchange',()=>route());
 
@@ -4893,6 +4898,20 @@ const C4M=(()=>{
   };
 })();
 
+/* 8-Ball Pool lives in pool.html (runs in a frame, like Connect Four); saves tg_pool per player */
+const Pool=(()=>{
+  const scr=$('#pool'),fr=$('#poolFrame');let open=false;
+  const w=d=>d&&d.sc?['easy','medium','hard'].reduce((a,k)=>a+((d.sc[k]||[0])[0]|0),0):0;
+  return{
+    icon:()=>`<svg class="ico" viewBox="0 0 84 84"><defs><clipPath id="plclip"><rect x="10" y="10" width="64" height="64" rx="12"/></clipPath><radialGradient id="plfelt" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#2fae66"/><stop offset="1" stop-color="#17703f"/></radialGradient></defs><g clip-path="url(#plclip)"><rect x="10" y="10" width="64" height="64" fill="url(#plfelt)"/><circle cx="10" cy="10" r="7" fill="#111"/><circle cx="74" cy="74" r="7" fill="#111"/><circle cx="25" cy="58" r="8" fill="#f2c018"/><circle cx="25" cy="58" r="3.6" fill="#fff"/><circle cx="58" cy="30" r="8" fill="#fff"/><rect x="50" y="26" width="16" height="8" fill="#d42a2a"/><circle cx="58" cy="30" r="3.6" fill="#fff"/></g><circle cx="44" cy="46" r="15" fill="#161616"/><circle cx="44" cy="46" r="7" fill="#fff"/><text x="44" y="49.6" text-anchor="middle" font-size="10" font-weight="900" font-family="system-ui,sans-serif" fill="#111">8</text><circle cx="38" cy="39" r="3.4" fill="#fff" opacity=".25"/></svg>`,
+    stats(){const d=store.get('tg_pool',null),n=w(d),p=d&&d.sc?['easy','medium','hard'].reduce((a,k)=>a+(d.sc[k]||[]).reduce((x,y)=>x+(y|0),0),0):0;return n?`${n} win${n>1?'s':''}`:p?`${p} played`:'New!'},
+    row(g){const d=g('tg_pool',null),n=w(d);if(!n)return null;const h=(d.sc.hard||[0])[0]|0;return{v:n*1000+h,t:`${n} win${n>1?'s':''}`,s:h?`${h} vs Hard`:''}},
+    open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
+      fr.src='pool.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+  };
+})();
+
 /* Canyon Copter lives in copter.html (runs in a frame, like Connect Four); saves tg_copter per player */
 const Copter=(()=>{
   const scr=$('#copter'),fr=$('#copterFrame');let open=false;
@@ -4972,6 +4991,7 @@ const HS=(()=>{
     swamp:g=>Swamp.row(g),
     words:g=>lvl(g,'tg_words_level'),
     c4:g=>C4M.row(g),
+    pool:g=>Pool.row(g),
     uno:g=>UnoM.row(g),
     chess:g=>Chess.row(g),
     checkers:g=>Ck.row(g),
