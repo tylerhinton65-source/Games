@@ -1,0 +1,58 @@
+/* ---------- sudoku (games/sudoku.js, module Sdk) — every class/id starts with sdk ---------- */
+#sdk .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,26,44,.92) 0%,rgba(14,30,44,.82) 60%,rgba(12,34,42,.7) 100%);pointer-events:none}
+.sdk-seg{position:relative;display:flex;gap:4px;margin:8px 10px 0;padding:4px;border-radius:14px;background:rgba(255,255,255,.08)}
+.sdk-seg button{flex:1;border:0;border-radius:11px;padding:7px 0;font-weight:900;font-size:14px;background:none;opacity:.75}
+.sdk-seg button.sdk-on{background:rgba(255,255,255,.2);opacity:1}
+#sdkWrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;padding:10px 8px 10px}
+#sdkWin{align-items:center}
+
+/* board: 3x3 boxes with thick navy lines between them, thin warm lines between cells */
+#sdkBoard{--sdk-cs:40px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:3px;padding:3px;border-radius:12px;
+  background:#22304f;box-shadow:0 14px 30px rgba(0,0,0,.45);touch-action:manipulation}
+.sdk-box{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:1px;background:#c9c1b2;overflow:hidden}
+.sdk-box:nth-child(1){border-top-left-radius:9px}.sdk-box:nth-child(3){border-top-right-radius:9px}
+.sdk-box:nth-child(7){border-bottom-left-radius:9px}.sdk-box:nth-child(9){border-bottom-right-radius:9px}
+.sdk-cell{position:relative;border:0;border-radius:0;padding:0;margin:0;min-width:0;min-height:0;background:#fbf8f1;color:#2f6fd6;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-variant-numeric:tabular-nums;transition:background-color .12s;touch-action:manipulation}
+.sdk-v{font-size:calc(var(--sdk-cs)*.6);line-height:1}
+.sdk-given{color:#1d2b4f;font-weight:900}
+.sdk-mine{color:#2f6fd6}
+.sdk-bad{color:#d33a35;background:#fde3e0}
+.sdk-peer{background:#f1e9dc}
+.sdk-same{background:#fcd9a8}
+.sdk-sel{background:#ffb357}
+.sdk-sel.sdk-bad{background:#ff9f84}
+.sdk-sel .sdk-v{color:#1d2b4f}
+.sdk-sel.sdk-mine .sdk-v{color:#1e4fae}
+.sdk-sel.sdk-bad .sdk-v{color:#a8181a}
+.sdk-notes{position:absolute;inset:4%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  font-size:calc(var(--sdk-cs)*.25);font-weight:800;color:#6a7286;line-height:1}
+.sdk-notes i{font-style:normal;display:flex;align-items:center;justify-content:center}
+.sdk-notes i.sdk-nh{color:#fff;background:#e8892b;border-radius:30%}
+.sdk-flash{animation:sdkflash .6s ease}
+@keyframes sdkflash{0%{background:#fff3c4;transform:scale(1.18);z-index:2}100%{transform:scale(1)}}
+#sdkBoard.sdk-solved .sdk-cell{animation:sdkwave .6s ease both;animation-delay:calc((var(--sdk-d,0))*1ms)}
+@keyframes sdkwave{50%{background:#ffe2b5}}
+
+/* under the board: tools + number pad, same width as the board */
+#sdkBelow{position:relative;flex:none;display:flex;flex-direction:column;gap:8px;max-width:100%}
+#sdkBoard{flex:none}
+.sdk-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sdk-tool{position:relative;border:0;border-radius:14px;padding:7px 0 6px;background:rgba(255,255,255,.12);font-weight:800;font-size:12px;line-height:1.1;
+  display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,.22)}
+.sdk-tool>span{font-size:19px;line-height:1}
+.sdk-tool:active{transform:scale(.95)}
+.sdk-tool:disabled{opacity:.35}
+.sdk-tool em{position:absolute;top:4px;right:5px;font-style:normal;font-size:9px;font-weight:900;border-radius:999px;padding:1px 5px;background:rgba(255,255,255,.18)}
+.sdk-tool.sdk-on{background:#ffb357;color:#2a1a00}
+.sdk-tool.sdk-on em{background:#2a1a00;color:#ffb357}
+.sdk-pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.sdk-num{position:relative;border:0;border-radius:12px;padding:6px 0 4px;background:#fbf8f1;color:#1d2b4f;box-shadow:0 3px 0 rgba(0,0,0,.25);
+  display:flex;flex-direction:column;align-items:center;line-height:1;min-width:0;transition:opacity .2s}
+.sdk-num b{font-size:clamp(20px,6.4vw,28px);font-weight:900}
+.sdk-num small{font-size:9px;font-weight:800;opacity:.5;min-height:9px;margin-top:1px}
+.sdk-num:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.sdk-num.sdk-pick{background:#ffd9a6}
+.sdk-pad.sdk-pencil .sdk-num{background:#e4ecfa;color:#2f6fd6}
+.sdk-num.sdk-done{opacity:.25;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.sdk-flash,#sdkBoard.sdk-solved .sdk-cell{animation:none}}
