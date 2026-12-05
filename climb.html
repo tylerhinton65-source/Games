@@ -134,7 +134,7 @@ const cv=$('#cv'),cx=cv.getContext('2d');
 let H=600,scale=1,dpr=1;
 let state='ready',b,plats,chunks,sparks,camY,maxH,genTop,lastJet,mains,hawk,hawkT,fly,woof,endShown,shake,lastSign;
 let mons,balls,gear,R,shotCD=0,lastMon,firstItem;
-let forceH=false,dir=0,keyL=false,keyR=false,touchDir=0,mouseDir=0,tiltG=null,tiltLive=false,tiltOK=false,auto=false,playT=0;
+let forceH=false,dir=0,keyL=false,keyR=false,touchDir=0,mouseDir=0,tiltG=null,tiltLive=false,tiltOK=false,tiltBlocked=false,auto=false,playT=0;
 
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -217,7 +217,7 @@ function showStart(on){$('#title').hidden=!on;$('#hint').hidden=!on;$('#startBox
   const tilt=SET.ctl==='tilt';
   $('#hintTx').textContent=tilt?'Tilt your phone to steer':'Hold left/right to steer';
   $('#hintSub').textContent=tilt?'Tap anywhere to throw tennis balls at monsters':'Tap the ball button to throw at monsters';
-  $('#startSub').textContent=tilt&&needsAsk()&&!tiltOK?'Your iPhone will ask to use motion — tap Allow':'';
+  $('#startSub').textContent=tilt&&needsAsk()&&!tiltOK&&!tiltBlocked?'Your iPhone will ask to use motion — tap Allow':'';
   $('#titleSub').textContent=SPACE()?'Bounce from the Moon to the stars':'Bounce up the red rocks to the stars';
   $('#mapBtn').textContent='Map: '+(SPACE()?'Space':'Red Rock');
   $('#setSub').textContent=tilt?'· Tilt':'· Hold sides'}
@@ -233,10 +233,10 @@ function hud(force){const h=Math.floor(maxH/10),bb=REC.best|0;
 function start(){
   if(state!=='ready'||starting)return;
   // iPhone only lets a page read the tilt after a tap, so the Start tap asks first (no prompt once it's allowed)
-  if(SET.ctl==='tilt'&&needsAsk()&&!tiltOK){
-    starting=true;let p;try{p=DeviceOrientationEvent.requestPermission()}catch(e){p=Promise.reject(e)}
-    p.then(r=>{if(r==='granted')tiltOK=true;else throw 0})
-     .catch(()=>{SET.ctl='hold';saveSet();toast('Motion is off, so hold the left or right side to steer',4)})
+  if(SET.ctl==='tilt'&&needsAsk()&&!tiltOK&&!tiltBlocked){
+    starting=true;
+    askMotion().then(r=>{if(r==='granted')tiltOK=true;
+      else{toast(r==='blocked'?'Tilt isn\'t allowed here, so hold the left or right side to steer for now':'Motion is off, so hold the left or right side to steer',4);tiltBlocked=true}})
      .finally(()=>{starting=false;go()});return}
   go();
 }
@@ -1096,6 +1096,16 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keyL=false;else if(e.code==='ArrowRight'||e.code==='KeyD')keyR=false});
 window.addEventListener('deviceorientation',e=>{if(e.gamma!=null){tiltG=e.gamma;if(!tiltLive){tiltLive=true;tiltOK=true;fireVis()}}});
 const needsAsk=()=>typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function';
+// Ask iPhone for motion access. Resolves 'granted', 'blocked' (no Allow box was ever shown: the page is inside
+// something that isn't allowed to ask, like a preview inside another app) or 'denied' (Don't Allow was tapped).
+function askMotion(){
+  const t0=performance.now();let p;
+  try{p=DeviceOrientationEvent.requestPermission()}catch(e){return Promise.resolve('blocked')}
+  return Promise.resolve(p).then(r=>r==='granted'?'granted':(performance.now()-t0<700?'blocked':'denied'),()=>'blocked');
+}
+const MOTION_MSG={
+  blocked:'Your iPhone didn\'t let this page ask for tilt here. Open Tyler\'s Games from its Home Screen icon (or Safari) and tilt will work. If you ever tapped Don\'t Allow, swipe the app closed and open it again so it can ask again.',
+  denied:'Motion stays off, so Benji keeps <b>hold-to-steer</b>. Changed your mind? Swipe the app closed, open it again and tap Allow.'};
 
 function pause(){if(state!=='play'&&state!=='ready')return;if(!$('#setSheet').hidden)return;if(state==='play')state='paused';touchDir=0;$('#pauseSheet').hidden=false;fireVis()}
 function resume(){$('#pauseSheet').hidden=true;if(state==='paused'){state='play';touchDir=0}fireVis()}
@@ -1113,9 +1123,10 @@ $('#segCtl').addEventListener('click',e=>{const x=e.target.closest('[data-c]');i
   if(x.dataset.c==='tilt'&&needsAsk()&&!tiltOK){$('#askTx').innerHTML='To steer by tilting, your iPhone needs to let this game feel the phone move. Tap below, then choose <b>Allow</b>.';$('#askBtn').hidden=false;$('#askTilt').hidden=false;return}
   $('#askTilt').hidden=true;SET.ctl=x.dataset.c;saveSet();setUI()});
 $('#askBtn').onclick=()=>{
-  let p;try{p=DeviceOrientationEvent.requestPermission()}catch(e){p=Promise.reject(e)}
-  p.then(r=>{if(r==='granted'){tiltOK=true;SET.ctl='tilt';saveSet();$('#askTilt').hidden=true;setUI()}else throw 0})
-   .catch(()=>{$('#askTx').innerHTML='No problem — motion stays off, so Benji keeps <b>hold-to-steer</b>. (If you change your mind, iPhone may need the game re-added to the Home Screen to ask again.)';$('#askBtn').hidden=true;SET.ctl='hold';saveSet();setUI()})};
+  askMotion().then(r=>{if(r==='granted'){tiltOK=true;tiltBlocked=false;SET.ctl='tilt';saveSet();$('#askTilt').hidden=true;setUI();return}
+    $('#askTx').innerHTML=MOTION_MSG[r];$('#askBtn').hidden=true;
+    if(r==='blocked'){tiltBlocked=true;SET.ctl='tilt'}else SET.ctl='hold'; // blocked: keep tilt picked so it works from the Home Screen app; hold works meanwhile
+    saveSet();setUI();$('#askTilt').hidden=false})};
 $('#segMap').addEventListener('click',e=>{const x=e.target.closest('[data-m]');if(!x)return;setMap(x.dataset.m)});
 function setMap(m){SET.map=m;saveSet();setUI();if(state==='ready')reset();draw()}
 $('#mapBtn').onclick=()=>{if(busy())return;setMap(SPACE()?'canyon':'space')};
