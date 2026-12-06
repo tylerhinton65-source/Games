@@ -3,7 +3,7 @@
 .sdk-seg{position:relative;display:flex;gap:4px;margin:8px 10px 0;padding:4px;border-radius:14px;background:rgba(255,255,255,.08)}
 .sdk-seg button{flex:1;border:0;border-radius:11px;padding:7px 0;font-weight:900;font-size:14px;background:none;opacity:.75}
 .sdk-seg button.sdk-on{background:rgba(255,255,255,.2);opacity:1}
-#sdkWrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;padding:10px 8px 10px}
+#sdkWrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,3vh,26px);padding:10px 8px 14px} /* board + tools sit together in the middle (no big gap on tall phones) */
 #sdkWin{align-items:center}
 
 /* board: 3x3 boxes with thick navy lines between them, thin warm lines between cells */
@@ -43,7 +43,7 @@
 .sdk-tool>span{font-size:19px;line-height:1}
 .sdk-tool:active{transform:scale(.95)}
 .sdk-tool:disabled{opacity:.35}
-.sdk-tool em{position:absolute;top:4px;right:5px;font-style:normal;font-size:9px;font-weight:900;border-radius:999px;padding:1px 5px;background:rgba(255,255,255,.18)}
+.sdk-tool em{position:absolute;top:2px;right:3px;font-style:normal;font-size:9px;font-weight:900;border-radius:999px;padding:1px 5px;background:rgba(255,255,255,.18)}
 .sdk-tool.sdk-on{background:#ffb357;color:#2a1a00}
 .sdk-tool.sdk-on em{background:#2a1a00;color:#ffb357}
 .sdk-pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}

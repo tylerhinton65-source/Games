@@ -76,7 +76,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 <body>
 <div id="app">
   <div class="bar">
-    <button class="tb" id="back" aria-label="Back to games">‹</button>
+    <button class="tb" id="back" aria-label="Back to games">‹ Menu</button>
     <div class="hud"><div><small>HEIGHT</small><b id="hgt">0</b></div><div><small>🏆 BEST</small><b id="best">0</b></div></div>
     <button class="tb" id="topSet" aria-label="Settings">⚙︎</button><button class="tb" id="pauseBtn" aria-label="Pause">❚❚</button>
   </div>
@@ -213,7 +213,7 @@ function reset(){
   genTop=0;while(genTop<H+400)addRow();
   state='ready';showStart(true);hud(true);fireVis();
 }
-function showStart(on){$('#title').hidden=!on;$('#hint').hidden=!on;$('#startBox').hidden=!on;
+function showStart(on){$('#topSet').style.visibility=on?'hidden':'';$('#title').hidden=!on;$('#hint').hidden=!on;$('#startBox').hidden=!on;
   const tilt=SET.ctl==='tilt';
   $('#hintTx').textContent=tilt?'Tilt your phone to steer':'Hold left/right to steer';
   $('#hintSub').textContent=tilt?'Tap anywhere to throw tennis balls at monsters':'Tap the ball button to throw at monsters';
@@ -723,7 +723,7 @@ function markers(c){ // wooden trail sign every 100 m, and a yellow flag + dashe
       c.fillStyle='#ffb36b';c.globalAlpha=.8;c.fillRect(-30,-3,34,1.6);c.globalAlpha=1;
       c.fillStyle='#5a3a22';c.fillRect(-21,-24,3,22)}
     c.font='800 11px ui-rounded,system-ui,sans-serif';const tw=c.measureText(m+' m').width+14;
-    c.save();if(!right)c.scale(-1,1);const sx=right?-19.5-tw/2:19.5-tw/2;
+    c.save();if(!right)c.scale(-1,1);const sx=right?-tw-6:6; // whole sign stays on screen (it used to hang off the edge)
     if(sp){c.fillStyle='rgba(20,60,90,.85)';rr(c,sx,-36,tw,16,4);c.fill();c.strokeStyle='#7ff0ff';c.lineWidth=1.4;c.stroke();c.fillStyle='#d8fbff'}
     else{c.fillStyle='#b98a52';rr(c,sx,-36,tw,16,3);c.fill();c.strokeStyle='#6e4a28';c.lineWidth=1.4;c.stroke();c.fillStyle='#3a2414'}
     c.textAlign='center';c.textBaseline='middle';c.fillText(m+' m',sx+tw/2,-27.6);c.restore();
@@ -1138,9 +1138,13 @@ $('#topSet').onclick=()=>{if(state==='rescue')return;if(!$('#endSheet').hidden)r
 $('#pSet').onclick=()=>{$('#pauseSheet').hidden=true;openSet('pause')};
 $('#startBtn').onclick=()=>{if(busy())return;start()};
 $('#pauseBtn').onclick=pause;$('#resume').onclick=resume;
-$('#restart').onclick=()=>{$('#pauseSheet').hidden=true;reset()};
+$('#restart').onclick=()=>{$('#pauseSheet').hidden=true;keepRun();reset()};
+window.addEventListener('pagehide',keepRun);
 $('#again').onclick=()=>{$('#endSheet').hidden=true;reset()};
-function goHome(){try{if(window.parent!==window&&window.parent.tgGoHome){window.parent.tgGoHome();return}}catch(e){}history.back()}
+function keepRun(){ // leaving or restarting mid-climb still counts the climb and a new best
+  if(state!=='play'&&state!=='paused')return;const m=Math.floor(maxH/10);if(m<=0)return;
+  REC.played=(REC.played|0)+1;if(m>(REC.best|0))REC.best=m;REC.set=SET;sv('tg_climb',REC);state='ready'}
+function goHome(){keepRun();try{if(window.parent!==window&&window.parent.tgGoHome){window.parent.tgGoHome();return}}catch(e){}history.back()}
 $('#back').onclick=goHome;$('#menu1').onclick=goHome;$('#menu2').onclick=goHome;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
 window.addEventListener('blur',()=>{if(state==='play')pause()});

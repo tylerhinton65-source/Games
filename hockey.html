@@ -60,11 +60,12 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .ahBig{font-size:44px;font-weight:900;line-height:1;margin:6px 0 2px;font-variant-numeric:tabular-nums}
 .ahNb{display:inline-block;background:#ffd23f;color:#5a3300;border-radius:999px;padding:3px 12px;font-weight:900;font-size:13px;margin:4px 0}
 .ahTitle{font-size:28px!important;margin-top:0!important}
+@media(max-width:389px){.ahLbl{display:none}} /* small phones: just ‹, so the scoreboard keeps its room */
 </style></head>
 <body>
 <div id="ahApp">
   <div class="ahBar">
-    <button class="ahTb" id="ahBack" aria-label="Back to games">‹</button>
+    <button class="ahTb" id="ahBack" aria-label="Back to games">‹<span class="ahLbl"> Menu</span></button>
     <div class="ahHud"><div class="ahSc ahP0"><span id="ahN0">Player 1</span><b id="ahS0">0</b></div><div class="ahMid"><i></i><small>FIRST TO</small><small id="ahTo">7</small></div><div class="ahSc ahP1"><span id="ahN1">Player 2</span><b id="ahS1">0</b></div></div>
     <button class="ahTb" id="ahPauseBtn" aria-label="Pause">❚❚</button>
   </div>
@@ -189,7 +190,7 @@ const cv=$('#ahCv'),cx=cv.getContext('2d');
 let dpr=1,scale=1,ox=0,oy=0,SW=300,SH=600,RAIL=16;
 let state='setup'; // setup, count, play, goal, over, paused
 let prev='play',score=[0,0],count=0,goalT=0,scorer=0,serveTo=0,trail=[],sparks=[],pops=[],last=0,clock=0,toast='',toastT=0;
-const names=()=>REC.set.mode==='cpu'?[myName,'Computer']:[myName,'Player 2'];
+const names=()=>REC.set.mode==='cpu'?[myName==='Player 1'?'You':myName,'Computer']:[myName,'Player 2']; // vs the computer with no name set, you're "You"
 const cpu=()=>REC.set.mode==='cpu';
 const flipTop=()=>!cpu(); // the top player's text faces them only when a person sits there
 function layout(){
@@ -242,7 +243,7 @@ function endMatch(){
   save();
   const nm=names();
   $('#ahEndTitle').textContent=cpu()?(win===0?'Nicely played!':'Good game!'):'Nicely played!';
-  $('#ahEndWho').textContent=cpu()&&win===1?'The computer wins this one.':`${nm[win]} wins!`;
+  $('#ahEndWho').textContent=cpu()&&win===1?'The computer wins this one.':(nm[win]==='You'?'You win!':`${nm[win]} wins!`);
   $('#ahEndScore').textContent=`${score[0]} – ${score[1]}`;
   $('#ahEndNb').hidden=!nb;$('#ahEndNb').textContent=nb;
   setTimeout(()=>{if(state==='over')$('#ahEnd').hidden=false},300);

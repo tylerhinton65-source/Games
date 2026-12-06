@@ -66,7 +66,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .tile .tn{font-size:13.5px;font-weight:900;line-height:1.1;max-width:100%;min-height:2.2em;display:flex;align-items:center;justify-content:center}
 .tile .ts{font-size:11px;font-weight:700;opacity:.8;white-space:nowrap}
 .tile.locked{opacity:.55}
-.tile .beta{position:absolute;top:5px;right:5px;font-size:8.5px;font-weight:900;letter-spacing:.5px;background:#ffc72c;color:#3a2405;border-radius:6px;padding:1px 4px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.tile .beta{position:absolute;top:7px;left:7px;right:auto;font-size:8.5px;font-weight:900;letter-spacing:.5px;background:#ffc72c;color:#3a2405;border-radius:6px;padding:1px 4px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .tile .beta.dev{background:#7fd8ff;color:#06283a;left:7px;right:auto;top:7px}
 .tile.locked .lk{width:62px;height:62px;display:flex;align-items:center;justify-content:center;font-size:26px;border-radius:16px;background:rgba(255,255,255,.08)}
 .hsbar{display:block;width:calc(100% - 32px);max-width:428px;margin:4px auto 0;border:1px solid rgba(255,209,102,.5);border-radius:16px;padding:9px;
@@ -5013,7 +5013,7 @@ const Land=(()=>{
   return{
     icon:()=>`<svg class="ico" viewBox="0 0 84 84"><defs><linearGradient id="clsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd36e"/><stop offset="1" stop-color="#f0603c"/></linearGradient></defs><circle cx="50" cy="40" r="24" fill="url(#clsun)"/><path d="M8 72 H76" stroke="#2fd0bf" stroke-width="3" stroke-linecap="round"/><path d="M17 72 L19 38 H27 L29 72Z" fill="#eef1f4"/><path d="M12 28 H34 L31 38 H15Z" fill="#1f6f68"/><path d="M15 30 H19 L18.5 36 H16Z M21 30 H25 L24.7 36 H21.3Z M27 30 H31 L30 36 H28Z" fill="#7fe6da"/><path d="M11 26 H35 V29 H11Z" fill="#f4f6f8"/><path d="M23 26 V18" stroke="#f4f6f8" stroke-width="1.6"/><circle cx="23" cy="17" r="2" fill="#ff3b30"/><path d="M38 64 Q52 54 66 34" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/><g transform="translate(66 32) rotate(-50) scale(.8)"><path d="M-16 -1.4 L12 -2 Q17 -1 17 .5 Q16 2 12 2 L-16 1.6Z" fill="#fff"/><path d="M-14 -1 L-19 -9 H-15 L-9 -1.4Z" fill="#fff"/><path d="M-1 1 L-7 9 H-3.5 L5 1.4Z M-3 -1.4 L-8 -6.5 H-5.5 L1 -1.6Z" fill="#dfe4e8"/></g></svg>`,
     stats(){const b=bests((k,d)=>store.get(k,d)),m=Math.max(...b);return m?`Best ${m} landed`:'New!'},
-    row(g){const b=bests(g),m=Math.max(...b);if(!m)return null;const i=b.indexOf(m);return{v:m,t:`${m} landed`,s:['Mountain Airstrip','Lake Town','City Airport','International','Air Base'][i]}},
+    row(g){const b=bests(g),m=Math.max(...b);if(!m)return null;const i=b.indexOf(m);return{v:m,t:`${m} landed`,s:['Mountain','Lake Town','City Airport','International','Air Base'][i]}/* short names so the small line fits */},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
       fr.src='clearland.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
     close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}

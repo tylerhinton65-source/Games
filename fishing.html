@@ -66,6 +66,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .fgFact{font-size:13.5px!important;margin:6px 4px 2px!important}
 .fgTabs{display:flex;gap:4px;overflow-x:auto;padding:2px 0 8px;flex:none;scrollbar-width:none}
 .fgTabs::-webkit-scrollbar{display:none}
+.fgTabs{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:24px} /* fade on the right edge: more tabs this way */
 .fgTabs button{flex:none;border-radius:999px;padding:7px 11px;font-weight:900;font-size:13px;color:#3a2218;background:rgba(58,34,24,.08);white-space:nowrap}
 .fgTabs button.fgOn{background:#e8622c;color:#fff}
 .fgGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;overflow-y:auto;min-height:0}
@@ -89,9 +90,9 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 <body>
 <div id="fgApp">
   <div class="fgBar">
-    <button class="fgTb" id="fgBack" aria-label="Back to games">‹</button>
+    <button class="fgTb" id="fgBack" aria-label="Back to games">‹ Menu</button>
     <div class="fgHud"><div><small>CAUGHT</small><b id="fgTotal">0</b></div><div><small id="fgKindsLab">KINDS HERE</small><b id="fgKinds">0/5</b></div></div>
-    <button class="fgTb fgHot" id="fgLogBtn" aria-label="Fish log"><i class="fgLogIco"></i><span class="fgLbl"> Log</span></button><button class="fgTb" id="fgPauseBtn" aria-label="Pause">❚❚</button>
+    <button class="fgTb fgHot" id="fgLogBtn" aria-label="Fish log"><i class="fgLogIco"></i><span class="fgLbl"> Log</span></button><button class="fgTb" id="fgPauseBtn" aria-label="Pause" style="visibility:hidden">❚❚</button>
   </div>
   <div id="fgStage">
     <canvas id="fgCv"></canvas>
@@ -847,7 +848,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('blur',pause);
 function goHome(){try{if(window.parent!==window&&window.parent.tgGoHome){window.parent.tgGoHome();return}}catch(e){}history.back()}
 $('#fgBack').onclick=goHome;$('#fgMenu2').onclick=goHome;
-function start(){if(state!=='title')return;$('#fgTitle').hidden=true;$('#fgStart').hidden=true;toIdle()}
+function start(){if(state!=='title')return;$('#fgTitle').hidden=true;$('#fgStart').hidden=true;$('#fgPauseBtn').style.visibility='';toIdle()} // pause only shows once you're fishing
 $('#fgGo').onclick=start;
 const openHow=()=>{$('#fgHow').hidden=false};
 $('#fgHowBtn').onclick=openHow;$('#fgPHow').onclick=()=>{$('#fgPause').hidden=true;$('#fgHow').dataset.back='pause';openHow()};
@@ -870,7 +871,8 @@ let logTab=null;
 function logUI(){
   const tabs=[...SPOTS.map(s=>({id:s.id,n:s.n,lock:!REC.unlocked.includes(s.id)})),{id:'junk',n:'Odds & ends'}];
   if(!logTab)logTab=REC.spot;
-  $('#fgTabs').innerHTML=tabs.map(t=>`<button data-t="${t.id}" class="${t.id===logTab?'fgOn':''}">${t.lock?'🔒 ':''}${t.n}</button>`).join('');
+  $('#fgTabs').innerHTML=tabs.map(t=>`<button data-t="${t.id}" class="${t.id===logTab?'fgOn':''}">${t.lock?'🔒 ':''}${t.n.replace(' Reservoir','')}</button>`).join('');
+  {const on=$('#fgTabs .fgOn');if(on)on.parentElement.scrollLeft=Math.max(0,on.offsetLeft-on.parentElement.offsetLeft-40)}
   const kinds=Object.keys(REC.log).filter(k=>!SPECIES[k].junk&&REC.log[k].count>0).length;
   const big=REC.big?` · Biggest: ${REC.big.len}" ${SPECIES[REC.big.id].n}`:'';
   $('#fgLogSum').textContent=`${kinds} kind${kinds===1?'':'s'} caught${big}`;
