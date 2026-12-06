@@ -156,7 +156,7 @@ function diff(m){
   const k=clamp(m/1400,0,1);
   return{w:104-46*k,dyMin:38+50*k,dyMax:Math.min(MAXDY,70+95*sstep(0,1100,m)),
     pSlide:m<60?0:Math.min(.36,(m-60)/1000*.36),pCrumb:m<150?0:Math.min(.26,(m-150)/1000*.26),
-    pSpring:m<25?0:.065,pTramp:m<70?0:.035,pExtra:.62-.3*k,slide:48+62*k,
+    pSpring:m<12?0:m<400?.16:.08,pTramp:m<35?0:m<400?.08:.04,pExtra:.62-.3*k,slide:48+62*k,
     pMon:m<110?0:Math.min(.2,.07+(m-110)/1400*.13)};
 }
 function pickItem(m){ // propeller hat early, jetpack from 220 m, rocket from 550 m
@@ -180,10 +180,10 @@ function addRow(){
     if(reachable(prev,p))break;
   }
   if(!reachable(prev,p)){p.y=prev.y+60;p.t='n';p.vx=0} // belt and braces: never leave a gap you can't make
-  if(p.t==='n'&&p.deco<0){const r=Math.random();
-    if(r<D.pSpring)p.spring={off:rnd(-p.w/2+15,p.w/2-15),k:'spring'};
-    else if(r<D.pSpring+D.pTramp&&p.w>60)p.spring={off:rnd(-p.w/2+19,p.w/2-19),k:'tramp'};
-    else if(m>45&&p.y-lastJet>(firstItem?2600:0)&&Math.random()<(firstItem?.07:.35)){p.item={off:rnd(-p.w/2+14,p.w/2-14),k:firstItem?pickItem(m):'hat'};lastJet=p.y;firstItem=true}}
+  if(p.t==='n'){const r=Math.random(),dc=p.deco>=0,side=v=>dc?(p.dx>0?-1:1)*Math.abs(v):v; // keep clear of a bush/crystal
+    if(r<D.pSpring)p.spring={off:side(rnd(dc?6:-p.w/2+15,p.w/2-15)),k:'spring'};
+    else if(r<D.pSpring+D.pTramp&&p.w>60)p.spring={off:side(rnd(dc?8:-p.w/2+19,p.w/2-19)),k:'tramp'};
+    else if(!dc&&m>160&&p.y-lastJet>(!firstItem?0:m<600?3500:2600)&&Math.random()<(firstItem?.07:.2)){p.item={off:rnd(-p.w/2+14,p.w/2-14),k:firstItem?pickItem(m):'hat'};lastJet=p.y;firstItem=true}}
   p.main=true;plats.push(p);mains.push(p);
   // a monster hovering in the gap now and then, off to the side of the path (you can shoot it or stomp it)
   const gp=p.y-genTop;
@@ -262,7 +262,7 @@ function step(dt){
   shake=Math.max(0,shake-dt*30);
   if(state==='ready'){b.y=0;b.sq=Math.max(0,b.sq-dt*4);return}
   if(state==='rescue'||state==='over'){stepRescue(dt);stepHawk(dt);stepMons(dt);return}
-  playT+=dt;shotCD=Math.max(0,shotCD-dt);
+  playT+=dt;shotCD=Math.max(0,shotCD-dt);b.safe=Math.max(0,(b.safe||0)-dt);
   dir=inputDir();
   // steering (wraps around the screen edges); tilt reacts a bit quicker, like Doodle Jump
   const tv=dir*VMAX,acc=SET.ctl==='tilt'&&tiltLive&&!auto?ACC*1.6:ACC;
@@ -274,7 +274,7 @@ function step(dt){
   b.py=b.y;
   if(fly){fly.t-=dt;const F=FLY[fly.k];b.vy+=(F.v-b.vy)*Math.min(1,dt*6);flyFx(t);
     if(fly.k==='rocket')shake=Math.max(shake,1.2);
-    if(fly.t<=0){gear.push({k:fly.k,x:b.x,y:b.y+(fly.k==='hat'?40:10),vx:(Math.random()<.5?-1:1)*rnd(60,110),vy:rnd(120,260),r:0,vr:rnd(-5,5)});fly=null}}
+    if(fly.t<=0){gear.push({k:fly.k,x:b.x,y:b.y+(fly.k==='hat'?40:10),vx:(Math.random()<.5?-1:1)*rnd(60,110),vy:rnd(120,260),r:0,vr:rnd(-5,5)});fly=null;b.safe=.9}}
   else b.vy=Math.max(-FALLMAX,b.vy-G*dt);
   b.y+=b.vy*dt;
   b.sq=Math.max(0,b.sq-dt*5);b.stretch=b.vy>JUMP*.35?1:Math.max(0,b.stretch-dt*6);
@@ -310,7 +310,7 @@ function step(dt){
 }
 function flyFx(t){ // exhaust for the jetpack / rocket, little air swirls for the propeller hat
   const k=fly.k;
-  if(k==='hat'){if(Math.random()<.5)sparks.push({x:b.x+rnd(-14,14),y:b.y+46,vx:rnd(-50,50),vy:rnd(-30,10),life:rnd(.2,.35),c:'rgba(255,255,255,.7)',r:rnd(1,1.8)});return}
+  if(k==='hat'){if(Math.random()<.5)sparks.push({x:b.x+rnd(-14,14),y:b.y+(SPACE()?rnd(0,40):46),vx:rnd(-50,50),vy:SPACE()?rnd(40,120):rnd(-30,10),life:rnd(.2,.35),c:SPACE()?'rgba(160,255,170,.85)':'rgba(255,255,255,.7)',r:rnd(1,1.8)});return}
   const n=k==='rocket'?4:2,cols=k==='rocket'?['#ffffff','#ffd34d','#ff7a2f','#ff4a3a']:['#ffd34d','#ff8a3c'];
   for(let i=0;i<n;i++){const ox=k==='jet'&&SPACE()?(i%2?8:-8):rnd(-4,4);
     sparks.push({x:b.x+ox+rnd(-2,2),y:b.y+(k==='rocket'?-18:6),vx:rnd(-40,40),vy:rnd(-320,-180),life:rnd(.25,.55),c:cols[(Math.random()*cols.length)|0],r:rnd(1.6,k==='rocket'?3.8:3)})}
@@ -353,8 +353,8 @@ function stepMons(dt){
     if(state!=='play')continue;
     const my=m.y+m.bob;
     if(Math.abs(wrapD(m.x,b.x))<24&&b.y<my+14&&b.y+42>my-14){
-      if(fly)killMon(m,b.vx);
-      else if(b.vy<0&&b.py>=my+4){killMon(m,0);b.vy=BONK;b.sq=1;b.stretch=1}  // stomp it from above
+      if(fly||b.safe>0)killMon(m,b.vx);
+      else if(b.vy<0&&b.y>my-6){killMon(m,0);b.vy=BONK;b.sq=1;b.stretch=1}  // stomp it from above
       else{die('monster',{x:m.x,y:my});return}
     }}
 }
@@ -375,8 +375,8 @@ function stepHawk(dt){
   if(state!=='play')return;
   // contact: Benji's box (x±10, feet..feet+40) vs the hawk / UFO (x±17, y±9)
   if(Math.abs(b.x-h.x)<27&&b.y<h.y+9&&b.y+40>h.y-9){
-    if(fly||(b.vy<0&&b.py>=h.y+2)){ // bonk from above (or blast straight through while flying)
-      h.dead=true;h.vy=120;if(!fly){b.vy=BONK;b.sq=1;b.stretch=1}poof(h.x,h.y);
+    if(fly||b.safe>0||(b.vy<0&&b.y>h.y-4)){ // bonk from above (or blast straight through while flying)
+      h.dead=true;h.vy=120;if(!fly&&!(b.safe>0)){b.vy=BONK;b.sq=1;b.stretch=1}poof(h.x,h.y);
     }else die('monster',{x:h.x,y:h.y});
   }
 }
@@ -388,8 +388,9 @@ function die(why,src){
   woof=LINES[Math.floor(Math.random()*LINES.length)];
   R={t:0,why,caught:false,shades:0,zoom:false};
   if(why==='fall'){R.T1=0;b.y=camY-46;b.vx=0;b.vy=0;b.rot=0;R.bx=b.x;R.by=b.y}
-  else{R.T1=.38;b.vy=380;b.vx=(b.x<src.x?-1:1)*170;b.spin=(b.vx<0?-1:1)*9;b.rot=0;
-    const s=b.vx<0?-1:1;R.bx=s<0?-50:W+50;R.by=b.y-70}
+  else{R.T1=0;b.vx=0;b.vy=0;b.rot=0;R.bx=b.x;R.by=b.y;
+    for(const m of mons)if(!m.dead&&Math.abs(m.x-src.x)<2&&Math.abs(m.y+(m.bob||0)-src.y)<2)killMon(m,(m.x<b.x?-1:1)*160);
+    if(hawk&&!hawk.dead&&Math.abs(hawk.x-src.x)<2){hawk.dead=true;hawk.vy=160;poof(hawk.x,hawk.y)}}
   try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
   const m=Math.floor(maxH/10);REC.played=(REC.played|0)+1;
   const isNew=m>(REC.best|0)&&m>0;if(isNew)REC.best=m;REC.lastNew=isNew;REC.set=SET;sv('tg_climb',REC);
@@ -401,7 +402,7 @@ function stepRescue(dt){
     b.vy-=G*dt;b.y+=b.vy*dt;b.x+=b.vx*dt;b.rot+=b.spin*dt;
     const k=Math.min(1,dt*10);R.bx+=(b.x-R.bx)*k;R.by+=((b.y-4)-R.by)*k;return}
   if(!R.caught){R.caught=true;R.x0=b.x;R.y0=b.y;
-    R.ty=R.why==='fall'?camY+H*.36:clamp(b.y+50,camY+H*.3,camY+H*.62);
+    R.ty=R.why==='fall'?camY+H*.36:clamp(b.y+40,camY+H*.3,camY+H*.66);
     let r=b.rot%(Math.PI*2);if(r>Math.PI)r-=Math.PI*2;if(r<-Math.PI)r+=Math.PI*2;R.r0=r;R.dir=b.x<W/2?1:-1;
     for(let i=0;i<10;i++)sparks.push({x:b.x+rnd(-14,14),y:b.y-2,vx:rnd(-90,90),vy:rnd(-60,60),life:rnd(.3,.6),c:'#9ef4ff',r:rnd(1.2,2.4)})}
   const u=clamp((t-T1)/.7,0,1),e=1-Math.pow(1-u,3);
@@ -501,9 +502,19 @@ function drawBenji(c,x,y,o){ // x,y: screen position of his feet
     c.fillStyle='#121218';rr(c,-7.6,-2,6.6,4,1.6);c.fill();rr(c,1,-2,6.6,4,1.6);c.fill();
     c.strokeStyle='#121218';c.lineWidth=1.1;c.beginPath();c.moveTo(-1.2,-1.2);c.lineTo(1.2,-1.2);c.moveTo(-7.4,-1.4);c.lineTo(-9.4,-2.4);c.moveTo(7.4,-1.4);c.lineTo(9.4,-2.4);c.stroke();
     c.fillStyle='rgba(160,230,255,.7)';c.fillRect(-6.4,-1.3,2,1);c.fillRect(2.2,-1.3,2,1);c.restore()}
-  if(o.hat)propHat(c,-1.5,-35.5,o.t||0);
+  if(o.hat)(SPACE()?ufoCap:propHat)(c,-1.5,SPACE()?-50:-35.5,o.t||0);
   c.restore();
 }
+function ufoCap(c,x,y,t,icon){ // space version of the propeller hat: a mini UFO that tractor-beams Benji up
+  c.save();c.translate(x,y);
+  if(!icon){const bg=c.createLinearGradient(0,4,0,52);bg.addColorStop(0,'rgba(150,255,170,.55)');bg.addColorStop(1,'rgba(150,255,170,.05)');
+    c.fillStyle=bg;c.beginPath();c.moveTo(-5,4);c.lineTo(5,4);c.lineTo(15+Math.sin(t*9),52);c.lineTo(-15-Math.sin(t*9),52);c.closePath();c.fill();
+    c.strokeStyle='rgba(200,255,210,.5)';c.lineWidth=1;for(let i=0;i<3;i++){const yy=8+((t*60+i*15)%45);c.beginPath();c.ellipse(0,yy,5+yy*.2,1.4,0,0,7);c.stroke()}}
+  c.fillStyle='rgba(170,240,255,.8)';c.beginPath();c.ellipse(0,-2,6,5.5,0,Math.PI,0);c.fill();
+  c.fillStyle='#7cff6a';c.beginPath();c.arc(0,-3,2.4,0,7);c.fill();c.fillStyle='#111';c.beginPath();c.arc(.4,-3.3,.9,0,7);c.fill();
+  const g=c.createLinearGradient(0,-3,0,4);g.addColorStop(0,'#e6e8f2');g.addColorStop(1,'#7a7e94');c.fillStyle=g;c.beginPath();c.ellipse(0,0,13,4,0,0,7);c.fill();
+  for(let i=0;i<4;i++){c.fillStyle=(Math.floor(t*8)+i)%2?'#ffd23f':'#ff5fa8';c.beginPath();c.arc(-8.4+i*5.6,.8,1.1,0,7);c.fill()}
+  c.restore()}
 function propHat(c,x,y,t){ // propeller beanie: red/yellow/blue panels, spinning propeller
   c.save();c.translate(x,y);
   c.fillStyle='#e8433a';c.beginPath();c.arc(0,0,8.5,Math.PI,0);c.closePath();c.fill();
@@ -555,6 +566,7 @@ function draw(){
   // Benji (drawn twice near the edges so he slides through the wrap)
   const by=SY(b.y),riding=state==='rescue'&&R&&R.caught||state==='over';
   let rot=0;if(state==='rescue'||state==='over')rot=b.rot;else if(b.flip>0)rot=(1-b.flip)*Math.PI*2*(b.flipDir||1);
+  if(state==='play'&&b.safe>0&&Math.floor(b.safe*12)%2)c.globalAlpha=.55;
   const o={jump:!riding&&b.stretch>.5&&state!=='ready',sq:b.sq,tilt:b.tilt,rot,shades:R?R.shades:0,hat:fly&&fly.k==='hat',t};
   const one=x=>{
     if(fly&&fly.k==='rocket')rocket(c,x,by,t);
@@ -565,6 +577,7 @@ function draw(){
   if(state==='rescue'&&R&&!R.caught)board(c,R.bx,SY(R.by)+4,t,0);
   one(b.x);
   if(state==='play'){if(b.x<16)one(b.x+W);else if(b.x>W-16)one(b.x-W)}
+  c.globalAlpha=1;
   if(R&&R.caught&&R.t-R.T1>.4&&R.t-R.T1<1.6)bubble(c,b.x+12,by-58,woof,Math.min(1,(R.t-R.T1-.4)*6));
   // steering hint arrows for the first few seconds
   if(state==='play'&&playT<3.5&&!auto&&(SET.ctl==='hold'||!tiltLive)){c.globalAlpha=Math.min(1,(3.5-playT))*.35;c.fillStyle='#fff';
@@ -1004,7 +1017,7 @@ function tennis(c,x,y,r,s){c.save();c.translate(x,y);c.rotate(r);
   c.beginPath();c.arc(-s*1.05,0,s*.75,-1,1);c.stroke();c.beginPath();c.arc(s*1.05,0,s*.75,Math.PI-1,Math.PI+1);c.stroke();
   c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.arc(-s*.35,-s*.35,s*.35,0,7);c.fill();c.restore()}
 function gearIcon(c,k,t){ // the power-up on its own (sitting on a ledge, or falling away when used up)
-  if(k==='hat'){propHat(c,0,4,t*.3);return}
+  if(k==='hat'){if(SPACE())ufoCap(c,0,2,t,true);else propHat(c,0,4,t*.3);return}
   if(k==='jet'){if(SPACE()){for(const s of [-1,1]){const g=c.createLinearGradient(s*5-4.5,0,s*5+4.5,0);g.addColorStop(0,'#9aa0b4');g.addColorStop(.5,'#f2f4fa');g.addColorStop(1,'#80869a');c.fillStyle=g;rr(c,s*5-4.5,-14,9,22,4);c.fill();c.fillStyle='#e8433a';c.fillRect(s*5-4.5,-9,9,3)}
       c.fillStyle='#55536a';c.fillRect(-1,-10,2,14)}
     else{c.save();c.scale(1.5,1.5);c.strokeStyle='#222';c.lineWidth=1.1;c.beginPath();c.arc(0,-4.6,3,Math.PI,0);c.stroke();
