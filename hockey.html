@@ -249,7 +249,7 @@ function endMatch(){
 }
 
 /* ---------- computer player (top mallet) ---------- */
-const AI={easy:{spd:315,react:.46,err:62,attack:.15,home:53,pred:0,push:26},medium:{spd:950,react:.12,err:16,attack:.8,home:66,pred:.75,push:70},hard:{spd:1400,react:.04,err:6,attack:1,home:72,pred:1,push:80}};
+const AI={easy:{spd:315,react:.46,err:62,attack:.15,home:53,pred:0,push:26},medium:{spd:620,react:.22,err:30,attack:.5,home:60,pred:.5,push:50},hard:{spd:1400,react:.04,err:6,attack:1,home:72,pred:1,push:80}};
 let ai={t:0,tx:150,ty:60,mode:'home',strike:0,hes:0};
 function aiReset(){ai={t:0,tx:TW/2,ty:60,sx:TW/2,sy:60,mode:'home',strike:0,hes:0,aim:null,aimT:0,ex:0,et:0,side:1}}
 function aiStep(dt){
@@ -276,6 +276,7 @@ function aiStep(dt){
       if(!ai.serve&&!ai.strike&&Math.hypot(m.x-bx,m.y-by)>14&&spd<520){ai.tx=bx;ai.ty=by}
       else{ai.strike=.3;const sx=px-m.x,sy=py-m.y,sd=Math.hypot(sx,sy)||1;ai.tx=px+sx/sd*P.push;ai.ty=py+sy/sd*P.push} // drive straight through the puck's center
       if(REC.set.diff==='easy'&&!ai.serve&&spd>150&&Math.random()<.45)ai.hes=.95; // Easy often hesitates on moving pucks
+      else if(REC.set.diff==='medium'&&!ai.serve&&spd>150&&Math.random()<.15)ai.hes=.5; // Medium sometimes does
     }else if(!incoming&&inHalf&&p.y>m.y+6&&ai.hes>0){
       // hesitating: hold still instead of drifting around the puck
     }else if(!incoming&&inHalf){
