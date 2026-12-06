@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
     radial-gradient(120% 75% at 50% 45%,#3b2c86 0%,#281d63 50%,#170f3d 100%);
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .bar{display:flex;align-items:center;gap:8px;padding:8px 10px 4px}
-.tb{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;min-width:44px}
+.tb{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;min-width:44px;min-height:40px}
 .tb:active{background:rgba(255,255,255,.26)}
 .hud{flex:1;text-align:center;font-weight:800;font-size:17px;line-height:1.15}
 .hud small{display:block;font-size:11.5px;opacity:.75;font-weight:700}
@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .ub{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#ffd666;color:#5a1800;font-weight:900;font-size:12px;padding:2px 8px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,.4);display:none;white-space:nowrap}
 .seat.uno .ub{display:block;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
 /* table */
-#table{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;gap:26px}
+#table{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;gap:26px;padding-top:clamp(0px,calc(100dvh - 640px),120px)} /* on tall phones the pile sits lower, closer to your hand */
 #conf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.5}
 #dir{position:absolute;top:4px;left:0;right:0;text-align:center;font-size:12px;font-weight:800;opacity:.65}
 #deck{position:relative;width:var(--pw);height:calc(var(--pw)*1.46);--cw:var(--pw)}
@@ -72,7 +72,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 #catchBtn{background:#ff9a2e;color:#3a1a00}
 .stat{min-height:22px;margin:2px 10px 0;font-weight:900;font-size:15.5px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.5);line-height:1.2}
 .stat small{display:block;font-size:12px;font-weight:700;opacity:.75}
-#hand{position:relative;margin:0 8px 8px;height:calc(var(--cw)*1.46*1.5 + 14px)}
+#hand{position:relative;margin:0 8px max(14px,env(safe-area-inset-bottom));height:calc(var(--cw)*1.46*1.5 + 14px)}
 .hc{position:absolute;left:0;top:0;transition:transform .18s ease-out,left .22s ease-out,top .22s ease-out,filter .2s}
 .hc.ok{transform:translateY(-12px)}
 .hc.ok .cd{box-shadow:0 0 0 2px #ffd666,0 4px 10px rgba(0,0,0,.45)}
@@ -103,7 +103,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .btn:active{background:rgba(255,255,255,.26)}
 .btn.go{background:#ffd666;color:#3a2600}
 .row2 .btn{flex:1;padding:14px}
-.small{display:block;margin:12px auto 0;font-size:13px;font-weight:700;opacity:.6;text-decoration:underline}
+.small{display:block;margin:14px auto 0;min-height:38px;padding:8px 18px;border-radius:12px;background:rgba(255,255,255,.1);font-size:14px;font-weight:800;opacity:.85} /* Reset scores: a normal small button, not a tiny link */
 .overlay.mid{align-items:center}
 .card{margin:auto;width:min(330px,88vw);background:#2a1f5c;border-radius:24px;padding:22px 18px 16px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.55);animation:pop .35s cubic-bezier(.2,1.3,.4,1)}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
@@ -112,6 +112,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .card p{margin:0 0 6px;opacity:.8;font-weight:600;font-size:14px}
 .card .tally{font-weight:800;font-size:13px;opacity:.7;margin:6px 0 12px}
 .card .btn{display:block;width:100%;margin-top:8px;padding:13px}
+/* end card: one shared dusk-purple look for all the board and card games (Chess, Checkers, Connect Four, Uno) */
+#end .card{background:linear-gradient(180deg,#372b74,#231a50);border:1px solid rgba(255,255,255,.13)}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .pk{height:76px;border-radius:18px;font-weight:900;font-size:18px;box-shadow:0 4px 0 rgba(0,0,0,.3);text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .pk:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
@@ -339,7 +341,7 @@ function renderHand(){
   const oneRow=n<=1||(W-CW)/(n-1)>=CW*.42,rows=oneRow?[cards]:[cards.slice(0,Math.ceil(n/2)),cards.slice(Math.ceil(n/2))];
   let html='',z=0;
   rows.forEach((row,ri)=>{const m=row.length,st=m>1?Math.min(CW*1.06,(W-CW)/(m-1)):0,rw=CW+(m-1)*st,x0=(W-rw)/2;
-    const y=14+(oneRow||ri===1?CH*.5:0);
+    const y=14+(oneRow?CH*.22:ri===1?CH*.5:0); // one row sits a little higher, off the bottom edge and closer to the pile
     // no highlighting of playable cards: spotting a match is part of the game
     row.forEach((c,k)=>{const cls=mine&&G.drawn!=null&&c.id===G.drawn?' ok':'';
       html+=`<button class="hc${cls}" data-id="${c.id}" aria-label="${cardName(c)}" style="left:${(x0+k*st).toFixed(1)}px;top:${y.toFixed(1)}px;z-index:${++z}">${cardHTML(c)}</button>`})});

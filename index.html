@@ -78,7 +78,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .mbtns{position:absolute;top:calc(8px + env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;z-index:3;pointer-events:none;transition:opacity .3s}
 .mbtns button{pointer-events:auto;border:0;border-radius:12px;background:rgba(20,14,48,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:7px 10px;font-weight:800;font-size:13px}
 .mbtns .r,.mbtns .l{display:flex;gap:6px}
-.pchip{margin:10px auto 0;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(20,14,48,.55);padding:6px 14px;font-weight:800;font-size:13px}
+.pchip{margin:10px auto 0;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(20,14,48,.55);padding:6px 16px;min-height:40px;font-weight:800;font-size:13px}
 .wel{position:absolute;left:0;right:0;top:calc(30vh + env(safe-area-inset-top));text-align:center;padding:0 24px;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s;z-index:2}
 .wel h2{margin:0;font-size:28px;font-weight:900;text-shadow:0 3px 12px rgba(0,0,0,.6)}
 .wel p{margin:6px 0 0;font-size:14px;font-weight:700;opacity:.85;text-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -88,7 +88,12 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .wel .go{border:0;border-radius:999px;background:#ffd166;color:#2a1a00;padding:12px;font-weight:900;font-size:17px}
 .wel .skip{border:0;background:none;font-weight:800;font-size:14px;opacity:.8;padding:6px}
 #menu.welcome,#menu.peek,#menu.welcome .mscroll,#menu.peek .mscroll{overflow:hidden}
+/* once the menu is scrolled, tiles fade out under the Updates/Share strip (the dusk sky shows through) instead of sliding under the buttons */
+#menu.mscrolled .mscroll{-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent 40px,#000 76px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(180deg,transparent 0,transparent 40px,#000 76px,#000 calc(100% - 22px),transparent)}
 #menu.welcome .wel{opacity:1;transform:none}
+/* soft dark glow behind the welcome text, so the mountain outline doesn't run through the small lines on short phones */
+.wel:before{content:"";position:absolute;left:50%;top:-24px;bottom:-30px;width:min(560px,150%);transform:translateX(-50%);z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(14,10,36,.78),rgba(14,10,36,.55) 62%,rgba(14,10,36,0))}
+.wel p,.wel .skip{text-shadow:0 1px 3px rgba(0,0,0,.9),0 2px 10px rgba(0,0,0,.7)}
 #menu.welcome .mbtns,#menu.welcome .pchip{opacity:0;pointer-events:none}
 #menu.peek .tiles,#menu.peek .hsbar,#menu.peek .mfoot{transform:translateY(105vh);pointer-events:none}
 #menu.welcome .tiles,#menu.welcome .hsbar,#menu.welcome .mfoot{pointer-events:none}
@@ -144,6 +149,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   font-size:17px;line-height:1;color:rgba(255,255,255,.9);background:rgba(0,0,0,.22);z-index:2}
 .tile .fav.on{color:#ffd166;background:rgba(0,0,0,.3);text-shadow:0 0 8px rgba(255,209,102,.7)}
 .tile .fav:active{transform:scale(.85)}
+.tile .fav:after{content:"";position:absolute;inset:-8px -4px -9px -9px;border-radius:12px} /* bigger finger target (about 40px), same look */
 .mupd{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:10px;
   background:#fff7e8;color:#2a1a00;font-weight:900;font-size:14px;padding:8px 8px 8px 14px;border-radius:16px;box-shadow:0 10px 24px rgba(0,0,0,.5);white-space:nowrap;animation:tfade .5s ease}
 .mupd button{border:0;border-radius:11px;background:#ffd166;color:#2a1a00;font-weight:900;font-size:14px;padding:8px 12px}
@@ -198,7 +204,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 /* ---------- solitaire ---------- */
 #sol .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,32,32,.82) 0%,rgba(10,32,32,.62) 55%,rgba(10,32,32,.28) 100%);pointer-events:none}
 .topbar{position:relative;display:flex;align-items:center;gap:8px;padding:8px 10px 4px}
-.tb{background:rgba(255,255,255,.13);border:0;border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;min-width:44px}
+.tb{background:rgba(255,255,255,.13);border:0;border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;min-width:44px;min-height:40px}
+#sdk .tb{min-height:0} /* Sudoku is already a tight fit on the iPhone SE, so its top bar keeps the old height */
 .tb:active{background:rgba(255,255,255,.25)}
 .hud{flex:1;text-align:center;font-weight:800;font-size:14px;line-height:1.15;font-variant-numeric:tabular-nums}
 .hud small{display:block;font-size:11px;opacity:.7;font-weight:700}
@@ -393,7 +400,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .tbtn{border:0;border-radius:14px;padding:11px 20px;font-weight:900;font-size:15px;background:rgba(255,255,255,.14);box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .tbtn.go{background:#ffd166;color:#2a1a00}
 .tbtn:active{transform:scale(.95)}
-.thint{font-size:12px;font-weight:700;opacity:.65;text-align:center}
+.thint{font-size:12px;font-weight:700;color:rgba(255,255,255,.78);text-align:center;background:rgba(8,18,12,.62);border-radius:10px;padding:4px 10px;max-width:92vw} /* dark backing so it reads over the camper picture */
 @media (prefers-reduced-motion:reduce){.tc .mk,#tLine,.tstat.win{animation:none}}
 
 /* ---------- minesweeper ---------- */
@@ -428,7 +435,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .ctask .wi.ok{box-shadow:inset 0 0 0 2px #6ee07a}
 .ctask .wi small{position:absolute;right:2px;bottom:0;font-size:9px;font-weight:900;color:#5a3a20}
 .ctask .wi .ck{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#43c15a;color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center}
-.ctask .go{border:0;border-radius:10px;background:#ffd166;color:#2a1a00;font-weight:900;font-size:13px;padding:4px 12px;box-shadow:0 3px 8px rgba(0,0,0,.3);animation:cready2 1s ease-in-out infinite}
+.ctask .go{border:0;border-radius:10px;background:#ffd166;color:#2a1a00;font-weight:900;font-size:14px;padding:4px 14px;min-height:38px;box-shadow:0 3px 8px rgba(0,0,0,.3);animation:cready2 1s ease-in-out infinite}
 .ctask .rw{font-size:11px;font-weight:800;opacity:.6}
 @keyframes cready2{50%{transform:scale(1.07)}}
 #cWrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 10px 4px;touch-action:none}
@@ -494,7 +501,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .cgo{flex:none;padding:8px 14px 12px;background:linear-gradient(180deg,rgba(34,25,15,0),#22190f 30%)}
 #cGo{display:block;width:100%;border:0;border-radius:16px;padding:14px;font-weight:900;font-size:18px;background:#ffd166;color:#2a1a00;box-shadow:0 6px 16px rgba(0,0,0,.4)}
 #cGo:active{transform:scale(.97)}
-.cup .cfix{flex:none;margin-left:8px;border:0;border-radius:10px;background:#ffd166;color:#2a1a00;font-weight:900;font-size:12px;padding:6px 10px;animation:cready2 1s ease-in-out infinite}
+.cup .cfix{flex:none;margin-left:8px;border:0;border-radius:10px;background:#ffd166;color:#2a1a00;font-weight:900;font-size:13px;padding:6px 12px;min-height:36px;animation:cready2 1s ease-in-out infinite}
 .cup.rd{background:rgba(255,209,102,.18)}
 .careas{display:flex;gap:6px;overflow-x:auto;padding:4px 10px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .careas::-webkit-scrollbar{display:none}
@@ -750,7 +757,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
     <p>Scores are kept separately for each choice.</p>
     <button class="opt" data-m="easy">🙂 vs Computer — Easy<small>Makes plenty of mistakes</small></button>
     <button class="opt" data-m="medium">😏 vs Computer — Medium<small>Blocks you and grabs wins</small></button>
-    <button class="opt" data-m="hard">🤖 vs Computer — Hard<small>Never loses. Can you get a tie?</small></button>
+    <button class="opt" data-m="hard">🤖 vs Computer — Hard<small>Almost never loses. Can you get a tie?</small></button>
     <button class="opt" data-m="two">👫 2 players<small>Pass the phone back and forth</small></button>
     <button class="opt ghost" id="tReset">Reset these scores</button>
     <button class="opt ghost" id="tModeClose">Close</button>
@@ -1843,6 +1850,7 @@ function route(id){
   if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='fishing')FishM.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='scores')HS.open();else showMenu();
 }
 window.addEventListener('hashchange',()=>route());
+$('#mScroll').addEventListener('scroll',e=>$('#menu').classList.toggle('mscrolled',e.target.scrollTop>6),{passive:true});
 
 /* ================= SOLITAIRE ================= */
 const Sol=(()=>{
@@ -4729,6 +4737,8 @@ const Cabin=(()=>{
   $('#cIntroGo').onclick=()=>{$('#cIntro').hidden=true;store.set('tg_cabin_intro2',1)};
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&open)save()});
   let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(open)layout()},120)});
+  // the job cards change height (a Fix it! button appears), so re-fit the board whenever its space changes; on short phones it used to spill over the cards and Benji's tip
+  if(window.ResizeObserver)new ResizeObserver(()=>{if(open)layout()}).observe(wrap);
 
   return{
     icon:()=>`<svg class="ico" viewBox="0 0 84 84">

@@ -92,6 +92,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #titleBest{font-size:13px;font-weight:800;opacity:.85;margin:4px 0 2px}
 #titleBox .small{display:flex;gap:8px}
 #titleBox .small button{flex:1;height:52px;border-radius:15px;background:rgba(20,40,26,.9);border:2px solid #5d8a5c;font-weight:800;font-size:17px}
+#titleBox .small button{min-width:0;font-size:15px;line-height:1.1;padding:0 4px}
 body:has(.ov:not(#title):not(.hide)) #gatorPortrait{display:none}
 #gatorPortrait{position:absolute;left:calc(var(--pl) + 3%);bottom:6%;height:72%;z-index:21;pointer-events:none;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
 #gatorPortrait svg{height:100%;width:auto}
@@ -194,7 +195,7 @@ body:has(.ov:not(#title):not(.hide)) #gatorPortrait{display:none}
     <div id="titleBest"></div>
     <button class="big" id="contBtn">▶ Continue</button>
     <button class="big" id="newBtn">New Game</button>
-    <div class="small"><button id="howBtn">📖 How to play</button><button id="flagBtn">🎩 Style</button><button id="sndBtn">🔊 Sound</button><button id="zoneBtn">🗺️ Zones</button><button id="fsBtn">⛶ Full screen</button><button id="flipBtn" class="hide">↻ Flip</button></div>
+    <div class="small"><button id="howBtn" aria-label="How to play">📖 Help</button><button id="flagBtn">🎩 Style</button><button id="sndBtn">🔊 Sound</button><button id="zoneBtn">🗺️ Zones</button><button id="fsBtn" aria-label="Full screen">⛶ Full</button><button id="flipBtn" class="hide">↻ Flip</button></div>
   </div>
 </div>
 <div id="gatorPortrait"></div>

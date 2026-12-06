@@ -150,6 +150,11 @@ kbd {
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .row3 { grid-template-columns: 1fr 1fr 1fr; }
 .row3 button { padding-inline: 6px; font-size: 15px; }
+/* before the web fonts load (or offline) the wider phone font is used: let these buttons shrink instead of spilling off the card or wrapping */
+.row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.row button, .row button.ghost { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline: 8px; letter-spacing: .05em; }
+.row3 button.ghost { padding-inline: 4px; letter-spacing: .02em; font-size: 14px; }
 .ward-top { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: center; }
 #pv { position: static; width: 120px; height: 120px; border-radius: 8px; background: var(--floor); }
 .ward-name { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -2032,7 +2037,12 @@ const GDK=k=>{let p=null;try{p=new URLSearchParams(location.search).get('p')}cat
   }
 
   /* ---------- update ---------- */
-  function fx(text, color, x, y) { S.fx.push({ text, color, x, y, t: 0 }); }
+  function fx(text, color, x, y) {
+    // the same pop-up again while the last one is still fresh (a row of bananas) merges into one "×2" instead of stacking on top of it
+    const same = S.fx.find(f => (f.base || f.text) === text && f.t < 0.6);
+    if (same) { same.base = text; same.n = (same.n || 1) + 1; same.text = text + ' ×' + same.n; same.t = Math.min(same.t, 0.12); same.x = x; return; }
+    S.fx.push({ text, color, x, y, t: 0 });
+  }
   function puff(x, y, n, col) {
     for (let i = 0; i < n; i++) parts.push({ x, y, vx: rand(-60, 60), vy: rand(-30, 30), r: rand(2, 5), c: col, life: rand(.3, .6), puff: true });
   }

@@ -14,9 +14,9 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
   background:radial-gradient(120% 70% at 50% 0%,#2e3a55 0%,#1d2433 60%,#151a26 100%);
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .bar{display:flex;align-items:center;gap:8px;padding:8px 10px 4px;width:100%;max-width:520px}
-.bar+.side{margin-top:auto}.btns{margin-bottom:auto}
+.sp1{flex:1 1 0;max-height:40px}.sp2{flex:2 1 0} /* board sits closer to the top bar; most spare room goes below */
 .bar,.side,#status,.btns{flex-shrink:0}
-.tb{background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;min-width:44px}
+.tb{background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;min-width:44px;min-height:40px}
 .tb:active{background:rgba(255,255,255,.24)}
 .hud{flex:1;text-align:center;font-weight:900;font-size:18px;line-height:1.15}
 .hud small{display:block;font-size:11px;opacity:.7;font-weight:700}
@@ -41,7 +41,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .sq.chk::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,40,40,.85) 0%,rgba(255,40,40,.35) 45%,transparent 72%)}
 .pc{position:relative;z-index:2;width:92%;height:92%;pointer-events:none;transition:transform .12s;filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.38));overflow:visible}
 .sq.sel .pc{transform:scale(1.1) translateY(-2px)}
-.co{position:absolute;font-size:9px;font-weight:800;opacity:.6;z-index:1;pointer-events:none}
+.co{position:absolute;font-size:10px;font-weight:900;opacity:.95;z-index:1;pointer-events:none}
 .co.f{right:3px;bottom:1px}.co.r{left:3px;top:1px}
 .sq .co{color:var(--dk)}.sq.d .co{color:var(--lt)}
 #status{min-height:24px;font-weight:800;font-size:15px;text-align:center;padding:4px 10px;opacity:.92}
@@ -90,6 +90,16 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .promo{display:flex;gap:10px;justify-content:center;margin-top:8px}
 .promo button{width:64px;height:64px;border-radius:16px;background:var(--lt);display:flex;align-items:center;justify-content:center;padding:4px}
 .promo .pc{width:100%;height:100%}
+/* end card: same layout and dusk-purple look as Checkers, Connect Four and Uno */
+.card.endc{width:min(330px,88vw);padding:22px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.55);background:linear-gradient(180deg,#372b74,#231a50);border:1px solid rgba(255,255,255,.13)}
+.endc .eico{width:84px;height:84px;margin:0 auto 6px;border-radius:20px;overflow:hidden}
+.endc .eico svg{width:100%;height:100%;display:block}
+.endc h2{margin:4px 0 2px;font-size:25px;font-weight:900}
+.endc p{margin:0 0 6px;opacity:.8;font-weight:600;font-size:14px}
+.endc .tally{font-weight:800;font-size:13px;opacity:.7;margin:6px 0 12px;white-space:nowrap}
+.ebtn{display:block;width:100%;margin-top:8px;padding:13px;background:rgba(255,255,255,.14);border-radius:14px;font-weight:800;font-size:15px}
+.ebtn:active{background:rgba(255,255,255,.26)}
+.ebtn.go{background:#ffd666;color:#3a2600}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -98,10 +108,11 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 </defs></svg>
 <div id="app">
   <div class="bar">
-    <button class="tb" id="back" aria-label="Back to games">‹</button>
+    <button class="tb" id="back" aria-label="Back to games">‹ Menu</button>
     <div class="hud">Chess<small id="sub">Medium · You're White</small></div>
     <button class="tb" id="setBtn" aria-label="New game">⚙︎</button>
   </div>
+  <div class="sp1"></div>
   <div class="side"><div class="who" id="topWho"><i></i><span>Computer</span></div><div class="caps" id="topCaps"></div></div>
   <div id="wrap"><div id="board"></div></div>
   <div class="side"><div class="who" id="botWho"><i></i><span>You</span></div><div class="caps" id="botCaps"></div></div>
@@ -111,6 +122,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
     <button id="hintBtn">💡 Hint</button>
     <button id="newBtn">↻ New</button>
   </div>
+  <div class="sp2"></div>
 </div>
 
 <div class="ov" id="setOv" hidden><div class="sheet ng">
@@ -138,12 +150,13 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
   <button class="opt ghost" id="promoCancel">Cancel</button>
 </div></div>
 
-<div class="ov mid" id="endOv" hidden><div class="card">
-  <div class="wico" id="endIco"></div>
-  <h3 id="endT">Nicely played!</h3><p id="endS"></p>
-  <button class="opt primary" id="endNew">New game</button>
-  <button class="opt" id="endLook">Look at the board</button>
-  <button class="opt ghost" id="endMenu">Menu</button>
+<div class="ov mid" id="endOv" hidden><div class="card endc">
+  <div class="eico" id="endIco"></div>
+  <h2 id="endT">You win!</h2><p id="endS"></p>
+  <div class="tally" id="endR"></div>
+  <button class="ebtn go" id="endNew">New game</button>
+  <button class="ebtn" id="endLook">Look at the board</button>
+  <button class="ebtn" id="endMenu">Menu</button>
 </div></div>
 
 <script>
@@ -507,9 +520,10 @@ $('#setBtn').onclick=openSet;$('#newBtn').onclick=openSet;
 function showEnd(){
   if(!G.over)return;const r=G.over;
   $('#endIco').innerHTML=ICON;
-  $('#endT').textContent=r.win===null?'It\'s a draw!':r.win===G.me?'Nicely played!':'Good game!';
+  $('#endT').textContent=r.win===null?'It\'s a draw':r.win===G.me?'You win!':'Computer wins';
   const R=rec[G.level];
-  $('#endS').textContent=(r.win===null?r.why:r.win===G.me?`${r.why} — you got the computer.`:`${r.why}. Undo and try a different move?`)+`  ·  ${({easy:'Easy',medium:'Medium',hard:'Hard'})[G.level]}: ${R[0]} W · ${R[1]} L · ${R[2]} D`;
+  $('#endS').textContent=r.win===null?r.why+'.':r.win===G.me?`${r.why}. Nicely played!`:`${r.why}. Undo and try a different move?`;
+  $('#endR').textContent=`${({easy:'Easy',medium:'Medium',hard:'Hard'})[G.level]}: You ${R[0]} · Draws ${R[2]} · Computer ${R[1]}`;
   $('#endOv').hidden=false;
 }
 $('#endNew').onclick=()=>{$('#endOv').hidden=true;openSet()};
