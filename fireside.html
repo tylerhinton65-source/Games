@@ -57,6 +57,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 #zbtn{position:absolute;right:10px;top:4px;z-index:3;width:38px;height:38px;border-radius:50%;background:rgba(10,14,24,.72);font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 #zbtn[hidden]{display:none}
 .stat{position:relative;min-height:22px;margin:6px 10px 2px;font-weight:800;font-size:14.5px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat.tap{cursor:pointer}.stat .mq{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:900;padding:1px 7px;border-radius:999px;background:rgba(127,224,255,.18);color:#bdf0ff;vertical-align:1px}
 .stat .ok{color:#9dff8a}.stat .no{color:#ff9d8a}.stat .ai{color:#7fe0ff}
 /* rack */
 #rack{position:relative;display:flex;justify-content:center;gap:5px;padding:6px 8px 4px;min-height:58px}
@@ -111,6 +112,24 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .bagg div{background:rgba(255,255,255,.08);border-radius:8px;padding:4px 0;text-align:center;font-weight:900;font-size:15px}
 .bagg div small{display:block;font-size:10.5px;opacity:.7}
 .bagg div.z{opacity:.25}
+.wdef{background:rgba(255,255,255,.07);border-radius:16px;padding:12px 14px;margin:0 0 9px}
+.wdef .wt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.wdef .wt b{font-size:21px;letter-spacing:.06em}
+.wdef .wt span{font-size:12.5px;font-weight:800;opacity:.65}
+.wdef .df{margin-top:6px;font-size:14.5px;font-weight:600;line-height:1.35}
+.wdef .df i{font-style:italic;opacity:.6;margin-right:6px;font-weight:700}
+.wdef .none{margin-top:6px;font-size:13.5px;opacity:.7;font-weight:600}
+.wdef a{display:inline-block;margin-top:8px;font-size:13px;font-weight:800;color:#bdf0ff;text-decoration:none}
+.sgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:4px 0 10px}
+.sgrid div{background:rgba(255,255,255,.08);border-radius:14px;padding:8px 4px;text-align:center}
+.sgrid b{display:block;font-size:20px;font-weight:900}
+.sgrid small{display:block;font-size:11px;font-weight:800;opacity:.65}
+.srow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:14px;padding:9px 12px;margin-bottom:7px}
+.srow .em{font-size:26px}
+.srow .nm{flex:1;font-weight:900;font-size:15px}.srow .nm small{display:block;font-size:12px;font-weight:700;opacity:.65}
+.srow .rc{text-align:right;font-weight:900;font-size:17px}.srow .rc small{display:block;font-size:11.5px;font-weight:700;opacity:.65}
+.brow{display:flex;justify-content:space-between;align-items:center;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14.5px;font-weight:700}
+.brow span{opacity:.72}.brow b{font-weight:900;text-align:right}
 .end{text-align:center}
 .end .em{font-size:52px;line-height:1.1}
 .end .fs{font-size:34px;font-weight:900;margin:4px 0}
@@ -199,10 +218,10 @@ let G=null;          // saved game
 let pend=[];         // tiles you've put on the board this turn: {i, r (rack slot), l (letter), b (blank)}
 let sel=-1;          // selected rack slot
 let busy=false;
-const ST=ld('tg_fw_stats',{sc:{},best:0,bestWord:'',bestGame:0});
+const ST=Object.assign({sc:{},best:0,bestWord:'',bestGame:0,pts:{},hi:{},bingos:0,longest:'',words:0,aiBest:0,aiBestWord:'',aiBestWho:''},ld('tg_fw_stats',{}));
 function newBag(){const b=[];for(const k in DIST)for(let n=0;n<DIST[k];n++)b.push(k);for(let i=b.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]]}return b}
 function draw(rack){while(rack.length<7&&G.bag.length)rack.push(G.bag.pop())}
-function newGame(lv){G={lv,board:new Array(225).fill(null),bag:newBag(),me:[],ai:[],sMe:0,sAi:0,turn:'me',zero:0,last:[],log:'',over:false,hints:0,first:true,bestWord:0,bestWordStr:''};
+function newGame(lv){G={lv,board:new Array(225).fill(null),bag:newBag(),me:[],ai:[],sMe:0,sAi:0,turn:'me',zero:0,last:[],log:'',over:false,hints:0,bestWord:0,bestWordStr:'',bingos:0,longest:'',aiBest:0,aiBestStr:'',lastWord:''};
   draw(G.me);draw(G.ai);pend=[];sel=-1;save();render();
   status(`Your turn — make a word through the ★`);}
 function save(){if(G)sv('tg_fw',G)}
@@ -352,7 +371,8 @@ let drag=null;const ghost=$('#ghost');
 function cellAt(x,y){const e=document.elementFromPoint(x,y);const c=e&&e.closest&&e.closest('.c');return c?+c.dataset.i:-1}
 function rackAt(x,y){const e=document.elementFromPoint(x,y);const t=e&&e.closest&&e.closest('.rt');return t?+t.dataset.r:-1}
 document.addEventListener('pointerdown',e=>{
-  if(!G||G.over||busy||document.querySelector('.overlay'))return;
+  if(!G||document.querySelector('.overlay'))return;
+  if(G.over||busy){const c=e.target.closest('.c');if(c&&G.board[+c.dataset.i])drag={kind:'cell',i:+c.dataset.i,x:e.clientX,y:e.clientY,moved:false};return}
   const rt=e.target.closest('.rt');const c=e.target.closest('.c');
   if(rt){drag={kind:'rack',r:+rt.dataset.r,x:e.clientX,y:e.clientY,moved:false,el:rt};return}
   if(c){const i=+c.dataset.i;const p=pend.find(q=>q.i===i);
@@ -374,7 +394,7 @@ function endDrag(e){
   if(!d.moved){ // tap
     if(d.kind==='rack'){sel=sel===d.r?-1:d.r;render()}
     else if(d.kind==='board')returnTile(d.p.i);
-    else if(d.kind==='cell'){if(G.turn!=='me')return;if(sel>=0)placeAt(d.i,sel);else if(!G.board[d.i])toast('Tap a tile in your rack first')}
+    else if(d.kind==='cell'){if(G.board[d.i]&&sel<0){wordsAt(d.i);return}if(G.turn!=='me')return;if(sel>=0)placeAt(d.i,sel);else if(!G.board[d.i])toast('Tap a tile in your rack first')}
     return}
   const i=cellAt(e.clientX,e.clientY-35);
   if(d.kind==='rack'){
@@ -396,8 +416,9 @@ function playMine(){
   const rs=new Set(pend.map(p=>p.r));G.me=G.me.filter((_,k)=>!rs.has(k));
   G.sMe+=ev.score;G.zero=0;G.last=[];
   if(ev.top>G.bestWord){G.bestWord=ev.top;G.bestWordStr=ev.topStr}
-  const bingo=pend.length===7;pend=[];sel=-1;draw(G.me);
-  G.log=`You played <b>${ev.topStr.toUpperCase()}</b> for ${ev.score}${bingo?' — all 7 tiles! +35':''}`;
+  for(const w of ev.words)if(w.length>(G.longest||'').length)G.longest=w;
+  const bingo=pend.length===7;if(bingo)G.bingos=(G.bingos|0)+1;G.lastWord=ev.topStr;pend=[];sel=-1;draw(G.me);
+  G.log=`You played <b>${ev.topStr.toUpperCase()}</b> for ${ev.score}${bingo?' — all 7 tiles! +35':''}<span class="mq">meaning?</span>`;
   setZoom(false);
   if(bingo)toast('🔥 Bingo! All 7 tiles — +35');
   if(!G.me.length&&!G.bag.length){finish();return}
@@ -410,11 +431,12 @@ function aiTurn(){
     if(!mv){ // no word found: swap if the bag allows, otherwise pass
       if(G.bag.length>=7){const n=Math.min(7,G.ai.length);const out=G.ai.splice(0,n);draw(G.ai);G.bag.push(...out);shuffleBag();G.log=`<span class="ai">${o.name} swapped ${n} tiles</span>`}
       else G.log=`<span class="ai">${o.name} passed</span>`;
-      G.zero++;G.last=[]}
+      G.zero++;G.last=[];G.lastWord=''}
     else{
       for(const p of mv.pl){G.board[p.i]={l:p.l,b:p.b};const k=G.ai.indexOf(p.b?'?':p.l);if(k>=0)G.ai.splice(k,1)}
       G.sAi+=mv.score;G.zero=0;G.last=mv.pl.map(p=>p.i);draw(G.ai);
-      G.log=`<span class="ai">${o.name} played <b>${mv.word.toUpperCase()}</b> for ${mv.score}${mv.pl.length===7?' — bingo!':''}</span>`}
+      G.lastWord=mv.word;if(mv.score>(G.aiBest|0)){G.aiBest=mv.score;G.aiBestStr=mv.word}
+      G.log=`<span class="ai">${o.name} played <b>${mv.word.toUpperCase()}</b> for ${mv.score}${mv.pl.length===7?' — bingo!':''}</span><span class="mq">meaning?</span>`}
     busy=false;
     if(G.zero>=6||(!G.ai.length&&!G.bag.length)){finish();return}
     G.turn='me';save();render();status(G.log);
@@ -431,11 +453,14 @@ function finish(){
   const res=G.sMe>G.sAi?0:G.sMe<G.sAi?1:2;
   const sc=ST.sc[G.lv]||[0,0,0];sc[res]++;ST.sc[G.lv]=sc;
   if(G.sMe>ST.bestGame)ST.bestGame=G.sMe;if(G.bestWord>ST.best){ST.best=G.bestWord;ST.bestWord=G.bestWordStr}
+  ST.pts[G.lv]=(ST.pts[G.lv]|0)+Math.max(0,G.sMe);if(G.sMe>(ST.hi[G.lv]|0))ST.hi[G.lv]=G.sMe;
+  ST.bingos=(ST.bingos|0)+(G.bingos|0);if((G.longest||'').length>(ST.longest||'').length)ST.longest=G.longest;
+  if((G.aiBest|0)>(ST.aiBest|0)){ST.aiBest=G.aiBest;ST.aiBestWord=G.aiBestStr;ST.aiBestWho=G.lv}
   sv('tg_fw_stats',ST);save();render();endCard()}
 
 // ---------- sheets ----------
 function sheet(html,onClose){const s=$('#sheets');s.innerHTML=`<div class="overlay"><div class="sheet">${html}</div></div>`;
-  const ov=s.firstChild;ov.addEventListener('click',e=>{if(e.target===ov&&onClose!==false){closeSheet();onClose&&onClose()}});return ov}
+  const ov=s.firstChild,t0=Date.now();ov.addEventListener('click',e=>{if(e.target===ov&&onClose!==false&&Date.now()-t0>400){closeSheet();onClose&&onClose()}});return ov}
 function closeSheet(){$('#sheets').innerHTML=''}
 function askBlank(cb){
   const ov=sheet(`<h3>Blank tile</h3><p>Pick the letter it stands for (it's worth 0 points)</p><div class="keys">${'abcdefghijklmnopqrstuvwxyz'.split('').map(l=>`<button data-l="${l}">${tileHTML(l,true)}</button>`).join('')}</div>`,()=>render());
@@ -443,10 +468,10 @@ function askBlank(cb){
 function newGameSheet(cancel){
   const rec=lv=>{const s=ST.sc[lv];return s&&(s[0]||s[1]||s[2])?`${s[0]}–${s[1]}`:''};
   const ov=sheet(`<h3>New game</h3><p>Pick who you play against</p><div class="lvls">${['easy','medium','hard'].map(lv=>{const o=OPP[lv];return `<button class="lv" data-lv="${lv}"><span class="em">${o.em}</span><span><b>${o.name} · ${o.lv}</b><small>${o.d}</small></span><span class="rec">${rec(lv)}</span></button>`}).join('')}</div>
-    ${cancel?'<button class="ghostbtn" id="xNew">Keep playing this game</button>':''}<button class="ghostbtn" id="xHow">How to play</button>`,cancel?undefined:false);
+    ${cancel?'<button class="ghostbtn" id="xNew">Keep playing this game</button>':''}<button class="ghostbtn" id="xHow">How to play</button><button class="ghostbtn" id="xSt">📊 Stats</button>`,cancel?undefined:false);
   ov.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{closeSheet();setZoom(false);newGame(b.dataset.lv);if(!ld('tg_fw_intro',0)){sv('tg_fw_intro',1);howSheet()}});
   const x=ov.querySelector('#xNew');if(x)x.onclick=closeSheet;
-  ov.querySelector('#xHow').onclick=()=>howSheet(()=>newGameSheet(cancel))}
+  ov.querySelector('#xHow').onclick=()=>howSheet(()=>newGameSheet(cancel));ov.querySelector('#xSt').onclick=()=>statsSheet(()=>newGameSheet(cancel))}
 function howSheet(back){
   const sq=(t,txt)=>`<span><i class="c ${t}" style="--cs:22px;color:#fff">${LBL[t]}</i>${txt}</span>`;
   const ov=sheet(`<h3>How to play</h3><ul class="how">
@@ -457,17 +482,18 @@ function howSheet(back){
     <li><span>🎯</span><div>Colored squares boost your score:</div></li></ul>
     <div class="legend">${sq('DL','letter ×2')}${sq('TL','letter ×3')}${sq('DW','word ×2')}${sq('TW','word ×3')}</div>
     <ul class="how"><li><span>🔥</span><div>Use all 7 tiles in one turn for a +35 bonus.</div></li>
+    <li><span>📖</span><div>Tap any word on the board to see what it means.</div></li>
     <li><span>🔁</span><div>Stuck? Swap tiles for new ones, pass, or tap 💡 for a hint.</div></li>
     <li><span>🏁</span><div>When the bag is empty and someone uses their last tile, the game ends. Leftover tiles count against you.</div></li></ul>
     <button class="big" id="xOk">Got it</button>`,back||undefined);
   ov.querySelector('#xOk').onclick=()=>{closeSheet();back&&back()}}
 function moreSheet(){
   const ov=sheet(`<h3>Fireside Words</h3><p>${G&&!G.over?`Playing ${OPP[G.lv].name} · ${OPP[G.lv].lv}`:''}</p>
-    <button class="ghostbtn" id="mNew">New game</button><button class="ghostbtn" id="mHow">How to play</button><button class="ghostbtn" id="mBag">Tiles left in the bag</button>
+    <button class="ghostbtn" id="mNew">New game</button><button class="ghostbtn" id="mHow">How to play</button><button class="ghostbtn" id="mStats">📊 Stats</button><button class="ghostbtn" id="mBag">Tiles left in the bag</button>
     <button class="ghostbtn" id="mX">Close</button>`);
   ov.querySelector('#mNew').onclick=()=>{if(G&&!G.over&&(G.sMe||G.sAi)){const o=sheet(`<h3>Start a new game?</h3><p>This game will end and won't count.</p><button class="big danger" id="yes">Yes, new game</button><button class="ghostbtn" id="no">Keep playing</button>`);
       o.querySelector('#yes').onclick=()=>newGameSheet(false);o.querySelector('#no').onclick=closeSheet}else newGameSheet(!!(G&&!G.over))};
-  ov.querySelector('#mHow').onclick=()=>howSheet();ov.querySelector('#mBag').onclick=bagSheet;ov.querySelector('#mX').onclick=closeSheet}
+  ov.querySelector('#mHow').onclick=()=>howSheet();ov.querySelector('#mStats').onclick=()=>statsSheet();ov.querySelector('#mBag').onclick=bagSheet;ov.querySelector('#mX').onclick=closeSheet}
 function bagSheet(){
   // unseen tiles = everything not on the board and not in your rack (includes the computer's rack)
   const left={...DIST};for(const t of G.board)if(t)left[t.b?'?':t.l]--;for(const l of G.me)left[l]--;
@@ -483,7 +509,7 @@ function swapSheet(){
   ov.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;pick.has(k)?pick.delete(k):pick.add(k);b.classList.toggle('on');const x=ov.querySelector('#xSw');x.disabled=!pick.size;x.textContent=pick.size?`Swap ${pick.size} tile${pick.size>1?'s':''}`:'Swap tiles'});
   const sw=ov.querySelector('#xSw');if(sw)sw.onclick=()=>{const out=G.me.filter((_,k)=>pick.has(k));G.me=G.me.filter((_,k)=>!pick.has(k));draw(G.me);G.bag.push(...out);shuffleBag();closeSheet();endMyTurn(`You swapped ${out.length} tile${out.length>1?'s':''}`)};
   ov.querySelector('#xPass').onclick=()=>{closeSheet();endMyTurn('You passed')};ov.querySelector('#xNo').onclick=closeSheet}
-function endMyTurn(msg){G.zero++;G.last=[];G.log=msg;if(G.zero>=6){finish();return}G.turn='ai';save();render();status(msg);setTimeout(aiTurn,600)}
+function endMyTurn(msg){G.zero++;G.last=[];G.lastWord='';G.log=msg;if(G.zero>=6){finish();return}G.turn='ai';save();render();status(msg);setTimeout(aiTurn,600)}
 function hint(){
   if(G.turn!=='me'||busy)return;recall();status('💡 Looking for a word…');
   setTimeout(()=>{
@@ -501,8 +527,57 @@ function endCard(){
     <div class="fs">${G.sMe} – ${G.sAi}</div>
     <div class="sub">${G.bestWordStr?`Your best word: ${G.bestWordStr.toUpperCase()} (${G.bestWord})`:''}</div>
     <div class="sub">Record vs ${o.name}: ${(ST.sc[G.lv]||[0,0])[0]}–${(ST.sc[G.lv]||[0,0])[1]}</div></div>
-    <button class="big" id="xAgain">Play again</button><button class="ghostbtn" id="xNew">Pick a different opponent</button><button class="ghostbtn" id="xLook">Look at the board</button>`);
-  ov.querySelector('#xAgain').onclick=()=>{closeSheet();newGame(G.lv)};ov.querySelector('#xNew').onclick=()=>newGameSheet(false);ov.querySelector('#xLook').onclick=()=>{closeSheet();status(`Final: ${G.sMe} – ${G.sAi} · ☰ for a new game`)}}
+    <button class="big" id="xAgain">Play again</button><button class="ghostbtn" id="xNew">Pick a different opponent</button><button class="ghostbtn" id="xSt">📊 Stats</button><button class="ghostbtn" id="xLook">Look at the board</button>`);
+  ov.querySelector('#xAgain').onclick=()=>{closeSheet();newGame(G.lv)};ov.querySelector('#xNew').onclick=()=>newGameSheet(false);ov.querySelector('#xSt').onclick=()=>statsSheet(endCard);ov.querySelector('#xLook').onclick=()=>{closeSheet();status(`Final: ${G.sMe} – ${G.sAi} · ☰ for a new game`)}}
+
+// ---------- word meanings (fireside-defs.js is loaded the first time you ask) ----------
+let defsReady=null;
+function loadDefs(){if(defsReady)return defsReady;
+  defsReady=new Promise(res=>{if(typeof FW_DEFS!=='undefined')return res(true);const sc=document.createElement('script');sc.src='fireside-defs.js';
+    sc.onload=()=>res(typeof FW_DEFS!=='undefined');sc.onerror=()=>{defsReady=null;res(false)};document.head.appendChild(sc)});return defsReady}
+function lemmaCands(w){const c=[w],e=(x)=>w.endsWith(x),cut=n=>w.slice(0,-n);
+  if(e('ies'))c.push(cut(3)+'y');if(e('es'))c.push(cut(2));if(e('s'))c.push(cut(1));if(e('ied'))c.push(cut(3)+'y');
+  if(e('ed'))c.push(cut(2),cut(1));if(e('ing'))c.push(cut(3),cut(3)+'e');
+  for(const sf of ['ed','ing','er','est'])if(e(sf)&&w.length>sf.length+2&&w[w.length-sf.length-1]===w[w.length-sf.length-2])c.push(w.slice(0,-sf.length-1));
+  if(e('er'))c.push(cut(2),cut(1));if(e('est'))c.push(cut(3),cut(2));if(e('ier'))c.push(cut(3)+'y');if(e('iest'))c.push(cut(4)+'y');return c}
+function meaning(w){if(typeof FW_DEFS==='undefined')return null;
+  for(const c of lemmaCands(w))if(FW_DEFS[c])return{base:c,d:FW_DEFS[c]};
+  const a=FW_ALIAS[w];if(a&&FW_DEFS[a])return{base:a,d:FW_DEFS[a]};return null}
+const POS={noun:'noun',verb:'verb',adj:'adjective',adv:'adverb'};
+async function meaningSheet(words,back){
+  words=[...new Set(words.filter(w=>w&&w.length>1))];if(!words.length)return;
+  sheet(`<h3>${words.length>1?'What these words mean':'What it means'}</h3><p>Looking it up…</p>`,back||undefined);
+  const ok=await loadDefs();if(!document.querySelector('.overlay'))return;
+  const card=w=>{const m=ok&&meaning(w);
+    const body=m?m.d.map(x=>{const [p,d]=x.split('|');return `<div class="df"><i>${POS[p]||p}</i>${d.replace(/[<&>]/g,'')}</div>`}).join(''):`<div class="none">${ok?"It's a real word, but it's too rare for the pocket dictionary.":"The dictionary didn't load. Try again with signal."}</div>`;
+    return `<div class="wdef"><div class="wt"><b>${w.toUpperCase()}</b>${m&&m.base!==w?`<span>a form of ${m.base.toUpperCase()}</span>`:''}</div>${body}<a href="https://www.merriam-webster.com/dictionary/${w}" target="_blank" rel="noopener">Look it up online ›</a></div>`};
+  const ov=sheet(`<h3>${words.length>1?'What these words mean':'What it means'}</h3>${words.map(card).join('')}<button class="big" id="xOk">Close</button>`,back||undefined);
+  ov.querySelector('#xOk').onclick=()=>{closeSheet();back&&back()}}
+function wordsAt(i){const get=x=>G.board[x];const ws=[0,1].map(d=>lineWord(i,d,get)).filter(w=>w.length>1).map(w=>w.map(x=>G.board[x].l).join(''));
+  if(ws.length)meaningSheet(ws)}
+$('#stat').addEventListener('click',()=>{if(G&&G.lastWord&&!busy&&!pend.length&&$('#stat .mq'))meaningSheet([G.lastWord])});
+// keep the status line looking tappable only when it offers a meaning
+new MutationObserver(()=>$('#stat').classList.toggle('tap',!!$('#stat .mq'))).observe($('#stat'),{childList:true,subtree:true});
+
+// ---------- stats ----------
+function statsSheet(back){
+  const lvs=['easy','medium','hard'];const sc=lv=>ST.sc[lv]||[0,0,0];
+  const games=lvs.reduce((a,l)=>a+sc(l)[0]+sc(l)[1]+sc(l)[2],0),wins=lvs.reduce((a,l)=>a+sc(l)[0],0);
+  const allPts=lvs.reduce((a,l)=>a+(ST.pts[l]|0),0);
+  const row=lv=>{const o=OPP[lv],s=sc(lv),n=s[0]+s[1]+s[2];
+    return `<div class="srow"><span class="em">${o.em}</span><span class="nm">${o.name}<small>${o.lv}${n?` · avg ${Math.round((ST.pts[lv]|0)/n)} · best ${ST.hi[lv]|0}`:' · not played yet'}</small></span><span class="rc">${s[0]}–${s[1]}${s[2]?`–${s[2]}`:''}<small>${n?Math.round(100*s[0]/n)+'% wins':'W–L'}</small></span></div>`};
+  const b=(k,v)=>`<div class="brow"><span>${k}</span><b>${v}</b></div>`;
+  const ov=sheet(`<h3>📊 Your stats</h3><p>${myName==='You'?'':myName+' · '}finished games only</p>
+    <div class="sgrid"><div><b>${games}</b><small>GAMES</small></div><div><b>${wins}</b><small>WINS</small></div><div><b>${games?Math.round(allPts/games):0}</b><small>AVG SCORE</small></div></div>
+    ${lvs.map(row).join('')}
+    ${b('Best word ever',ST.bestWord?`${ST.bestWord.toUpperCase()} · ${ST.best}`:'—')}
+    ${b('Highest game',ST.bestGame||'—')}
+    ${b('Longest word',ST.longest?`${ST.longest.toUpperCase()} · ${ST.longest.length} letters`:'—')}
+    ${b('Bingos (all 7 tiles)',ST.bingos|0)}
+    ${b('Best word against you',ST.aiBestWord?`${ST.aiBestWord.toUpperCase()} · ${ST.aiBest} (${OPP[ST.aiBestWho]?OPP[ST.aiBestWho].name:'?'})`:'—')}
+    <button class="big" id="xOk">Close</button>`,back||undefined);
+  ov.querySelector('#xOk').onclick=()=>{closeSheet();back&&back()};
+  ov.querySelectorAll('.brow b').forEach(el=>{const t=el.textContent;const w=t.split(' · ')[0];if(/^[A-Z]{2,}$/.test(w)){el.style.cursor='pointer';el.onclick=()=>meaningSheet([w.toLowerCase()],()=>statsSheet(back))}})}
 
 // ---------- buttons ----------
 $('#bPlay').onclick=playMine;
