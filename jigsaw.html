@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Jigsaw</title>
+<style>
+/* Jigsaw — Tyler's Games. Drawn-in-code picture puzzles (jigsaw-scenes.js). Runs in a frame inside index.html (like connect4.html). */
+:root{--font:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;color:#fff;font-family:var(--font);background:#132826;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:radial-gradient(120% 70% at 50% 22%,#2e5f5a 0%,#1b3c39 55%,#112725 100%)}
+.scr::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1.3px),radial-gradient(rgba(0,0,0,.08) 1px,transparent 1.3px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px}
+.bar{position:relative;z-index:2;display:flex;align-items:center;gap:8px;padding:8px 10px 4px}
+.tb{display:flex;align-items:center;justify-content:center;gap:3px;background:rgba(255,255,255,.13);border-radius:12px;padding:8px 11px;font-weight:800;font-size:15px;min-width:44px;min-height:40px}
+.tb:active{background:rgba(255,255,255,.25)}
+.ico{width:22px;height:22px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.hud{flex:1;min-width:0;text-align:center;font-weight:800;font-size:17px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud small{display:block;font-size:12px;opacity:.75;font-weight:700;font-variant-numeric:tabular-nums}
+.sp{width:44px;flex:none}
+/* picker */
+.wrap{position:relative;flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 14px 26px}
+.hero{display:flex;align-items:center;gap:10px;margin:2px 2px 14px}
+.hero svg{width:40px;height:40px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.hero b{display:block;font-size:22px;letter-spacing:-.01em}.hero small{display:block;font-size:13px;opacity:.7;font-weight:700}
+.cont{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 12px 10px 10px;border-radius:18px;margin:0 0 16px;
+  background:linear-gradient(135deg,rgba(255,214,120,.2),rgba(255,214,120,.05));box-shadow:inset 0 0 0 1.5px rgba(255,214,120,.42)}
+.cont:active{filter:brightness(1.12)}
+.cont img{width:51px;height:68px;border-radius:9px;flex:none;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.cont .tx{min-width:0;flex:1}
+.cont b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cont small{display:block;font-size:12.5px;opacity:.75;font-weight:700}
+.bar2{height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin-top:7px;overflow:hidden}.bar2 i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#ffe08a,#f2b632)}
+.gopill{flex:none;padding:9px 14px;border-radius:999px;font-weight:900;font-size:14px;color:#2a1a00;background:linear-gradient(180deg,#ffe08a,#f2b632);box-shadow:inset 0 -2px 0 rgba(120,70,0,.35)}
+.sec{font-size:12px;font-weight:800;opacity:.55;letter-spacing:.08em;text-transform:uppercase;margin:4px 2px 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px}
+.sc{display:block;text-align:left;width:100%}
+.sc .ph{display:block;position:relative;aspect-ratio:3/4;border-radius:16px;overflow:hidden;transition:transform .12s;
+  box-shadow:0 8px 18px rgba(0,0,0,.38),0 0 0 1px rgba(255,255,255,.1)}
+.sc img{width:100%;height:100%;display:block}
+.sc:active .ph{transform:scale(.97)}
+.sc .nm{display:block;margin:8px 3px 0;font-weight:800;font-size:15px}
+.sc .meta{display:flex;gap:5px;margin:4px 3px 0;align-items:center;font-size:11.5px;font-weight:800;opacity:.85}
+.sc .meta svg{width:13px;height:13px}
+.rib{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:4px;background:rgba(10,20,20,.62);border-radius:999px;padding:4px 9px 4px 7px;font-size:11.5px;font-weight:800;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.rib.gold{background:linear-gradient(180deg,#ffe08a,#f2b632);color:#2a1a00}
+.rib svg{width:12px;height:12px}
+.soon{margin:22px 4px 0;text-align:center;font-size:12.5px;font-weight:700;opacity:.5}
+/* play */
+#stage{position:relative;flex:1;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#tools{position:absolute;left:0;right:0;z-index:2;display:flex;gap:6px;padding:0 12px;align-items:center;pointer-events:none}
+.chip{pointer-events:auto;display:flex;align-items:center;gap:5px;height:32px;padding:0 11px 0 9px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:800;font-size:13px;white-space:nowrap}
+.chip .ico{width:17px;height:17px;stroke-width:2.2}
+.chip:active{background:rgba(255,255,255,.24)}
+.chip.on{background:linear-gradient(180deg,#ffe08a,#f2b632);color:#2a1a00;box-shadow:inset 0 -2px 0 rgba(120,70,0,.3)}
+.left{margin-left:auto;font-size:12.5px;font-weight:800;opacity:.7;font-variant-numeric:tabular-nums;white-space:nowrap}
+#fit{position:absolute;right:12px;top:8px;z-index:2;display:flex;align-items:center;gap:5px;height:34px;padding:0 12px 0 10px;border-radius:999px;font-weight:800;font-size:13px;
+  background:rgba(10,24,23,.72);box-shadow:0 0 0 1px rgba(255,255,255,.14);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#fit .ico{width:17px;height:17px}
+#tip{position:absolute;left:50%;z-index:2;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:9px 15px 9px 12px;border-radius:999px;white-space:nowrap;
+  background:rgba(10,24,23,.8);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 16px rgba(0,0,0,.3);font-weight:800;font-size:13.5px;pointer-events:none;animation:bob 1.6s ease-in-out infinite}
+#tip .ico{width:18px;height:18px;color:#ffd36b}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-5px)}}
+#peekLbl{position:absolute;left:50%;top:10px;z-index:2;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(10,24,23,.78);font-weight:800;font-size:13px;pointer-events:none}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;opacity:.75}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40;width:100%;height:100%}
+/* sheets */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(4,12,12,.6);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:480px;background:#203533;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+  box-shadow:0 -10px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);animation:up .28s cubic-bezier(.2,.8,.3,1);max-height:92vh;overflow:auto}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h3{margin:2px 0 4px;font-size:20px;text-align:center}
+.sheet p{margin:0 0 14px;text-align:center;opacity:.78;font-size:13.5px;font-weight:600}
+.grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:-6px auto 12px}
+.shead{display:flex;gap:12px;align-items:center;margin:0 0 14px}
+.shead img{width:60px;height:80px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.4);flex:none}
+.shead b{display:block;font-size:19px}.shead small{display:block;font-size:13px;opacity:.7;font-weight:700}
+.sizes{display:flex;flex-direction:column;gap:8px}
+.sz{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;text-align:left;border-radius:18px;padding:10px 14px 10px 10px;
+  background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.25)}
+.sz::after{content:"";position:absolute;right:-24px;top:-34px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.07);pointer-events:none}
+.sz:active{filter:brightness(1.15);transform:scale(.99)}
+.sz .gi{width:46px;height:46px;flex:none;border-radius:12px;background:rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center}
+.sz .gi svg{width:34px;height:34px}
+.sz b{display:block;font-size:16.5px}.sz small{display:block;font-size:12.5px;opacity:.78;font-weight:700}
+.sz .rec{margin-left:auto;font-size:12px;font-weight:800;text-align:right;white-space:nowrap;opacity:.9}
+.sz .rec.go{background:rgba(255,255,255,.92);color:#20332f;border-radius:999px;padding:5px 10px;opacity:1}
+.big{display:block;width:100%;margin-top:10px;padding:14px;border-radius:16px;font-weight:900;font-size:17px;background:linear-gradient(180deg,#ffe08a,#f2b632);color:#2a1a00;box-shadow:inset 0 -3px 0 rgba(120,70,0,.3)}
+.big:active{filter:brightness(1.08)}
+.ghostbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;padding:12px;border-radius:14px;font-weight:800;font-size:15px;background:rgba(255,255,255,.1)}
+.ghostbtn:active{background:rgba(255,255,255,.2)}
+.ghostbtn .ico{width:19px;height:19px}
+.danger{background:#d9483b;color:#fff}
+.how{margin:0;padding:0 2px;list-style:none;font-size:14px;font-weight:600;line-height:1.4}
+.how li{display:flex;gap:11px;margin:0 0 11px;align-items:flex-start}
+.how li span{flex:none;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,211,107,.14);color:#ffd36b}
+.how li span .ico{width:18px;height:18px}
+.win{text-align:center}
+.win .tro{width:76px;height:76px;margin:0 auto 4px;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.stats{display:flex;gap:8px;margin:4px 0 6px}
+.stats div{flex:1;background:rgba(255,255,255,.08);border-radius:14px;padding:9px 4px;text-align:center}
+.stats small{display:block;font-size:11.5px;font-weight:800;opacity:.7}
+.stats b{display:block;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.nb{display:inline-block;margin-top:2px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:900;color:#2a1a00;background:linear-gradient(180deg,#ffe08a,#f2b632)}
+</style></head><body>
+
+<!-- picture picker -->
+<section class="scr" id="pick">
+  <div class="bar"><button class="tb" id="pHome" aria-label="Menu"></button><div class="hud">Jigsaw<small id="pSub">Pick a picture</small></div><div class="sp"></div></div>
+  <div class="wrap" id="pWrap"></div>
+</section>
+
+<!-- puzzle -->
+<section class="scr" id="play" hidden>
+  <div class="bar"><button class="tb" id="gBack" aria-label="Pictures"></button><div class="hud" id="hud">&nbsp;<small>&nbsp;</small></div><button class="tb" id="gMenu" aria-label="Options"></button></div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="load">Cutting the pieces…</div>
+    <button id="fit" hidden></button>
+    <div id="tip" hidden></div>
+    <div id="peekLbl" hidden>Peeking · tap to hide</div>
+    <div id="tools">
+      <button class="chip" id="cEdge"></button>
+      <button class="chip" id="cGhost"></button>
+      <button class="chip" id="cPeek"></button>
+      <span class="left" id="left"></span>
+    </div>
+  </div>
+</section>
+<canvas id="fx"></canvas>
+<div id="sheets"></div>
+
+<script src="jigsaw-scenes.js"></script>
+<script>
+'use strict';
+// ---------- saves (follow Tyler's Games players: player 0 plain keys, others "p<id>:" prefix via ?p=<id>) ----------
+const PID=(()=>{try{return new URLSearchParams(location.search).get('p')}catch(e){return null}})();
+const K=k=>PID&&PID!=='0'?'p'+PID+':'+k:k;
+const ld=(k,d)=>{try{const v=localStorage.getItem(K(k));return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(K(k),JSON.stringify(v))}catch(e){}};
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const fmt=s=>{s=s|0;const h=s/3600|0,m=(s%3600)/60|0,x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+const rngOf=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+
+// tg_jig = {last:sceneId, g:{sceneId:{n,seed,order,st,lp,t,ghost,edges}}}   tg_jig_stats = {done,pieces,best:{'sid_n':secs},sizes:{'sid':[n...]}}
+let SAVE=ld('tg_jig',null);if(!SAVE||typeof SAVE!=='object'||!SAVE.g)SAVE={last:null,g:{}};
+let STATS=ld('tg_jig_stats',null);if(!STATS||typeof STATS!=='object')STATS={done:0,pieces:0,best:{},sizes:{}};STATS.best=STATS.best||{};STATS.sizes=STATS.sizes||{};
+const saveAll=()=>sv('tg_jig',SAVE),saveStats=()=>sv('tg_jig_stats',STATS);
+
+const SIZES=[
+  {n:12,c:3,r:4,t:'Relaxed',c1:'#3f9c8c',c2:'#2a6f73'},
+  {n:24,c:4,r:6,t:'Easy',c1:'#4f8fc4',c2:'#30608f'},
+  {n:48,c:6,r:8,t:'Medium',c1:'#8a68c9',c2:'#5a3f8f'},
+  {n:96,c:8,r:12,t:'Challenge',c1:'#d9734a',c2:'#9a4630'}];
+const sizeOf=n=>SIZES.find(s=>s.n===n)||SIZES[0];
+const sceneOf=id=>JG_SCENES.find(s=>s.id===id);
+const uriCache={};
+const uri=id=>uriCache[id]||(uriCache[id]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sceneOf(id).svg()));
+
+// ---------- icons (line icons, no emoji) ----------
+const IC={
+  back:'<svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  menu:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  edge:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg>',
+  ghost:'<svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 16l5-5 4 4 2.5-2.5 5 5"/><circle cx="15.5" cy="9" r="1.6"/></svg>',
+  eye:'<svg class="ico" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  fit:'<svg class="ico" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"/></svg>',
+  up:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></svg>',
+  piece:'<svg class="ico" viewBox="0 0 24 24"><path d="M5 8h3.2a2.3 2.3 0 1 1 4.6 0H16v3.2a2.3 2.3 0 1 1 0 4.6V19H12.8a2.3 2.3 0 1 0-4.6 0H5v-3.2a2.3 2.3 0 1 0 0-4.6z"/></svg>',
+  restart:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>',
+  pics:'<svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="15" width="7" height="5.5" rx="1.5"/><rect x="13.5" y="15" width="7" height="5.5" rx="1.5"/></svg>',
+  help:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .9-1 1.6v.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>',
+  home:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5M6.5 9.5V19h11V9.5"/></svg>',
+  pinch:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 4l5 5M20 20l-5-5M4 4v4M4 4h4M20 20v-4M20 20h-4"/></svg>',
+  save:'<svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+const chevron=`<svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>`;
+// little jigsaw logo for the picker header
+const LOGO=`<svg viewBox="0 0 48 48"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f2a632"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd6c8"/><stop offset="1" stop-color="#3a9c8c"/></linearGradient></defs>
+<path d="M6 10h10a4.5 4.5 0 1 1 9 0h0V20a4.5 4.5 0 1 0 0 9V38H6z" fill="url(#lg2)"/><path d="M27 8h15v14a4.5 4.5 0 1 1-9 0h-6v-4.5a4.5 4.5 0 1 0 0-9z" transform="rotate(10 34 15) translate(2 -2)" fill="url(#lg1)"/></svg>`;
+// grid glyph for a size row
+const gridIcon=s=>{const W=34,H=34,w=24,h=32,x0=(W-w)/2,y0=(H-h)/2;let d='';for(let i=1;i<s.c;i++)d+=`M${(x0+w*i/s.c).toFixed(1)} ${y0}V${y0+h}`;for(let j=1;j<s.r;j++)d+=`M${x0} ${(y0+h*j/s.r).toFixed(1)}H${x0+w}`;
+  return `<svg viewBox="0 0 ${W} ${H}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="3" fill="rgba(255,255,255,.22)" stroke="#fff" stroke-width="1.6"/><path d="${d}" stroke="#fff" stroke-width="${s.n>48?.7:1}" opacity=".85"/></svg>`};
+const TROPHY=`<svg class="tro" viewBox="0 0 80 80"><defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#f5c440"/><stop offset="1" stop-color="#d9932a"/></linearGradient></defs>
+<path d="M22 14h36v10c0 13-8 22-18 22S22 37 22 24z" fill="url(#tg)"/><path d="M22 18h-8c0 10 5 16 12 17M58 18h8c0 10-5 16-12 17" stroke="#e8a83a" stroke-width="4" fill="none" stroke-linecap="round"/>
+<rect x="35" y="45" width="10" height="11" fill="#d9932a"/><rect x="25" y="56" width="30" height="8" rx="3" fill="#8a5a2a"/><rect x="21" y="63" width="38" height="7" rx="3" fill="#6b4422"/>
+<path d="M30 20q2 12 9 17" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/><path d="M40 22l2.6 5.2 5.7.8-4.1 4 1 5.7-5.2-2.7-5.1 2.7 1-5.7-4.2-4 5.8-.8z" fill="#fff8d6"/></svg>`;
+
+// ---------- sheets ----------
+const sheets=$('#sheets');
+function sheet(html,opts={}){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="sheet">${opts.nograb?'':'<div class="grab"></div>'}${html}</div>`;
+  const t0=Date.now();o.addEventListener('click',e=>{if(e.target===o&&Date.now()-t0>400&&!opts.sticky)closeSheet()});sheets.innerHTML='';sheets.appendChild(o);return o}
+function closeSheet(){sheets.innerHTML=''}
+
+function goHome(){saveGame();try{if(window.parent!==window&&window.parent.tgGoHome){window.parent.tgGoHome();return}}catch(e){}history.back()}
+
+/* =====================================================================
+   PICKER
+   ===================================================================== */
+function bestFor(sid,n){return STATS.best[sid+'_'+n]|0}
+function renderPicker(){
+  const w=$('#pWrap');let h='';
+  $('#pSub').textContent=STATS.done?`${STATS.done} puzzle${STATS.done>1?'s':''} finished`:'Pick a picture';
+  const last=SAVE.last&&SAVE.g[SAVE.last]&&sceneOf(SAVE.last)?SAVE.last:Object.keys(SAVE.g).find(k=>sceneOf(k));
+  if(last){const g=SAVE.g[last],done=g.st.filter(x=>x===2).length;
+    h+=`<button class="cont" data-cont="${last}"><img src="${uri(last)}" alt=""><div class="tx"><b>${sceneOf(last).name}</b><small>${done} of ${g.n} pieces · ${fmt(g.t)}</small><div class="bar2"><i style="width:${Math.round(done/g.n*100)}%"></i></div></div><span class="gopill">Keep going</span></button>`}
+  h+=`<div class="sec">Pictures</div><div class="grid">`;
+  for(const s of JG_SCENES){const g=SAVE.g[s.id],sz=(STATS.sizes[s.id]||[]);
+    let rib='';if(g){const d=g.st.filter(x=>x===2).length;rib=`<span class="rib">${IC.clock}${d}/${g.n}</span>`}else if(sz.length){rib=`<span class="rib gold">${IC.check}${Math.max(...sz)}</span>`}
+    const dots=SIZES.map(z=>`<svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="2.5" fill="${sz.includes(z.n)?'#ffd36b':'none'}" stroke="${sz.includes(z.n)?'#ffd36b':'rgba(255,255,255,.4)'}" stroke-width="1.6"/></svg>`).join('');
+    h+=`<button class="sc" data-sc="${s.id}"><span class="ph"><img src="${uri(s.id)}" alt="" loading="lazy">${rib}</span><span class="nm">${s.name}</span><span class="meta">${dots}<span style="margin-left:3px">${sz.length?`${sz.length} of 4 sizes`:'New'}</span></span></button>`}
+  h+=`</div><div class="soon">More pictures coming in a future batch</div>`;
+  w.innerHTML=h;
+}
+$('#pWrap').addEventListener('click',e=>{const c=e.target.closest('[data-cont]');if(c){const id=c.dataset.cont;startGame(id,SAVE.g[id].n,true);return}
+  const s=e.target.closest('[data-sc]');if(s)sizeSheet(s.dataset.sc)});
+$('#pHome').innerHTML=chevron+'Menu';$('#pHome').onclick=goHome;
+
+function sizeSheet(sid){const s=sceneOf(sid),g=SAVE.g[sid];
+  let h=`<div class="shead"><img src="${uri(sid)}" alt=""><div><b>${s.name}</b><small>How many pieces?</small></div></div><div class="sizes">`;
+  for(const z of SIZES){const best=bestFor(sid,z.n);let rec='';
+    if(g&&g.n===z.n){const d=g.st.filter(x=>x===2).length;rec=`<span class="rec go">Keep going · ${d}/${z.n}</span>`}
+    else if(best)rec=`<span class="rec">Best<br>${fmt(best)}</span>`;
+    h+=`<button class="sz" data-n="${z.n}" style="--c1:${z.c1};--c2:${z.c2}"><span class="gi">${gridIcon(z)}</span><span><b>${z.n} pieces</b><small>${z.t}</small></span>${rec}</button>`}
+  h+=`</div>`;
+  const o=sheet(h);
+  o.querySelectorAll('.sz').forEach(b=>b.onclick=()=>{const n=+b.dataset.n;
+    if(g&&g.n===n){closeSheet();startGame(sid,n,true);return}
+    if(g){const d=g.st.filter(x=>x===2).length;if(d>0){confirmSheet(`Start over with ${n} pieces?`,`Your ${g.n}-piece puzzle of ${s.name} (${d} placed) will be cleared.`,`Start ${n} pieces`,()=>startGame(sid,n,false));return}}
+    closeSheet();startGame(sid,n,false)});
+}
+function confirmSheet(title,msg,yes,fn){const o=sheet(`<h3>${title}</h3><p>${msg}</p><button class="big danger" id="cfY">${yes}</button><button class="ghostbtn" id="cfN">Never mind</button>`);
+  o.querySelector('#cfY').onclick=()=>{closeSheet();fn()};o.querySelector('#cfN').onclick=closeSheet}
+
+/* =====================================================================
+   PUZZLE
+   ===================================================================== */
+const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage');
+const hitCtx=document.createElement('canvas').getContext('2d');
+const TRAY_HEAD=42,CELL=64,TRAY_ROWS=2,TRAY_PAD=12;
+let W=0,H=0,dpr=1,trayTop=0,regH=0;
+let base={x:0,y:0,w:0,h:0};      // board rect on screen at zoom 1 (css px)
+let z=1,ox=0,oy=0,zmax=2;        // view: screen = o + world * b * z
+let b=1;                          // css px per world unit at zoom 1
+let WB={x0:0,y0:0,x1:0,y1:0};     // world bounds of the board area at zoom 1
+let P=null;                       // current puzzle: {sid,n,size,C,R,SW,SH,pw,ph,m,L,src,pieces,state}
+let ready=false,done=false,revealA=0,peek=false,peekT=0;
+let trayScroll=0,trayV=0,dragging=null,anims=[],rings=[];
+let raf=0;
+
+function layout(){
+  const r=stage.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(window.devicePixelRatio||1,3);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  const trayH=TRAY_HEAD+CELL*TRAY_ROWS+8;trayTop=H-trayH;regH=trayTop;
+  const pad=12,bw=Math.min(W-pad*2,(regH-pad*2)*3/4),bh=bw*4/3;
+  base={x:(W-bw)/2,y:Math.max(pad,(regH-bh)/2),w:bw,h:bh};
+  $('#tools').style.top=(trayTop+6)+'px';
+  if(P){b=base.w/P.SW;z=1;ox=base.x;oy=base.y;
+    WB={x0:-base.x/b,y0:-base.y/b,x1:(W-base.x)/b,y1:(regH-base.y)/b};clampTray()}
+  req();
+}
+function clampView(){const k=b*z;
+  ox=clamp(ox,W-WB.x1*k,-WB.x0*k);oy=clamp(oy,regH-WB.y1*k,-WB.y0*k);
+  $('#fit').hidden=!(z>1.02)}
+
+// ----- edge geometry: a classic knob. points in (t along edge, u across); u scaled by the piece size -----
+const KNOB=[[0,0],[.30,0],[.42,.02],[.38,.10],[.33,.20],[.40,.26],[.50,.26],[.60,.26],[.67,.20],[.62,.10],[.58,.02],[.70,0],[1,0]];
+function edgePts(x0,y0,x1,y1,e,L){ // canonical: left→right (horizontal) or top→bottom (vertical); e.s=+1 bumps toward +y / +x
+  const len=Math.hypot(x1-x0,y1-y0),dx=(x1-x0)/len,dy=(y1-y0)/len,hz=Math.abs(dy)<.5,nx=hz?0:1,ny=hz?1:0;
+  return KNOB.map(([t,u],i)=>{const tt=(i===0||i===KNOB.length-1)?t:t+e.j;const uu=u*L*e.h*e.s;return[x0+dx*tt*len+nx*uu,y0+dy*tt*len+ny*uu]})}
+function addEdge(path,x0,y0,x1,y1,e,L,rev){
+  if(!e){path.lineTo(rev?x0:x1,rev?y0:y1);return}
+  const p=edgePts(x0,y0,x1,y1,e,L);
+  if(!rev)for(let i=1;i<p.length;i+=3)path.bezierCurveTo(p[i][0],p[i][1],p[i+1][0],p[i+1][1],p[i+2][0],p[i+2][1]);
+  else for(let i=p.length-1;i>0;i-=3)path.bezierCurveTo(p[i-1][0],p[i-1][1],p[i-2][0],p[i-2][1],p[i-3][0],p[i-3][1]);
+}
+
+function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src})}
+
+async function build(sid,n,state){
+  const size=sizeOf(n),C=size.c,R=size.r;
+  zmax=n>=96?2.6:n>=48?2.2:1.8;
+  const SW=Math.round(Math.min(1500,Math.max(600,base.w*Math.min(dpr,3)*Math.min(zmax,1.8)))),SH=Math.round(SW*4/3);
+  const pw=SW/C,ph=SH/R,L=Math.min(pw,ph),m=Math.ceil(L*.32);
+  const src=document.createElement('canvas');src.width=SW;src.height=SH;const sx=src.getContext('2d');
+  const im=await loadImg(uri(sid));sx.drawImage(im,0,0,SW,SH);
+  const rnd=rngOf(state.seed);
+  const mk=()=>({s:rnd()<.5?-1:1,j:(rnd()-.5)*.1,h:.88+rnd()*.22});
+  const hE=[],vE=[];
+  for(let r=0;r<R-1;r++){hE[r]=[];for(let c=0;c<C;c++)hE[r][c]=mk()}
+  for(let r=0;r<R;r++){vE[r]=[];for(let c=0;c<C-1;c++)vE[r][c]=mk()}
+  const pieces=[];
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const x=c*pw,y=r*ph,path=new Path2D();path.moveTo(x,y);
+    addEdge(path,x,y,x+pw,y,r>0?hE[r-1][c]:null,L,false);
+    addEdge(path,x+pw,y,x+pw,y+ph,c<C-1?vE[r][c]:null,L,false);
+    addEdge(path,x,y+ph,x+pw,y+ph,r<R-1?hE[r][c]:null,L,true);
+    addEdge(path,x,y,x,y+ph,c>0?vE[r][c-1]:null,L,true);
+    path.closePath();
+    const bm=document.createElement('canvas');bm.width=Math.ceil(pw+2*m);bm.height=Math.ceil(ph+2*m);
+    const g=bm.getContext('2d');g.translate(m-x,m-y);g.save();g.clip(path);g.drawImage(src,0,0);
+    const d=Math.max(1.2,L*.022);
+    g.save();g.translate(d,d);g.lineWidth=d*2;g.strokeStyle='rgba(255,255,255,.5)';g.stroke(path);g.restore();
+    g.save();g.translate(-d,-d);g.lineWidth=d*2;g.strokeStyle='rgba(0,0,0,.34)';g.stroke(path);g.restore();
+    g.restore();g.lineWidth=Math.max(1,L*.012);g.strokeStyle='rgba(30,20,10,.45)';g.stroke(path);
+    pieces.push({id:r*C+c,r,c,x,y,path,bm,edge:r===0||c===0||r===R-1||c===C-1,ax:0,ay:0,anim:null});
+  }
+  return{sid,n,size,C,R,SW,SH,pw,ph,L,m,src,pieces,state};
+}
+
+function newState(n){const N=n,seed=(Math.random()*2**31)|0,order=[...Array(N).keys()];
+  for(let i=N-1;i>0;i--){const j=(Math.random()*(i+1))|0;[order[i],order[j]]=[order[j],order[i]]}
+  return{n,seed,order,st:Array(N).fill(0),lp:{},t:0,ghost:n<=24,edges:false}}
+
+async function startGame(sid,n,resume){
+  closeSheet();
+  let st=resume&&SAVE.g[sid]&&SAVE.g[sid].n===n?SAVE.g[sid]:null;
+  if(st&&(!Array.isArray(st.st)||st.st.length!==n||!Array.isArray(st.order)))st=null;
+  if(!st){st=newState(n);SAVE.g[sid]=st}
+  SAVE.last=sid;saveAll();
+  $('#pick').hidden=true;$('#play').hidden=false;
+  freePuzzle();ready=false;done=false;revealA=0;peek=false;dragging=null;anims=[];rings=[];trayScroll=0;
+  $('#load').hidden=false;$('#tip').hidden=true;$('#peekLbl').hidden=true;
+  P={sid,n,SW:1,state:st};layout();
+  try{P=await build(sid,n,st)}catch(e){$('#load').textContent='Couldn’t draw that picture';return}
+  layout();
+  P.stack=Object.keys(st.lp).map(Number).filter(i=>st.st[i]===1);
+  for(let i=0;i<n;i++)if(st.st[i]===1&&!st.lp[i])st.st[i]=0;
+  ready=true;$('#load').hidden=true;
+  syncChips();hud();showTip();req();
+}
+function freePuzzle(){if(P&&P.pieces)P.pieces.forEach(p=>{p.bm.width=0;p.bm.height=0});if(P&&P.src){P.src.width=0;P.src.height=0}}
+
+function saveGame(){if(!P||!P.state||done||!SAVE.g[P.sid])return;saveAll()}
+function placedCount(){return P.state.st.reduce((a,v)=>a+(v===2),0)}
+function trayList(){const st=P.state;return st.order.filter(i=>st.st[i]===0&&(!st.edges||P.pieces[i].edge))}
+function hud(){if(!P||!P.state)return;const s=sceneOf(P.sid);$('#hud').innerHTML=`${s.name}<small>${placedCount()} of ${P.n} · ${fmt(P.state.t)}</small>`;
+  const tl=P.state.st.filter(v=>v===0).length;$('#left').textContent=tl?`${tl} in the tray`:(P.stack&&P.stack.length?'All out!':'')}
+function syncChips(){const st=P.state;
+  $('#cEdge').classList.toggle('on',!!st.edges);$('#cGhost').classList.toggle('on',!!st.ghost);}
+function showTip(){const t=$('#tip');const fresh=placedCount()===0&&!(P.stack&&P.stack.length);t.hidden=!fresh||done;if(fresh){t.innerHTML=IC.up+'Drag a piece up onto the picture';t.style.top=Math.max(8,trayTop-52)+'px'}}
+
+// ---------- tray ----------
+const trayScale=()=>40/Math.max(P.pw,P.ph);
+function trayMax(){const n=trayList().length,cols=Math.ceil(n/TRAY_ROWS);return Math.max(0,cols*CELL+TRAY_PAD*2-W)}
+function clampTray(){if(!P||!P.pieces)return;trayScroll=clamp(trayScroll,0,trayMax())}
+function trayCell(k){const col=(k/TRAY_ROWS)|0,row=k%TRAY_ROWS;return{cx:TRAY_PAD+col*CELL+CELL/2-trayScroll,cy:trayTop+TRAY_HEAD+row*CELL+CELL/2}}
+function trayHit(x,y){const list=trayList();let best=-1,bd=1e9;
+  list.forEach((id,k)=>{const c=trayCell(k),d=Math.hypot(x-c.cx,y-c.cy);if(d<bd&&Math.abs(x-c.cx)<CELL/2+2&&Math.abs(y-c.cy)<CELL/2+2){bd=d;best=id}});return best<0?null:best}
+
+// ---------- drawing ----------
+function req(){if(!raf)raf=requestAnimationFrame(frame)}
+function frame(t){raf=0;let more=false;
+  if(anims.length){const now=performance.now();anims=anims.filter(a=>{const k=clamp((now-a.t0)/a.dur,0,1),e=1-Math.pow(1-k,3);a.p.ax=a.fx+(a.tx-a.fx)*e;a.p.ay=a.fy+(a.ty-a.fy)*e;if(k>=1){a.p.anim=null;a.done&&a.done();return false}return true});more=more||anims.length>0}
+  if(rings.length){const now=performance.now();rings=rings.filter(r=>now-r.t0<520);more=more||rings.length>0}
+  if(Math.abs(trayV)>.05&&!dragging&&mode!=='tray'){trayScroll+=trayV;trayV*=.93;const mx=trayMax();if(trayScroll<0||trayScroll>mx){trayScroll=clamp(trayScroll,0,mx);trayV=0}more=true}else trayV=mode==='tray'?trayV:0;
+  if(revealA>0&&revealA<1){revealA=Math.min(1,revealA+.028);more=true}
+  if(zAnim){const k=clamp((performance.now()-zAnim.t0)/260,0,1),e=1-Math.pow(1-k,3);z=zAnim.z0+(1-zAnim.z0)*e;ox=zAnim.ox0+(base.x-zAnim.ox0)*e;oy=zAnim.oy0+(base.y-zAnim.oy0)*e;if(k>=1)zAnim=null;clampView();more=true}
+  draw();if(more)req()}
+let zAnim=null;
+
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function drawPieceAt(p,px,py,k,shadow){ // px,py = screen position of the piece body's top-left; k = css px per world unit
+  const m=P.m;
+  if(shadow){ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=shadow;ctx.shadowOffsetY=shadow*.4}
+  ctx.drawImage(p.bm,px-m*k,py-m*k,p.bm.width*k,p.bm.height*k);
+  if(shadow)ctx.restore()}
+
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  if(!P||!P.pieces)return;
+  const k=b*z,bx=ox,by=oy,bw=P.SW*k,bh=P.SH*k;
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,regH);ctx.clip();
+  // board: a soft frame with a recessed bed
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=22;ctx.shadowOffsetY=8;rr(ctx,bx-5*z,by-5*z,bw+10*z,bh+10*z,10*z);ctx.fillStyle='#1d3a37';ctx.fill();ctx.restore();
+  rr(ctx,bx-5*z,by-5*z,bw+10*z,bh+10*z,10*z);ctx.strokeStyle='rgba(255,255,255,.1)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#0f2321';ctx.fillRect(bx,by,bw,bh);
+  const st=P.state;
+  if(st.ghost&&revealA<1){ctx.globalAlpha=.24;ctx.drawImage(P.src,bx,by,bw,bh);ctx.globalAlpha=1}
+  else if(revealA<1){ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;ctx.beginPath();for(let c=1;c<P.C;c++){ctx.moveTo(bx+c*P.pw*k,by);ctx.lineTo(bx+c*P.pw*k,by+bh)}for(let r=1;r<P.R;r++){ctx.moveTo(bx,by+r*P.ph*k);ctx.lineTo(bx+bw,by+r*P.ph*k)}ctx.stroke()}
+  // locked pieces
+  for(const p of P.pieces)if(st.st[p.id]===2&&!p.anim)drawPieceAt(p,bx+p.x*k,by+p.y*k,k,0);
+  if(revealA>0){ctx.globalAlpha=revealA;ctx.drawImage(P.src,bx,by,bw,bh);ctx.globalAlpha=1;
+    if(revealA>=1){ctx.save();ctx.strokeStyle='rgba(255,236,170,.55)';ctx.lineWidth=2;ctx.strokeRect(bx+1,by+1,bw-2,bh-2);ctx.restore()}}
+  // pieces sliding home
+  for(const p of P.pieces)if(p.anim&&p.anim!=='tray')drawPieceAt(p,bx+p.ax*k,by+p.ay*k,k,6);
+  // loose pieces on the board
+  for(const id of P.stack){if(dragging&&dragging.p.id===id)continue;const p=P.pieces[id];if(p.anim)continue;const lp=st.lp[id];drawPieceAt(p,bx+lp[0]*P.SW*k,by+lp[1]*P.SW*k,k,7)}
+  // snap rings
+  for(const r of rings){const a=(performance.now()-r.t0)/520,cx=bx+r.x*k,cy=by+r.y*k;ctx.beginPath();ctx.arc(cx,cy,(10+a*P.L*.7*k),0,7);ctx.strokeStyle=`rgba(255,226,140,${(1-a)*.9})`;ctx.lineWidth=3*(1-a)+1;ctx.stroke()}
+  if(peek){ctx.drawImage(P.src,bx,by,bw,bh)}
+  ctx.restore();
+  // tray panel
+  ctx.save();rr(ctx,0,trayTop,W,H-trayTop+30,22);ctx.fillStyle='rgba(6,18,17,.55)';ctx.fill();
+  ctx.beginPath();ctx.moveTo(22,trayTop+.5);ctx.lineTo(W-22,trayTop+.5);ctx.strokeStyle='rgba(255,255,255,.12)';ctx.stroke();
+  ctx.beginPath();ctx.rect(0,trayTop+TRAY_HEAD-6,W,H-trayTop);ctx.clip();
+  const list=trayList(),ts=trayScale();
+  list.forEach((id,i)=>{const c=trayCell(i);if(c.cx<-CELL||c.cx>W+CELL)return;const p=P.pieces[id];if(dragging&&dragging.p.id===id)return;
+    drawPieceAt(p,c.cx-P.pw*ts/2,c.cy-P.ph*ts/2,ts,3)});
+  if(!list.length){ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='700 13.5px '+getComputedStyle(document.body).fontFamily;ctx.textAlign='center';
+    ctx.fillText(done?'All done!':st.edges&&st.st.some(v=>v===0)?'No edge pieces left in the tray':'Every piece is out of the tray',W/2,trayTop+TRAY_HEAD+CELL)}
+  // fades at the tray ends when it scrolls
+  const mx=trayMax();if(mx>0){if(trayScroll>2){const g=ctx.createLinearGradient(0,0,26,0);g.addColorStop(0,'rgba(10,26,25,.9)');g.addColorStop(1,'rgba(10,26,25,0)');ctx.fillStyle=g;ctx.fillRect(0,trayTop+TRAY_HEAD-6,26,H)}
+    if(trayScroll<mx-2){const g=ctx.createLinearGradient(W-26,0,W,0);g.addColorStop(0,'rgba(10,26,25,0)');g.addColorStop(1,'rgba(10,26,25,.9)');ctx.fillStyle=g;ctx.fillRect(W-26,trayTop+TRAY_HEAD-6,26,H)}}
+  ctx.restore();
+  // the piece in your finger, on top of everything
+  if(dragging){const d=dragging;drawPieceAt(d.p,d.sx,d.sy,d.k,16)}
+}
+
+// ---------- input ----------
+const pts=new Map();let mode=null,M={};
+const inBoard=y=>y<trayTop;
+cv.addEventListener('pointerdown',e=>{
+  if(!ready||done)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  const x=e.offsetX,y=e.offsetY;pts.set(e.pointerId,{x,y});
+  if(peek){hidePeek();mode='none';return}
+  if(mode==='drag'||mode==='none')return;
+  if(pts.size===2){
+    const [a,c]=[...pts.values()];
+    if((mode==='pan'||mode==='tray'||mode===null)&&inBoard(a.y)&&inBoard(c.y)){
+      if(mode==='tray'&&M.picked)return;
+      const k=b*z,mx=(a.x+c.x)/2,my=(a.y+c.y)/2;mode='pinch';
+      M={d0:Math.hypot(a.x-c.x,a.y-c.y)||1,z0:z,wx:(mx-ox)/k,wy:(my-oy)/k};zAnim=null}
+    return}
+  if(pts.size>2)return;
+  M={id:e.pointerId,x0:x,y0:y,lx:x,lt:performance.now()};
+  if(y>=trayTop){mode='tray';M.pid=trayHit(x,y);M.s0=trayScroll;M.dir=null;trayV=0;return}
+  // loose piece on the board? (topmost first)
+  const k=b*z;
+  for(let i=P.stack.length-1;i>=0;i--){const id=P.stack[i],p=P.pieces[id],lp=P.state.lp[id];
+    const sx=ox+lp[0]*P.SW*k,sy=oy+lp[1]*P.SW*k,wx=(x-sx)/k,wy=(y-sy)/k,pad=8/k;
+    const inRect=wx>-pad&&wy>-pad&&wx<P.pw+pad&&wy<P.ph+pad;
+    if(inRect||hitCtx.isPointInPath(p.path,wx+p.x,wy+p.y)){startDrag(p,x,y,false,sx,sy);return}}
+  mode='pan';M.ox0=ox;M.oy0=oy;
+});
+cv.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId))return;const x=e.offsetX,y=e.offsetY;pts.set(e.pointerId,{x,y});
+  if(mode==='pinch'){const v=[...pts.values()];if(v.length<2)return;const [a,c]=v;
+    const d=Math.hypot(a.x-c.x,a.y-c.y),mx=(a.x+c.x)/2,my=(a.y+c.y)/2;z=clamp(M.z0*d/M.d0,1,zmax);const k=b*z;ox=mx-M.wx*k;oy=my-M.wy*k;clampView();req();return}
+  if(e.pointerId!==M.id)return;
+  if(mode==='tray'){const dx=x-M.x0,dy=y-M.y0;
+    if(!M.dir&&Math.hypot(dx,dy)>7){M.dir=(M.pid!=null&&-dy>Math.abs(dx)*.8)?'pick':'scroll'}
+    if(M.dir==='pick'){const p=P.pieces[M.pid];const ts=trayScale(),k=trayCellOf(M.pid);startDrag(p,x,y,true,k.cx-P.pw*ts/2,k.cy-P.ph*ts/2);return}
+    if(M.dir==='scroll'){const now=performance.now();trayScroll=clamp(M.s0-dx,0,trayMax());trayV=-(x-M.lx)/Math.max(8,now-M.lt)*16;M.lx=x;M.lt=now;req()}
+    return}
+  if(mode==='drag'){moveDrag(x,y);return}
+  if(mode==='pan'&&z>1.01){ox=M.ox0+(x-M.x0);oy=M.oy0+(y-M.y0);clampView();req()}
+});
+function trayCellOf(id){const i=trayList().indexOf(id);return trayCell(Math.max(0,i))}
+function endPtr(e){if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(mode==='drag'&&e.pointerId===M.id){drop(e.type==='pointercancel');mode=pts.size?'none':null;return}
+  if(mode==='pinch'){if(pts.size<2)mode=pts.size?'none':null;return}
+  if(mode==='tray'&&e.pointerId===M.id){if(M.dir!=='scroll')trayV=0;mode=pts.size?'none':null;req();return}
+  if(!pts.size)mode=null}
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+function startDrag(p,x,y,fromTray,sx,sy){
+  const k=b*z;mode='drag';$('#tip').hidden=true;
+  // lift: from the tray the piece grows to board size and floats just above your finger
+  let offX,offY;
+  if(fromTray){offX=-P.pw*k/2;offY=-P.ph*k-Math.min(26,P.ph*k*.25)}else{offX=sx-x;offY=sy-y}
+  dragging={p,offX,offY,k,sx:x+offX,sy:y+offY,fromTray};
+  if(fromTray){P.state.st[p.id]=1;P.state.lp[p.id]=[0,0]}
+  P.stack=P.stack.filter(i=>i!==p.id);
+  try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}
+  hud();clampTray();req()}
+function moveDrag(x,y){const d=dragging;if(!d)return;d.sx=x+d.offX;d.sy=y+d.offY;req()}
+function drop(cancel){
+  const d=dragging;if(!d)return;dragging=null;const p=d.p,k=b*z,st=P.state;
+  const wx=(d.sx-ox)/k,wy=(d.sy-oy)/k;   // body top-left in world units
+  const fingerY=d.sy-d.offY;
+  const snap=Math.max(P.L*.3,18/k);
+  if(!cancel&&Math.hypot(wx-p.x,wy-p.y)<snap&&fingerY<trayTop+10){
+    st.st[p.id]=2;delete st.lp[p.id];p.anim='home';
+    anims.push({p,fx:wx,fy:wy,tx:p.x,ty:p.y,t0:performance.now(),dur:120,done:()=>{rings.push({x:p.x+P.pw/2,y:p.y+P.ph/2,t0:performance.now()});req()}});
+    try{navigator.vibrate&&navigator.vibrate(14)}catch(_){}
+    hud();saveAll();if(placedCount()===P.n)win();req();return}
+  if(cancel||fingerY>=trayTop){st.st[p.id]=0;delete st.lp[p.id];hud();clampTray();saveAll();req();return}
+  // leave it loose on the board (kept inside the board area)
+  const cx=clamp(wx,WB.x0-P.pw*.25,WB.x1-P.pw*.75),cy=clamp(wy,WB.y0-P.ph*.25,WB.y1-P.ph*.75);
+  st.lp[p.id]=[+(cx/P.SW).toFixed(4),+(cy/P.SW).toFixed(4)];st.st[p.id]=1;P.stack.push(p.id);
+  hud();saveAll();req()}
+
+// ---------- tools ----------
+$('#cEdge').innerHTML=IC.edge+'Edges';$('#cGhost').innerHTML=IC.ghost+'Ghost';$('#cPeek').innerHTML=IC.eye+'Peek';
+$('#fit').innerHTML=IC.fit+'Fit';
+$('#cEdge').onclick=()=>{if(!ready)return;const st=P.state;
+  if(!st.edges&&!st.order.some(i=>st.st[i]===0&&P.pieces[i].edge)){toastTip('All the edge pieces are out');return}
+  st.edges=!st.edges;trayScroll=0;syncChips();saveAll();req()};
+$('#cGhost').onclick=()=>{if(!ready)return;P.state.ghost=!P.state.ghost;syncChips();saveAll();req()};
+$('#cPeek').onclick=()=>{if(!ready||done)return;peek?hidePeek():showPeek()};
+function showPeek(){peek=true;$('#peekLbl').hidden=false;$('#cPeek').classList.add('on');clearTimeout(peekT);peekT=setTimeout(hidePeek,3500);req()}
+function hidePeek(){peek=false;$('#peekLbl').hidden=true;$('#cPeek').classList.remove('on');clearTimeout(peekT);req()}
+$('#fit').onclick=()=>{zAnim={t0:performance.now(),z0:z,ox0:ox,oy0:oy};req()};
+let tipT=0;function toastTip(t){const el=$('#tip');el.innerHTML=t;el.style.top=Math.max(8,trayTop-52)+'px';el.hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>{el.hidden=true},1800)}
+
+$('#gBack').innerHTML=chevron;
+$('#gBack').onclick=()=>{toPicker()};
+$('#gMenu').innerHTML=IC.menu;
+$('#gMenu').onclick=()=>{if(!ready)return;
+  const o=sheet(`<h3>${sceneOf(P.sid).name}</h3><p>${P.n} pieces · ${placedCount()} placed · ${fmt(P.state.t)}</p>
+    <button class="ghostbtn" id="mPics">${IC.pics}Pick another picture</button>
+    <button class="ghostbtn" id="mHow">${IC.help}How to play</button>
+    <button class="ghostbtn" id="mRe">${IC.restart}Start this puzzle over</button>
+    <button class="ghostbtn" id="mHome">${IC.home}Back to the game menu</button>`);
+  o.querySelector('#mPics').onclick=()=>{closeSheet();toPicker()};
+  o.querySelector('#mHow').onclick=howTo;
+  o.querySelector('#mRe').onclick=()=>confirmSheet('Start over?','All the pieces go back in the tray and the clock resets.','Start over',()=>{delete SAVE.g[P.sid];startGame(P.sid,P.n,false)});
+  o.querySelector('#mHome').onclick=()=>{closeSheet();goHome()};
+};
+function howTo(){const o=sheet(`<h3>How to play</h3><ul class="how" style="margin-top:12px">
+  <li><span>${IC.up}</span><div>Drag a piece <b>up</b> out of the tray and drop it near its spot. Close is good enough: it clicks right in.</div></li>
+  <li><span>${IC.piece}</span><div>Not sure where it goes? Drop it anywhere on the board and come back to it. Drag it back to the tray to put it away.</div></li>
+  <li><span>${IC.edge}</span><div><b>Edges</b> shows only the border pieces, a good way to start.</div></li>
+  <li><span>${IC.ghost}</span><div><b>Ghost</b> shows a faint copy of the picture on the board. <b>Peek</b> shows the whole picture for a moment.</div></li>
+  <li><span>${IC.pinch}</span><div>On big puzzles, pinch with two fingers to zoom in. Drag the board to look around, and tap <b>Fit</b> to zoom back out.</div></li>
+  <li><span>${IC.save}</span><div>Your puzzle saves as you go. Each picture keeps its own puzzle, so you can have a few going at once.</div></li></ul>
+  <button class="big" id="hOk">Got it</button>`);o.querySelector('#hOk').onclick=closeSheet}
+
+// ---------- timer ----------
+setInterval(()=>{if(!ready||done||document.hidden||$('#play').hidden||!P||!P.state)return;P.state.t++;hud();if(P.state.t%15===0)saveAll()},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
+window.addEventListener('pagehide',saveGame);
+window.addEventListener('resize',()=>{if(!$('#play').hidden)layout()});
+
+// ---------- finishing ----------
+function win(){
+  done=true;const sid=P.sid,n=P.n,t=P.state.t;$('#tip').hidden=true;hidePeek();
+  const key=sid+'_'+n,prev=STATS.best[key]|0,isBest=!prev||t<prev;if(isBest)STATS.best[key]=t;
+  STATS.done=(STATS.done|0)+1;STATS.pieces=(STATS.pieces|0)+n;const sz=STATS.sizes[sid]||[];if(!sz.includes(n))sz.push(n);STATS.sizes[sid]=sz;
+  delete SAVE.g[sid];if(SAVE.last===sid)SAVE.last=null;saveAll();saveStats();
+  // zoom out, let the seams fade into the finished picture, then celebrate
+  zAnim={t0:performance.now(),z0:z,ox0:ox,oy0:oy};
+  setTimeout(()=>{revealA=.01;req()},380);
+  setTimeout(confetti,1100);
+  setTimeout(()=>winSheet(sid,n,t,isBest,prev),1700);
+  hud();
+}
+function winSheet(sid,n,t,isBest,prev){
+  const nx=SIZES.find(z=>z.n>n);
+  const o=sheet(`<div class="win">${TROPHY}<h3>Puzzle done!</h3><p>${sceneOf(sid).name} · ${n} pieces</p>
+    <div class="stats"><div><small>Time</small><b>${fmt(t)}</b>${isBest&&prev?'<span class="nb">New best!</span>':''}</div><div><small>Best</small><b>${fmt(isBest?t:prev)}</b></div><div><small>Finished</small><b>${STATS.done}</b></div></div>
+    ${nx?`<button class="big" id="wNext">Try it with ${nx.n} pieces</button>`:`<button class="big" id="wPics">Pick another picture</button>`}
+    ${nx?`<button class="ghostbtn" id="wPics">${IC.pics}Pick another picture</button>`:''}
+    <button class="ghostbtn" id="wLook">${IC.eye}Look at the picture</button></div>`,{sticky:true});
+  if(nx)o.querySelector('#wNext').onclick=()=>startGame(sid,nx.n,false);
+  o.querySelector('#wPics').onclick=()=>{closeSheet();toPicker()};
+  o.querySelector('#wLook').onclick=()=>{closeSheet();const el=$('#tip');el.innerHTML=IC.pics+'Tap ‹ to pick your next picture';el.style.top=Math.max(8,trayTop-52)+'px';el.hidden=false};
+}
+function confetti(){const c=$('#fx'),g=c.getContext('2d'),w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio||1,2);c.width=w*r;c.height=h*r;g.setTransform(r,0,0,r,0,0);
+  const C=['#ffd36b','#ff7a6b','#7fd6c8','#8ab8ff','#c49bff','#fff'];const ps=Array.from({length:130},()=>({x:w/2+(Math.random()-.5)*w*.4,y:h*.42,vx:(Math.random()-.5)*9,vy:-Math.random()*11-4,s:4+Math.random()*5,a:Math.random()*6,va:(Math.random()-.5)*.3,c:C[(Math.random()*C.length)|0]}));
+  const t0=performance.now();(function f(){const el=performance.now()-t0;g.clearRect(0,0,w,h);for(const p of ps){p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;g.save();g.translate(p.x,p.y);g.rotate(p.a);g.globalAlpha=Math.max(0,1-el/2600);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}
+    if(el<2600)requestAnimationFrame(f);else g.clearRect(0,0,w,h)})()}
+
+function toPicker(){saveGame();closeSheet();freePuzzle();P=null;ready=false;done=false;revealA=0;$('#tip').hidden=true;$('#fit').hidden=true;
+  $('#play').hidden=true;$('#pick').hidden=false;renderPicker()}
+
+renderPicker();
+</script>
+</body></html>

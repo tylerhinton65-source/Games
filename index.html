@@ -714,6 +714,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <section id="copter" class="screen" style="background:#2a1630"><iframe id="copterFrame" title="Canyon Copter" style="flex:1;width:100%;border:0;display:block;background:#2a1630"></iframe></section>
 <section id="hockey" class="screen" style="background:#2a1a14"><iframe id="hockeyFrame" title="Air Hockey" style="flex:1;width:100%;border:0;display:block;background:#2a1a14"></iframe></section>
 <section id="fireside" class="screen" style="background:#0f1726"><iframe id="fwFrame" title="Words with Benji" style="flex:1;width:100%;border:0;display:block;background:#0f1726"></iframe></section>
+<section id="jigsaw" class="screen" style="background:#132826"><iframe id="jgFrame" title="Jigsaw" style="flex:1;width:100%;border:0;display:block;background:#132826"></iframe></section>
 <section id="climb" class="screen" style="background:#1a1238"><iframe id="climbFrame" title="Benji's Climb" allow="accelerometer; gyroscope; magnetometer" style="flex:1;width:100%;border:0;display:block;background:#1a1238"></iframe></section>
 <section id="chess" class="screen" style="background:#1d2433"><iframe id="chessFrame" title="Chess" style="flex:1;width:100%;border:0;display:block;background:#1d2433"></iframe></section>
 <section id="uno" class="screen" style="background:#1c1446"><iframe id="unoFrame" title="Uno" style="flex:1;width:100%;border:0;display:block;background:#1c1446"></iframe></section>
@@ -1755,6 +1756,10 @@ const GAMES=[
    style:'background:linear-gradient(160deg,rgba(232,130,46,.92),rgba(70,38,20,.94))',
    icon:()=>FwM.icon(),
    stats(){return FwM.stats()}},
+  {id:'jigsaw',name:'Jigsaw',desc:'Drawn picture puzzles — 12 to 96 pieces',
+   style:'background:linear-gradient(160deg,rgba(58,150,138,.92),rgba(34,52,96,.94))',
+   beta:1,icon:()=>JgM.icon(),
+   stats(){return JgM.stats()}},
   {id:'swamp',name:'Swamp Defense',desc:'Gator defends his bayou cabin from zombies',
    style:'background:linear-gradient(160deg,rgba(74,42,86,.92),rgba(30,64,38,.94))',
    icon:()=>Swamp.icon(),
@@ -1796,7 +1801,7 @@ function noteRecent(id){if(!GAMES.some(g=>g.id===id))return;store.set('tg_recent
 const icoOf=g=>typeof g.icon==='function'?g.icon():g.icon;
 const CATS=[
   {id:'main',name:'Main Attractions',chip:'🎪 Main',order:['swamp','patch','cabin','ranch']},
-  {id:'puzzle',name:'Puzzles',chip:'🧩 Puzzles',order:['sort','blocks','2048','words','fireside','mines','sudoku']},
+  {id:'puzzle',name:'Puzzles',chip:'🧩 Puzzles',order:['sort','blocks','2048','words','fireside','jigsaw','mines','sudoku']},
   {id:'arcade',name:'Arcade',chip:'🕹️ Arcade',order:['snake','bounce','gate','copter','climb','hockey','land']},
   {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','chess','checkers','c4','pool','ttt']}];
 // a game can also set cat:'puzzle' etc. in GAMES; anything unlisted lands in Arcade
@@ -1850,8 +1855,8 @@ function go(id){
 function route(id){
   if(id===undefined)id=location.hash.slice(1);
   if(id)noteRecent(id);
-  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();Copter.close();Pool.close();HockeyM.close();Land.close();Sdk.close();Climb.close();FwM.close();
-  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='fireside')FwM.open();else if(id==='scores')HS.open();else showMenu();
+  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();Copter.close();Pool.close();HockeyM.close();Land.close();Sdk.close();Climb.close();FwM.close();JgM.close();
+  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='fireside')FwM.open();else if(id==='jigsaw')JgM.open();else if(id==='scores')HS.open();else showMenu();
 }
 window.addEventListener('hashchange',()=>route());
 $('#mScroll').addEventListener('scroll',e=>$('#menu').classList.toggle('mscrolled',e.target.scrollTop>6),{passive:true});
@@ -5083,6 +5088,26 @@ const FwM=(()=>{
   };
 })();
 
+/* Jigsaw lives in jigsaw.html + jigsaw-scenes.js (runs in a frame); saves tg_jig (puzzles in progress), tg_jig_stats per player */
+const JgM=(()=>{
+  const scr=$('#jigsaw'),fr=$('#jgFrame');let open=false;
+  const PC=['M12 13L42 13C42 22 41.3 25.6 38.6 24.4C35.1 22.9 33 25 33 28C33 31 35.1 33.1 38.6 31.6C41.3 30.4 42 34 42 43C33 43 29.4 43.7 30.6 46.5C32.1 49.9 30 52 27 52C24 52 21.9 49.9 23.4 46.5C24.6 43.7 21 43 12 43L12 13Z',
+    'M42 13L72 13L72 43C63 43 59.4 42.3 60.6 39.6C62.1 36.1 60 34 57 34C54 34 51.9 36.1 53.4 39.6C54.6 42.3 51 43 42 43C42 34 41.3 30.4 38.6 31.6C35.1 33.1 33 31 33 28C33 25 35.1 22.9 38.6 24.4C41.3 25.6 42 22 42 13Z',
+    'M12 43C21 43 24.6 43.7 23.4 46.5C21.9 49.9 24 52 27 52C30 52 32.1 49.9 30.6 46.5C29.4 43.7 33 43 42 43C42 52 42.7 55.6 45.5 54.4C48.9 52.9 51 55 51 58C51 61 48.9 63.1 45.5 61.6C42.7 60.4 42 64 42 73L12 73L12 43Z',
+    'M42 43C51 43 54.6 42.3 53.4 39.6C51.9 36.1 54 34 57 34C60 34 62.1 36.1 60.6 39.6C59.4 42.3 63 43 72 43L72 73L42 73C42 64 42.7 60.4 45.5 61.6C48.9 63.1 51 61 51 58C51 55 48.9 52.9 45.5 54.4C42.7 55.6 42 52 42 43Z'];
+  return{
+    icon:()=>`<svg class="ico" viewBox="0 0 84 84"><defs><linearGradient id="jgA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0f5"/><stop offset="1" stop-color="#4f9fe0"/></linearGradient><linearGradient id="jgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#f5b23a"/></linearGradient><linearGradient id="jgC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ccf62"/><stop offset="1" stop-color="#3f9440"/></linearGradient><linearGradient id="jgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a52"/><stop offset="1" stop-color="#c2502c"/></linearGradient></defs>
+      <g stroke="rgba(255,255,255,.75)" stroke-width="1.6" stroke-linejoin="round"><path d="${PC[0]}" fill="url(#jgA)"/><path d="${PC[2]}" fill="url(#jgC)"/><path d="${PC[3]}" fill="url(#jgD)"/></g>
+      <path d="M18 34l6-7 5 5 4-3 6 5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+      <g transform="translate(6 -6) rotate(10 57 28)"><path d="${PC[1]}" fill="#000" opacity=".25" transform="translate(1.5 3)"/><path d="${PC[1]}" fill="url(#jgB)" stroke="rgba(255,255,255,.85)" stroke-width="1.6" stroke-linejoin="round"/><circle cx="60" cy="22" r="5" fill="#fff6c8"/></g></svg>`,
+    stats(){const s=store.get('tg_jig_stats',null),g=store.get('tg_jig',null);const n=s&&s.done|0;if(n)return `${n} done`;return g&&g.g&&Object.keys(g.g).length?'In progress':'New!'},
+    row(g){const s=g('tg_jig_stats',null);if(!s||!s.done)return null;const big=Math.max(0,...Object.values(s.sizes||{}).flat());return{v:(s.done|0)*1000+big,t:`${s.done} done`,s:big?`up to ${big} pieces`:''}},
+    open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
+      fr.src='jigsaw.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+  };
+})();
+
 /* Uno lives in uno.html (runs in a frame, like Connect Four); saves tg_uno per player */
 const UnoM=(()=>{
   const scr=$('#uno'),fr=$('#unoFrame');let open=false;
@@ -5159,6 +5184,7 @@ const HS=(()=>{
     sudoku:g=>Sdk.row(g),
     climb:g=>Climb.row(g),
     fireside:g=>FwM.row(g),
+    jigsaw:g=>JgM.row(g),
     ttt:g=>{const t=g('tg_ttt',null);if(!t||!t.sc)return null;const w=['easy','medium','hard'].reduce((a,k)=>a+((t.sc[k]||[0])[0]|0),0);
       const h=t.sc.hard||[0,0,0];if(!w&&!h[1])return null;return{v:w*1000+(h[1]|0),t:`${w} win${w===1?'':'s'}`,s:h[1]?`${h[1]} tie${h[1]>1?'s':''} vs Hard`:''}}
   };
