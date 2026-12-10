@@ -64,7 +64,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .tile:active{transform:scale(.95)}
 .tile .ico,.tile .ico img{width:62px;height:62px;display:block}
 .tile .tn{font-size:13.5px;font-weight:900;line-height:1.1;max-width:100%;min-height:2.2em;display:flex;align-items:center;justify-content:center}
-.tile .ts{font-size:11px;font-weight:700;opacity:.8;white-space:nowrap}
+.tile .ts{font-size:11px;font-weight:800;white-space:nowrap;min-height:19px;display:flex;align-items:center;justify-content:center;max-width:100%;margin-top:2px}
+.tile .ts b{font-weight:800;background:rgba(0,0,0,.26);border-radius:8px;padding:2px 7px;line-height:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:rgba(255,255,255,.95)}
 .tile.locked{opacity:.55}
 .tile .beta{position:absolute;top:7px;left:7px;right:auto;font-size:8.5px;font-weight:900;letter-spacing:.5px;background:#ffc72c;color:#3a2405;border-radius:6px;padding:1px 4px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .tile .beta.dev{background:#7fd8ff;color:#06283a;left:7px;right:auto;top:7px}
@@ -1762,7 +1763,7 @@ const GAMES=[
    style:'background:linear-gradient(160deg,rgba(92,120,176,.94),rgba(34,44,72,.94))',
    icon:()=>Chess.icon(),
    stats(){return Chess.stats()}},
-  {id:'land',name:'Clear to Land',desc:'Draw flight paths and land every plane — 5 airports',beta:true,
+  {id:'land',name:'Clear to Land',desc:'Draw flight paths and land every plane — 5 airports',
    style:'background:linear-gradient(160deg,rgba(255,150,70,.94),rgba(24,98,92,.94))',
    icon:()=>Land.icon(),
    stats(){return Land.stats()}},
@@ -1802,10 +1803,12 @@ const CATS=[
 const catOf=g=>g.cat||(CATS.find(c=>c.order.includes(g.id))||CATS[2]).id;
 let menuCat=null;const SHOW_CHIPS=false;
 const folds=()=>{const f=store.get('tg_menu_fold',[]);return Array.isArray(f)?f:[]};
+/* score line under each tile: games say 'New!' until played — show nothing then (the line keeps its height so tiles stay even) */
+function tileStat(g){let t='';try{t=g.stats?String(g.stats()||''):''}catch(e){}t=t.trim();return !t||/^new!?$/i.test(t)?'':`<b>${t}</b>`}
 function tileHTML(g,i,f){
   if(g.locked)return `<div class="tile locked"><div class="lk">🔒</div><div class="tn">Soon</div><div class="ts">&nbsp;</div></div>`;
   const on=f.includes(g.id);
-  return `<button class="tile" data-game="${g.id}" aria-label="${g.name}" style="--i:${i};${g.style||''}"><span class="fav${on?' on':''}" data-fav="${g.id}" role="button" aria-label="${on?'Unfavorite':'Favorite'} ${g.name}">${on?'★':'☆'}</span>${icoOf(g)}<span class="tx"><div class="tn">${g.name}</div><div class="td">${g.desc||''}</div><div class="ts">${g.stats?g.stats():''}</div></span>${g.beta?'<span class="beta">BETA</span>':''}${g.dev?'<span class="beta dev">DEV</span>':''}</button>`;
+  return `<button class="tile" data-game="${g.id}" aria-label="${g.name}" style="--i:${i};${g.style||''}"><span class="fav${on?' on':''}" data-fav="${g.id}" role="button" aria-label="${on?'Unfavorite':'Favorite'} ${g.name}">${on?'★':'☆'}</span>${icoOf(g)}<span class="tx"><div class="tn">${g.name}</div><div class="td">${g.desc||''}</div><div class="ts">${tileStat(g)}</div></span>${g.beta?'<span class="beta">BETA</span>':''}${g.dev?'<span class="beta dev">DEV</span>':''}</button>`;
 }
 function renderTiles(){
   if(menuCat===null)menuCat=SHOW_CHIPS?store.get('tg_menu_cat','all'):'all';
