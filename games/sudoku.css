@@ -87,4 +87,11 @@
 @keyframes sdkpop{0%{transform:scale(.4);opacity:.3}70%{transform:scale(1.15)}100%{transform:scale(1)}}
 .sdk-glow{animation:sdkglow .6s ease both;animation-delay:var(--sdk-gd,0ms)}
 @keyframes sdkglow{45%{background:#ffe2b5;box-shadow:inset 0 0 0 2px #ffb357}}
-@media (prefers-reduced-motion:reduce){.sdk-flash,.sdk-glow,.sdk-pop .sdk-v,.sdk-num.sdk-held,#sdkBoard.sdk-solved .sdk-cell{animation:none}}
+/* while a puzzle is being made: soft pulse + label; when it arrives the numbers fade in */
+#sdkBoard{position:relative}
+#sdkBoard.sdk-loading .sdk-cell{animation:sdkwait 1.2s ease-in-out infinite;animation-delay:calc((var(--sdk-d,0))*3ms)}
+@keyframes sdkwait{50%{background:#efe6d6}}
+#sdkBoard.sdk-loading::after{content:'Shuffling numbers…';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:999px;
+  background:#22304f;color:#fbf8f1;font-weight:900;font-size:15px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#sdkBoard.sdk-deal .sdk-v{animation:sdkpop .35s ease both}
+@media (prefers-reduced-motion:reduce){#sdkBoard.sdk-loading .sdk-cell,#sdkBoard.sdk-deal .sdk-v,.sdk-flash,.sdk-glow,.sdk-pop .sdk-v,.sdk-num.sdk-held,#sdkBoard.sdk-solved .sdk-cell{animation:none}}

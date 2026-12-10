@@ -5,96 +5,207 @@
    Saves (per player, through store only): tg_sudoku_state, tg_sudoku_best, tg_sudoku_wins. */
 'use strict';
 
-const sdkLevels={
-  easy:{name:'Easy',clues:38,singles:true},
-  medium:{name:'Medium',clues:31,singles:true},
-  hard:{name:'Hard',clues:26,singles:false},
-  expert:{name:'Expert',clues:0,singles:false}   // 0 = remove every clue that keeps one solution
-};
+const sdkLevels={easy:{name:'Easy'},medium:{name:'Medium'},hard:{name:'Hard'},expert:{name:'Expert'}};
 const sdkLevelIds=['easy','medium','hard','expert'];
 const sdkWinLines=['Nicely played!','Every number in its place.','Clean solve!','Sharp thinking!'];
 
-/* ---------- board geometry ---------- */
-const sdkR=[],sdkC=[],sdkB=[],sdkPeers=[];
-for(let i=0;i<81;i++){sdkR[i]=(i/9)|0;sdkC[i]=i%9;sdkB[i]=((sdkR[i]/3)|0)*3+((sdkC[i]/3)|0)}
-for(let i=0;i<81;i++){const p=[];for(let j=0;j<81;j++)if(j!==i&&(sdkR[j]===sdkR[i]||sdkC[j]===sdkC[i]||sdkB[j]===sdkB[i]))p.push(j);sdkPeers.push(p)}
-const sdkUnits=[];
-for(let k=0;k<9;k++){const r=[],c=[],b=[];for(let i=0;i<81;i++){if(sdkR[i]===k)r.push(i);if(sdkC[i]===k)c.push(i);if(sdkB[i]===k)b.push(i)}sdkUnits.push(r,c,b)}
-const sdkPop=new Uint8Array(512);for(let m=1;m<512;m++)sdkPop[m]=sdkPop[m>>1]+(m&1);
-const sdkDigit=m=>31-Math.clz32(m)+1; // single-bit mask -> 1..9
+/* ---------- puzzle engine ----------
+   Everything the generator needs lives inside this one function, so the same code can run on the page
+   and inside a background worker (the worker is built from this function's own source text). */
+function sdkEngine(){
+  const R=[],C=[],B=[],peers=[],see=new Uint8Array(81*81);
+  for(let i=0;i<81;i++){R[i]=(i/9)|0;C[i]=i%9;B[i]=((R[i]/3)|0)*3+((C[i]/3)|0)}
+  for(let i=0;i<81;i++){const p=[];for(let j=0;j<81;j++)if(j!==i&&(R[j]===R[i]||C[j]===C[i]||B[j]===B[i])){p.push(j);see[i*81+j]=1}peers.push(p)}
+  const rows=[],cols=[],boxes=[];
+  for(let k=0;k<9;k++){const r=[],c=[],b=[];for(let i=0;i<81;i++){if(R[i]===k)r.push(i);if(C[i]===k)c.push(i);if(B[i]===k)b.push(i)}rows.push(r);cols.push(c);boxes.push(b)}
+  const units=[];for(let k=0;k<9;k++)units.push(rows[k],cols[k],boxes[k]);
+  const pop=new Uint8Array(512);for(let m=1;m<512;m++)pop[m]=pop[m>>1]+(m&1);
+  const digit=m=>31-Math.clz32(m)+1; // single-bit mask -> 1..9
+  const shuffle=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
 
-/* ---------- solver (bitmasks, fewest-candidates-first) ---------- */
-// Returns the number of solutions, stopping at `limit`. If `out` is given, the first solution is copied into it.
-// With `shuffle`, candidates are tried in random order (used to make a fresh full grid).
-function sdkSolve(grid,limit,out,shuffle){
-  const a=grid.slice(),rows=new Int16Array(9),cols=new Int16Array(9),boxes=new Int16Array(9);
-  for(let i=0;i<81;i++)if(a[i]){const b=1<<(a[i]-1);if((rows[sdkR[i]]|cols[sdkC[i]]|boxes[sdkB[i]])&b)return 0;rows[sdkR[i]]|=b;cols[sdkC[i]]|=b;boxes[sdkB[i]]|=b}
-  let count=0;
-  const rec=()=>{
-    let best=-1,bm=0,bc=10;
-    for(let i=0;i<81;i++)if(!a[i]){const m=~(rows[sdkR[i]]|cols[sdkC[i]]|boxes[sdkB[i]])&511,c=sdkPop[m];
-      if(c<bc){bc=c;best=i;bm=m;if(c<2)break}}
-    if(best<0){if(!count&&out)for(let i=0;i<81;i++)out[i]=a[i];return ++count>=limit}
-    if(!bc)return false;
-    const ds=[];for(let m=bm;m;m&=m-1)ds.push(m&-m);
-    if(shuffle)for(let k=ds.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[ds[k],ds[j]]=[ds[j],ds[k]]}
-    const r=sdkR[best],c=sdkC[best],x=sdkB[best];
-    for(const b of ds){a[best]=sdkDigit(b);rows[r]|=b;cols[c]|=b;boxes[x]|=b;
-      const stop=rec();rows[r]&=~b;cols[c]&=~b;boxes[x]&=~b;if(stop){a[best]=0;return true}}
-    a[best]=0;return false;
-  };
-  rec();return count;
-}
-
-// Can the puzzle be finished using only naked and hidden singles? (keeps Easy/Medium friendly; also proves one solution)
-function sdkSinglesOK(grid){
-  const a=grid.slice();
-  for(let changed=true;changed;){
-    changed=false;let empty=0;
-    const cand=new Int16Array(81);
-    for(let i=0;i<81;i++)if(!a[i]){empty++;let m=511;for(const p of sdkPeers[i])if(a[p])m&=~(1<<(a[p]-1));
-      if(!m)return false;cand[i]=m}
-    if(!empty)return true;
-    for(let i=0;i<81;i++)if(!a[i]&&sdkPop[cand[i]]===1){a[i]=sdkDigit(cand[i]);changed=true}
-    if(changed)continue;
-    for(const u of sdkUnits)for(let d=0;d<9;d++){const b=1<<d;let at=-1,n=0;
-      for(const i of u){if(a[i]===d+1){n=-1;break}if(!a[i]&&cand[i]&b){n++;at=i}}
-      if(n===1){a[at]=d+1;changed=true}}
+  /* brute-force solver (bitmasks, fewest-candidates-first): counts solutions up to `limit` */
+  function solve(grid,limit,out,rnd){
+    const a=grid.slice(),rw=new Int16Array(9),cl=new Int16Array(9),bx=new Int16Array(9);
+    for(let i=0;i<81;i++)if(a[i]){const b=1<<(a[i]-1);if((rw[R[i]]|cl[C[i]]|bx[B[i]])&b)return 0;rw[R[i]]|=b;cl[C[i]]|=b;bx[B[i]]|=b}
+    let count=0;
+    const rec=()=>{
+      let best=-1,bm=0,bc=10;
+      for(let i=0;i<81;i++)if(!a[i]){const m=~(rw[R[i]]|cl[C[i]]|bx[B[i]])&511,c=pop[m];
+        if(c<bc){bc=c;best=i;bm=m;if(c<2)break}}
+      if(best<0){if(!count&&out)for(let i=0;i<81;i++)out[i]=a[i];return ++count>=limit}
+      if(!bc)return false;
+      const ds=[];for(let m=bm;m;m&=m-1)ds.push(m&-m);
+      if(rnd)shuffle(ds);
+      const r=R[best],c=C[best],x=B[best];
+      for(const b of ds){a[best]=digit(b);rw[r]|=b;cl[c]|=b;bx[x]|=b;
+        const stop=rec();rw[r]&=~b;cl[c]&=~b;bx[x]&=~b;if(stop){a[best]=0;return true}}
+      a[best]=0;return false;
+    };
+    rec();return count;
   }
-  return false;
+
+  /* ---------- human-style grader ----------
+     Solves the way a person would, always using the easiest step that works.
+     Tier 1: naked + hidden singles. Tier 2: pointing/claiming, naked + hidden pairs.
+     Tier 3: naked + hidden triples, X-wing, XY-wing. Tier 4: swordfish, XYZ-wing, quads.
+     Returns {tier, score}; tier 5 means logic alone gets stuck (it would need guessing). */
+  const W={1:1,2:6,3:25,4:60};
+  function combos(arr,n,f){const k=[];const go=(s)=>{if(k.length===n){return f(k)}for(let i=s;i<arr.length;i++){k.push(arr[i]);if(go(i+1))return true;k.pop()}return false};return go(0)}
+  function grade(grid){
+    const v=grid.slice(),cand=new Int16Array(81);let left=0;
+    for(let i=0;i<81;i++)if(!v[i]){left++;let m=511;for(const p of peers[i])if(v[p])m&=~(1<<(v[p]-1));if(!m)return{tier:5,score:0};cand[i]=m}
+    let tier=1,score=0;
+    const place=(i,d)=>{v[i]=d;cand[i]=0;left--;const b=1<<(d-1);for(const p of peers[i])cand[p]&=~b};
+    const elim=(i,mask)=>{if(!v[i]&&(cand[i]&mask)){cand[i]&=~mask;return true}return false};
+    const use=t=>{score+=W[t];if(t>tier)tier=t};
+
+    const singles=()=>{
+      for(let i=0;i<81;i++)if(!v[i]&&pop[cand[i]]===1){place(i,digit(cand[i]));return true}
+      for(const u of units)for(let d=0;d<9;d++){const b=1<<d;let at=-1,n=0,have=false;
+        for(const i of u){if(v[i]===d+1){have=true;break}if(cand[i]&b){n++;at=i}}
+        if(!have&&n===1){place(at,d+1);return true}}
+      return false};
+    const pointing=()=>{let ch=false;
+      for(let k=0;k<9;k++)for(let d=0;d<9;d++){const b=1<<d;
+        // a digit inside one box that sits on a single row/column clears that line outside the box
+        const inBox=boxes[k].filter(i=>cand[i]&b);if(inBox.length>=2){
+          if(inBox.every(i=>R[i]===R[inBox[0]]))for(const i of rows[R[inBox[0]]])if(B[i]!==k)ch=elim(i,b)||ch;
+          if(inBox.every(i=>C[i]===C[inBox[0]]))for(const i of cols[C[inBox[0]]])if(B[i]!==k)ch=elim(i,b)||ch}
+        if(ch)return true;
+        // a digit in one row/column that sits inside a single box clears the rest of that box
+        for(const line of [rows[k],cols[k]]){const inL=line.filter(i=>cand[i]&b);
+          if(inL.length>=2&&inL.every(i=>B[i]===B[inL[0]]))for(const i of boxes[B[inL[0]]])if(!line.includes(i))ch=elim(i,b)||ch;
+          if(ch)return true}}
+      return false};
+    const naked=n=>{for(const u of units){const open=u.filter(i=>!v[i]&&pop[cand[i]]>=2&&pop[cand[i]]<=n);if(open.length<n)continue;
+      if(combos(open,n,set=>{let m=0;for(const i of set)m|=cand[i];if(pop[m]!==n)return false;let ch=false;
+        for(const i of u)if(!set.includes(i))ch=elim(i,m)||ch;return ch}))return true}return false};
+    const hidden=n=>{for(const u of units){const ds=[];for(let d=0;d<9;d++){const b=1<<d;const c=u.filter(i=>cand[i]&b).length;if(c>=1&&c<=n)ds.push(d)}
+      if(ds.length<n)continue;
+      if(combos(ds,n,set=>{let m=0;for(const d of set)m|=1<<d;const cells=u.filter(i=>cand[i]&m);if(cells.length!==n)return false;
+        let ch=false;for(const i of cells)ch=elim(i,~m&511)||ch;return ch}))return true}return false};
+    const fish=n=>{for(let d=0;d<9;d++){const b=1<<d;
+      for(const [base,cover,pos] of [[rows,cols,C],[cols,rows,R]]){
+        const lines=[];for(let k=0;k<9;k++){const at=base[k].filter(i=>cand[i]&b);if(at.length>=2&&at.length<=n)lines.push({k,m:at.reduce((m,i)=>m|1<<pos[i],0)})}
+        if(lines.length<n)continue;
+        if(combos(lines,n,set=>{let m=0;for(const l of set)m|=l.m;if(pop[m]!==n)return false;const ks=set.map(l=>l.k);let ch=false;
+          for(let x=0;x<9;x++)if(m&1<<x)for(const i of cover[x])if(!ks.includes(base===rows?R[i]:C[i]))ch=elim(i,b)||ch;return ch}))return true}}
+      return false};
+    const xywing=()=>{for(let p=0;p<81;p++){if(v[p]||pop[cand[p]]!==2)continue;const pc=cand[p];
+      const wings=peers[p].filter(i=>!v[i]&&pop[cand[i]]===2&&pop[cand[i]&pc]===1);
+      for(let x=0;x<wings.length;x++)for(let y=x+1;y<wings.length;y++){const a=wings[x],b=wings[y];
+        if((cand[a]&pc)===(cand[b]&pc))continue;const z=cand[a]&cand[b]&~pc;if(pop[z]!==1||(cand[a]|cand[b]|pc)!==(pc|z))continue;
+        let ch=false;for(const i of peers[a])if(i!==b&&i!==p&&see[b*81+i])ch=elim(i,z)||ch;if(ch)return true}}
+      return false};
+    const xyzwing=()=>{for(let p=0;p<81;p++){if(v[p]||pop[cand[p]]!==3)continue;const pc=cand[p];
+      const wings=peers[p].filter(i=>!v[i]&&pop[cand[i]]===2&&(cand[i]&pc)===cand[i]);
+      for(let x=0;x<wings.length;x++)for(let y=x+1;y<wings.length;y++){const a=wings[x],b=wings[y];
+        if(cand[a]===cand[b])continue;const z=cand[a]&cand[b];if(pop[z]!==1)continue;
+        let ch=false;for(const i of peers[a])if(i!==b&&i!==p&&see[b*81+i]&&see[p*81+i])ch=elim(i,z)||ch;if(ch)return true}}
+      return false};
+
+    const steps=[[2,pointing],[2,()=>naked(2)],[2,()=>hidden(2)],[3,()=>naked(3)],[3,()=>hidden(3)],[3,()=>fish(2)],[3,xywing],
+      [4,()=>fish(3)],[4,xyzwing],[4,()=>naked(4)],[4,()=>hidden(4)]];
+    while(left>0){
+      if(singles()){score+=W[1];continue}
+      let moved=false;for(const [t,f] of steps)if(f()){use(t);moved=true;break}
+      if(!moved)return{tier:5,score};
+    }
+    return{tier,score,v};
+  }
+
+  /* ---------- making a puzzle for a level ----------
+     need = the hardest step a level must use (and may not go past); clues = roughly how many numbers start filled in */
+  const LV={easy:{need:1,clues:38},medium:{need:2,clues:31,pad:29},hard:{need:3,clues:28,pad:26},expert:{need:4,clues:26}};
+  function fullGrid(){const g=new Array(81).fill(0);solve(new Array(81).fill(0),1,g,true);return g}
+  // take numbers away (mirror pairs first, for the classic look) while there's still exactly one answer
+  function strip(sol,stopAt,okExtra){
+    const puz=sol.slice();let clues=81;
+    for(const i of shuffle([...Array(41).keys()])){if(clues<=stopAt)break;const j=80-i,vi=puz[i],vj=puz[j];puz[i]=puz[j]=0;
+      if(solve(puz,2)===1&&(!okExtra||okExtra(puz)))clues-=i===j?1:2;else{puz[i]=vi;puz[j]=vj}}
+    for(const i of shuffle([...Array(81).keys()])){if(clues<=stopAt)break;if(!puz[i])continue;const vi=puz[i];puz[i]=0;
+      if(solve(puz,2)===1&&(!okExtra||okExtra(puz)))clues--;else puz[i]=vi}
+    return{puz,clues};
+  }
+  // give numbers back from the answer, one at a time, until the hardest step needed is no harder than `need`
+  function soften(puz,sol,need){
+    let g=grade(puz);
+    const empty=shuffle([...Array(81).keys()].filter(i=>!puz[i]));
+    for(const i of empty){if(g.tier<=need)break;puz[i]=sol[i];const g2=grade(puz);
+      // keep the clue only if it helped (or at least didn't make the puzzle easier than the level)
+      if(g2.tier>=need&&g2.tier<=g.tier)g=g2;else puz[i]=0}
+    return g;
+  }
+  // add a few more numbers (only ones that keep the level's hardest step) so the start isn't too bare
+  function pad(puz,sol,need,want){
+    let clues=puz.filter(x=>x).length,g=grade(puz);
+    for(const i of shuffle([...Array(81).keys()].filter(i=>!puz[i]))){if(clues>=want)break;puz[i]=sol[i];const g2=grade(puz);
+      if(g2.tier===need){clues++;g=g2}else puz[i]=0}
+    return g;
+  }
+  function make(lv,budget){
+    const L=LV[lv]||LV.easy,t0=Date.now(),limit=budget||4000;
+    let best=null,tries=0;
+    while(true){
+      tries++;
+      const sol=fullGrid();let puz,g;
+      if(L.need===1){puz=strip(sol,L.clues,p=>grade(p).tier===1).puz;g=grade(puz)}
+      else{puz=strip(sol,17).puz;g=soften(puz,sol,L.need);if(g.tier===L.need&&L.pad)g=pad(puz,sol,L.need,L.pad)}
+      const clues=puz.filter(x=>x).length;
+      // a perfect match uses the level's hardest step and never needs guessing
+      const ok=g.tier===L.need&&clues<=L.clues+3;
+      const miss=Math.abs(g.tier-L.need)*1000+(g.tier>L.need?500:0)+Math.max(0,clues-L.clues)*10-Math.min(g.score,400)/10;
+      if(!best||miss<best.miss)best={puz:puz.slice(),sol,miss,tier:g.tier,score:g.score,clues,tries};
+      if(ok||Date.now()-t0>limit)break;
+    }
+    best.tries=tries;best.ms=Date.now()-t0;
+    return best;
+  }
+  return{R,C,B,peers,units,pop,digit,solve,grade,make,levels:LV};
 }
 
-// Make one puzzle for a level. Always exactly one solution. Returns {puz:[81], sol:[81]}.
-function sdkMake(lv){
-  const L=sdkLevels[lv]||sdkLevels.easy,t0=performance.now();
-  let best=null;
-  for(let tries=0;tries<12;tries++){
-    const sol=new Array(81).fill(0);sdkSolve(new Array(81).fill(0),1,sol,true);
-    const puz=sol.slice(),order=[];for(let i=0;i<41;i++)order.push(i);
-    for(let k=order.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[order[k],order[j]]=[order[j],order[k]]}
-    const ok=g=>L.singles?sdkSinglesOK(g):sdkSolve(g,2)===1;
-    let clues=81;
-    // remove mirror-image pairs first (classic look), then single cells for the harder levels
-    for(const i of order){if(L.clues&&clues<=L.clues)break;const j=80-i;
-      const vi=puz[i],vj=puz[j];puz[i]=0;puz[j]=0;
-      if(ok(puz))clues-=(i===j?1:2);else{puz[i]=vi;puz[j]=vj}}
-    if(!L.singles&&(!L.clues||clues>L.clues)){const rest=[];for(let i=0;i<81;i++)if(puz[i])rest.push(i);
-      for(let k=rest.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[rest[k],rest[j]]=[rest[j],rest[k]]}
-      for(const i of rest){if(L.clues&&clues<=L.clues)break;const v=puz[i];puz[i]=0;if(ok(puz))clues--;else puz[i]=v}}
-    // Hard and Expert should need more than singles; every level should land near its clue count
-    const good=(L.singles||!sdkSinglesOK(puz))&&(!L.clues||clues<=L.clues+2);
-    const score=(good?0:1000)+clues;
-    if(!best||score<best.score)best={puz,sol,score};
-    if(good||performance.now()-t0>180)break;
-  }
-  return{puz:best.puz,sol:best.sol};
+/* the page's own copy of the engine (board geometry is shared with the game code below) */
+const sdkEng=sdkEngine();
+const sdkR=sdkEng.R,sdkC=sdkEng.C,sdkB=sdkEng.B,sdkPeers=sdkEng.peers,sdkUnits=sdkEng.units,sdkPop=sdkEng.pop,sdkDigit=sdkEng.digit,sdkSolve=sdkEng.solve;
+// Levels are set by the hardest step a person needs (see grade): Easy = singles only, Medium = pointing/pairs,
+// Hard = triples/X-wing/XY-wing, Expert = swordfish/XYZ-wing/quads. Every level has one answer and never needs guessing.
+function sdkMake(lv,budget){const p=sdkEng.make(lv,budget||2500);return{puz:p.puz,sol:p.sol}}
+
+/* ---------- puzzles made ahead of time in a background worker, so New Game is instant ----------
+   One spare puzzle per level is kept in tg_sudoku_q. The worker is built from sdkEngine's own source text. */
+let sdkQ={},sdkWk,sdkBusy=null,sdkWaiting=null,sdkWaitT=0;
+function sdkWork(){
+  if(sdkWk!==undefined)return sdkWk;
+  try{
+    const src=sdkEngine.toString()+';const E=sdkEngine();onmessage=e=>{const p=E.make(e.data.lv,8000);postMessage({lv:e.data.lv,p:p.puz.join(""),s:p.sol.join("")})};';
+    sdkWk=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+    sdkWk.onmessage=e=>sdkGot(e.data);
+    sdkWk.onerror=()=>{sdkWk=null;sdkBusy=null;if(sdkWaiting)sdkMakeNow()};
+  }catch(e){sdkWk=null}
+  return sdkWk;
 }
+const sdkQOk=q=>q&&typeof q.p==='string'&&q.p.length===81&&typeof q.s==='string'&&q.s.length===81;
+function sdkSaveQ(){if(sdkStore)sdkStore.set('tg_sudoku_q',sdkQ)}
+function sdkFill(){
+  if(sdkBusy)return;
+  const lv=sdkWaiting||sdkLevelIds.find(l=>!sdkQ[l]);if(!lv)return;
+  const w=sdkWork();if(!w)return;
+  sdkBusy=lv;w.postMessage({lv});
+}
+function sdkGot(d){
+  sdkBusy=null;
+  if(sdkQOk(d)&&!sdkQ[d.lv]){sdkQ[d.lv]={p:d.p,s:d.s};sdkSaveQ()}
+  if(sdkWaiting&&sdkQ[sdkWaiting])sdkNewPuzzle(sdkWaiting);
+  sdkFill();
+}
+// no worker (or it's taking too long): make the puzzle right here
+function sdkMakeNow(){const lv=sdkWaiting||sdkLv;sdkWaiting=null;clearTimeout(sdkWaitT);const p=sdkMake(lv);sdkStart(p.puz,p.sol)}
 
 /* ---------- game state ---------- */
 let sdkStore=null,sdkGo=null,sdkEl={},sdkOpenNow=false,sdkCells=[],sdkPadBtns=[];
 let sdkLv='easy',sdkGiven=[],sdkSol=[],sdkVal=[],sdkNotes=[],sdkUndo=[],sdkTouched=false,sdkWon=false;
 let sdkSel=-1,sdkNoteMode=false,sdkElapsed=0,sdkLastTick=0,sdkPendingLv=null,sdkFlashAt=-1;
-let sdkBest={},sdkWins=0,sdkPopAt=-1,sdkGlowUntil=new Float64Array(81),sdkTipSeen=false;
+let sdkLoading=false,sdkBest={},sdkWins=0,sdkPopAt=-1,sdkGlowUntil=new Float64Array(81),sdkTipSeen=false;
 
 const sdkFmt=s=>{s=Math.max(0,s|0);const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
 const sdkPick=a=>a[Math.floor(Math.random()*a.length)];
@@ -102,9 +213,21 @@ const sdkOk=i=>sdkVal[i]&&sdkVal[i]===sdkSol[i];
 
 function sdkNewPuzzle(lv){
   if(lv&&sdkLevels[lv])sdkLv=lv;
-  const p=sdkMake(sdkLv);
-  sdkSol=p.sol;sdkVal=p.puz.slice();sdkGiven=p.puz.map(v=>v>0);sdkNotes=new Array(81).fill(0);
+  const q=sdkQ[sdkLv];
+  if(sdkQOk(q)){delete sdkQ[sdkLv];sdkSaveQ();sdkStart(q.p.split('').map(Number),q.s.split('').map(Number));sdkFill();return}
+  if(sdkWork()){
+    // nothing ready for this level yet: show a short "shuffling" state while the worker makes one
+    sdkWaiting=sdkLv;sdkLoading=true;sdkSol=[];sdkVal=new Array(81).fill(0);sdkGiven=new Array(81).fill(false);sdkNotes=new Array(81).fill(0);
+    sdkUndo=[];sdkTouched=false;sdkWon=false;sdkSel=-1;sdkElapsed=0;
+    clearTimeout(sdkWaitT);sdkWaitT=setTimeout(()=>{if(sdkWaiting)sdkMakeNow()},9000);
+    sdkFill();sdkRender();return}
+  const p=sdkMake(sdkLv);sdkStart(p.puz,p.sol);
+}
+function sdkStart(puz,sol){
+  sdkWaiting=null;sdkLoading=false;clearTimeout(sdkWaitT);
+  sdkSol=sol;sdkVal=puz.slice();sdkGiven=puz.map(v=>v>0);sdkNotes=new Array(81).fill(0);
   sdkUndo=[];sdkTouched=false;sdkWon=false;sdkSel=-1;sdkElapsed=0;sdkLastTick=performance.now();sdkSave();
+  if(sdkOpenNow){sdkEl.board.classList.add('sdk-deal');setTimeout(()=>sdkEl.board.classList.remove('sdk-deal'),700);sdkRender()}
 }
 
 /* timer: only counts while this screen is open, the app is in front, and the puzzle isn't solved */
@@ -145,7 +268,7 @@ function sdkPlaceChanges(i,d){
 }
 // alt = long press on the number pad: does the opposite of the Notes switch (pencil in when Notes is off, place when it's on)
 function sdkInput(d,alt){
-  const i=sdkSel;if(sdkWon||i<0||sdkGiven[i]||sdkOk(i))return false;
+  const i=sdkSel;if(sdkLoading||sdkWon||i<0||sdkGiven[i]||sdkOk(i))return false;
   if(sdkNoteMode!==!!alt){if(sdkVal[i])return false;sdkApply([[i,0,sdkNotes[i]^(1<<(d-1))]])}
   else if(sdkVal[i]===d)sdkApply([[i,0,sdkNotes[i]]]);
   else{sdkApply(sdkPlaceChanges(i,d));sdkPopAt=i;if(d!==sdkSol[i])sdkBuzz();else sdkGlowUnits(i)}
@@ -158,16 +281,16 @@ function sdkGlowUnits(i){
     u.forEach((k,n)=>{sdkGlowUntil[k]=now+900;sdkCells[k]&&sdkCells[k].style.setProperty('--sdk-gd',n*40+'ms')})}
 }
 function sdkErase(){
-  const i=sdkSel;if(sdkWon||i<0||sdkGiven[i]||sdkOk(i))return;
+  const i=sdkSel;if(sdkLoading||sdkWon||i<0||sdkGiven[i]||sdkOk(i))return;
   sdkApply([[i,0,0]]);sdkAfter();
 }
 function sdkUndoMove(){
-  if(sdkWon)return;const rec=sdkUndo.pop();if(!rec)return;
+  if(sdkLoading||sdkWon)return;const rec=sdkUndo.pop();if(!rec)return;
   for(let k=rec.length-1;k>=0;k--){const [i,v,n]=rec[k];sdkVal[i]=v;sdkNotes[i]=n}
   sdkSel=rec[0][0];sdkAfter();
 }
 function sdkHint(){
-  if(sdkWon)return;
+  if(sdkLoading||sdkWon)return;
   let i=sdkSel;
   if(i<0||sdkGiven[i]||sdkOk(i)){
     const open=[];for(let k=0;k<81;k++)if(!sdkOk(k))open.push(k);if(!open.length)return;
@@ -230,7 +353,7 @@ function sdkRender(){
   sdkEl.notes.classList.toggle('sdk-on',sdkNoteMode);sdkEl.notesTog.textContent=sdkNoteMode?'On':'Off';
   sdkEl.pad.classList.toggle('sdk-pencil',sdkNoteMode);
   sdkEl.undo.disabled=!sdkUndo.length||sdkWon;
-  sdkEl.board.classList.toggle('sdk-solved',sdkWon);
+  sdkEl.board.classList.toggle('sdk-solved',sdkWon);sdkEl.board.classList.toggle('sdk-loading',sdkLoading);
   sdkHud();
 }
 function sdkHud(){
@@ -299,10 +422,11 @@ function sdkInit(ctx){
     confirm:q('sdkConfirm'),cText:q('sdkCText'),win:q('sdkWin'),wTime:q('sdkWTime'),wBest:q('sdkWBest'),wLevel:q('sdkWLevel'),newHi:q('sdkNewHi'),wLine:q('sdkWLine')};
   const b=sdkStore.get('tg_sudoku_best',{});sdkBest=b&&typeof b==='object'?b:{};
   sdkWins=+sdkStore.get('tg_sudoku_wins',0)||0;
+  const sq=sdkStore.get('tg_sudoku_q',{});if(sq&&typeof sq==='object')for(const l of sdkLevelIds)if(sdkQOk(sq[l]))sdkQ[l]=sq[l];
   sdkBuild();
   q('sdkWinIco').innerHTML=sdkIcon().replace('class="ico"','class="endico"');
 
-  sdkEl.board.addEventListener('click',e=>{const c=e.target.closest('.sdk-cell');if(!c||sdkWon)return;const i=+c.dataset.i;sdkSel=sdkSel===i?-1:i;sdkRender()});
+  sdkEl.board.addEventListener('click',e=>{const c=e.target.closest('.sdk-cell');if(!c||sdkWon||sdkLoading)return;const i=+c.dataset.i;sdkSel=sdkSel===i?-1:i;sdkRender()});
   // number pad: tap = place (or note, if Notes is on); hold ~0.4 s = the other one
   let lpT=0,lpBtn=null,lpFired=false;
   const lpEnd=()=>{clearTimeout(lpT);if(lpBtn)lpBtn.classList.remove('sdk-hold');lpBtn=null};
@@ -348,8 +472,9 @@ function sdkInit(ctx){
 function sdkOpen(){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
   sdkEl.scr.classList.add('on');sdkOpenNow=true;sdkLastTick=performance.now();sdkTipShow();
-  if(!sdkSol.length||sdkWon){sdkEl.win.hidden=true;if(!sdkRestore())sdkNewPuzzle()}
+  if((!sdkSol.length&&!sdkLoading)||sdkWon){sdkEl.win.hidden=true;if(!sdkRestore())sdkNewPuzzle()}
   sdkLayout();sdkRender();
+  setTimeout(()=>{if(sdkOpenNow)sdkFill()},800);
 }
 function sdkClose(){
   if(!sdkOpenNow)return;sdkTick();sdkSave();sdkOpenNow=false;
@@ -364,4 +489,4 @@ function sdkRow(g){
   return{v:w,t:`${w} win${w>1?'s':''}`,s};
 }
 
-const Sdk={init:sdkInit,open:sdkOpen,close:sdkClose,icon:sdkIcon,stats:sdkStats,row:sdkRow,make:sdkMake,solve:sdkSolve};
+const Sdk={init:sdkInit,open:sdkOpen,close:sdkClose,icon:sdkIcon,stats:sdkStats,row:sdkRow,make:sdkMake,solve:sdkSolve,grade:sdkEng.grade,_q:()=>sdkQ};
