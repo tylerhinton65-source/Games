@@ -94,7 +94,7 @@ function sdkMake(lv){
 let sdkStore=null,sdkGo=null,sdkEl={},sdkOpenNow=false,sdkCells=[],sdkPadBtns=[];
 let sdkLv='easy',sdkGiven=[],sdkSol=[],sdkVal=[],sdkNotes=[],sdkUndo=[],sdkTouched=false,sdkWon=false;
 let sdkSel=-1,sdkNoteMode=false,sdkElapsed=0,sdkLastTick=0,sdkPendingLv=null,sdkFlashAt=-1;
-let sdkBest={},sdkWins=0;
+let sdkBest={},sdkWins=0,sdkPopAt=-1,sdkGlowUntil=new Float64Array(81),sdkTipSeen=false;
 
 const sdkFmt=s=>{s=Math.max(0,s|0);const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
 const sdkPick=a=>a[Math.floor(Math.random()*a.length)];
@@ -143,12 +143,19 @@ function sdkPlaceChanges(i,d){
   if(d===sdkSol[i]){const b=1<<(d-1);for(const p of sdkPeers[i])if(!sdkVal[p]&&(sdkNotes[p]&b))ch.push([p,0,sdkNotes[p]&~b])}
   return ch;
 }
-function sdkInput(d){
-  const i=sdkSel;if(sdkWon||i<0||sdkGiven[i]||sdkOk(i))return;
-  if(sdkNoteMode){if(sdkVal[i])return;sdkApply([[i,0,sdkNotes[i]^(1<<(d-1))]])}
+// alt = long press on the number pad: does the opposite of the Notes switch (pencil in when Notes is off, place when it's on)
+function sdkInput(d,alt){
+  const i=sdkSel;if(sdkWon||i<0||sdkGiven[i]||sdkOk(i))return false;
+  if(sdkNoteMode!==!!alt){if(sdkVal[i])return false;sdkApply([[i,0,sdkNotes[i]^(1<<(d-1))]])}
   else if(sdkVal[i]===d)sdkApply([[i,0,sdkNotes[i]]]);
-  else{sdkApply(sdkPlaceChanges(i,d));if(d!==sdkSol[i])sdkBuzz()}
-  sdkAfter();
+  else{sdkApply(sdkPlaceChanges(i,d));sdkPopAt=i;if(d!==sdkSol[i])sdkBuzz();else sdkGlowUnits(i)}
+  sdkAfter();return true;
+}
+// a row, column or box that just got finished gets a quick warm shimmer across it
+function sdkGlowUnits(i){
+  const now=performance.now();
+  for(const u of sdkUnits){if(!u.includes(i)||!u.every(sdkOk))continue;
+    u.forEach((k,n)=>{sdkGlowUntil[k]=now+900;sdkCells[k]&&sdkCells[k].style.setProperty('--sdk-gd',n*40+'ms')})}
 }
 function sdkErase(){
   const i=sdkSel;if(sdkWon||i<0||sdkGiven[i]||sdkOk(i))return;
@@ -168,7 +175,7 @@ function sdkHint(){
     const left=k=>{let m=511;for(const p of sdkPeers[k])if(sdkOk(p))m&=~(1<<(sdkVal[p]-1));return sdkPop[m]};
     const low=Math.min(...open.map(left));i=sdkPick(open.filter(k=>left(k)===low));
   }
-  sdkApply(sdkPlaceChanges(i,sdkSol[i]));sdkSel=i;sdkFlashAt=i;sdkAfter();
+  sdkApply(sdkPlaceChanges(i,sdkSol[i]));sdkSel=i;sdkFlashAt=i;sdkGlowUnits(i);sdkAfter();
 }
 function sdkBuzz(){try{navigator.vibrate&&navigator.vibrate([20,30,20])}catch(e){}}
 function sdkAfter(){
@@ -199,7 +206,7 @@ function sdkBuild(){
 }
 function sdkRender(){
   if(!sdkOpenNow)return;
-  const sel=sdkSel,sv=sel>=0?sdkVal[sel]:0;
+  const sel=sdkSel,sv=sel>=0?sdkVal[sel]:0,now=performance.now();
   const done=new Array(10).fill(0);for(let i=0;i<81;i++)if(sdkOk(i))done[sdkVal[i]]++;
   for(let i=0;i<81;i++){
     const c=sdkCells[i],v=sdkVal[i];
@@ -208,7 +215,8 @@ function sdkRender(){
     if(i===sel)cls+=' sdk-sel';
     else if(sv&&v===sv)cls+=' sdk-same';
     else if(sel>=0&&(sdkR[i]===sdkR[sel]||sdkC[i]===sdkC[sel]||sdkB[i]===sdkB[sel]))cls+=' sdk-peer';
-    if(i===sdkFlashAt)cls+=' sdk-flash';
+    if(i===sdkFlashAt)cls+=' sdk-flash';else if(i===sdkPopAt)cls+=' sdk-pop';
+    if(sdkGlowUntil[i]>now)cls+=' sdk-glow';
     if(c.className!==cls)c.className=cls;
     let h;
     if(v)h=`<span class="sdk-v">${v}</span>`;
@@ -216,7 +224,7 @@ function sdkRender(){
     else h='';
     if(c._h!==h){c.innerHTML=h;c._h=h}
   }
-  sdkFlashAt=-1;
+  sdkFlashAt=-1;sdkPopAt=-1;
   sdkPadBtns.forEach((b,k)=>{const d=k+1,left=9-done[d];b.classList.toggle('sdk-done',left<=0);b.disabled=left<=0;
     b.classList.toggle('sdk-pick',!!sv&&sv===d);b.querySelector('small').textContent=left>0?left:''});
   sdkEl.notes.classList.toggle('sdk-on',sdkNoteMode);sdkEl.notesTog.textContent=sdkNoteMode?'On':'Off';
@@ -241,6 +249,10 @@ function sdkLayout(){
   sdkEl.board.style.setProperty('--sdk-cs',(s/9)+'px');
   sdkEl.below.style.width=s+'px';
 }
+
+// one-time tip about holding a number; goes away for good once a hold is used
+function sdkTipDone(){if(sdkTipSeen)return;sdkTipSeen=true;sdkStore.set('tg_sudoku_tip',true);if(sdkEl.tip){sdkEl.tip.hidden=true;sdkLayout()}}
+function sdkTipShow(){if(sdkEl.tip)sdkEl.tip.hidden=sdkTipSeen}
 
 /* ---------- new game / level switch ---------- */
 const sdkInProgress=()=>!sdkWon&&sdkSol.length&&sdkTouched;
@@ -288,10 +300,22 @@ function sdkInit(ctx){
   q('sdkWinIco').innerHTML=sdkIcon().replace('class="ico"','class="endico"');
 
   sdkEl.board.addEventListener('click',e=>{const c=e.target.closest('.sdk-cell');if(!c||sdkWon)return;const i=+c.dataset.i;sdkSel=sdkSel===i?-1:i;sdkRender()});
-  sdkEl.pad.addEventListener('click',e=>{const b=e.target.closest('.sdk-num');if(b)sdkInput(+b.dataset.d)});
+  // number pad: tap = place (or note, if Notes is on); hold ~0.4 s = the other one
+  let lpT=0,lpBtn=null,lpFired=false;
+  const lpEnd=()=>{clearTimeout(lpT);if(lpBtn)lpBtn.classList.remove('sdk-hold');lpBtn=null};
+  sdkEl.pad.addEventListener('pointerdown',e=>{const b=e.target.closest('.sdk-num');if(!b||b.disabled)return;
+    lpEnd();lpFired=false;lpBtn=b;b.classList.add('sdk-hold');
+    lpT=setTimeout(()=>{lpFired=true;const d=+b.dataset.d;lpEnd();
+      if(sdkInput(d,true)){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+        b.classList.remove('sdk-held');void b.offsetWidth;b.classList.add('sdk-held');sdkTipDone()}},400)});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>sdkEl.pad.addEventListener(t,lpEnd));
+  sdkEl.pad.addEventListener('contextmenu',e=>e.preventDefault());
+  sdkEl.pad.addEventListener('click',e=>{const b=e.target.closest('.sdk-num');if(!b)return;if(lpFired){lpFired=false;return}sdkInput(+b.dataset.d)});
+  sdkEl.pad.addEventListener('animationend',e=>e.target.classList&&e.target.classList.remove('sdk-held'));
   sdkEl.undo.onclick=sdkUndoMove;
   sdkEl.erase.onclick=sdkErase;
   sdkEl.notes.onclick=()=>{sdkNoteMode=!sdkNoteMode;sdkRender()};
+  sdkEl.tip=q('sdkTip');sdkTipSeen=!!sdkStore.get('tg_sudoku_tip',false);
   sdkEl.hint.onclick=sdkHint;
   sdkEl.seg.addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b&&b.dataset.lv!==sdkLv)sdkAsk(b.dataset.lv)});
   q('sdkBack').onclick=()=>{sdkTick();sdkSave();sdkGo('')};
@@ -320,7 +344,7 @@ function sdkInit(ctx){
 }
 function sdkOpen(){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
-  sdkEl.scr.classList.add('on');sdkOpenNow=true;sdkLastTick=performance.now();
+  sdkEl.scr.classList.add('on');sdkOpenNow=true;sdkLastTick=performance.now();sdkTipShow();
   if(!sdkSol.length||sdkWon){sdkEl.win.hidden=true;if(!sdkRestore())sdkNewPuzzle()}
   sdkLayout();sdkRender();
 }

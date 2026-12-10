@@ -1,5 +1,5 @@
 // Tyler's Games offline cache. Bump VERSION whenever you upload new files.
-const VERSION = 'tylers-games-v125';
+const VERSION = 'tylers-games-v126';
 const FILES = ['./', './index.html', './gatedash.html', './swamp.html', './chess.html', './checkers.html', './connect4.html', './uno.html', './copter.html', './pool.html', './hockey.html', './clearland.html', './climb.html', './fireside.html', './fireside-words.js', './fireside-defs.js', './swamp-music.js', './swamp-beach.js', './swamp-jungle.js', './swamp-volcano.js', './games/sudoku.js', './games/sudoku.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

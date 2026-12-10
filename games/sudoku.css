@@ -55,4 +55,19 @@
 .sdk-num.sdk-pick{background:#ffd9a6}
 .sdk-pad.sdk-pencil .sdk-num{background:#e4ecfa;color:#2f6fd6}
 .sdk-num.sdk-done{opacity:.25;box-shadow:none}
-@media (prefers-reduced-motion:reduce){.sdk-flash,#sdkBoard.sdk-solved .sdk-cell{animation:none}}
+/* long press: a pencil-blue fill rises while you hold, then a quick bounce when the note goes in */
+.sdk-num{overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.sdk-num>*{position:relative;z-index:1}
+.sdk-num::after{content:'';position:absolute;left:0;right:0;bottom:0;height:0;background:#bcd2f7;pointer-events:none}
+.sdk-pad.sdk-pencil .sdk-num::after{background:#fbf8f1}
+.sdk-num.sdk-hold::after{animation:sdkfill .4s linear .12s forwards}
+@keyframes sdkfill{from{height:0}to{height:100%}}
+.sdk-num.sdk-held{animation:sdkheld .3s ease}
+@keyframes sdkheld{40%{transform:scale(1.12)}}
+.sdk-tip{text-align:center;font-size:12px;font-weight:800;opacity:.6;margin-top:-2px}
+/* placed number pops in; a finished row/column/box shimmers */
+.sdk-pop .sdk-v{animation:sdkpop .25s ease}
+@keyframes sdkpop{0%{transform:scale(.4);opacity:.3}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.sdk-glow{animation:sdkglow .6s ease both;animation-delay:var(--sdk-gd,0ms)}
+@keyframes sdkglow{45%{background:#ffe2b5;box-shadow:inset 0 0 0 2px #ffb357}}
+@media (prefers-reduced-motion:reduce){.sdk-flash,.sdk-glow,.sdk-pop .sdk-v,.sdk-num.sdk-held,#sdkBoard.sdk-solved .sdk-cell{animation:none}}
