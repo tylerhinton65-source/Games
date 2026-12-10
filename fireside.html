@@ -192,7 +192,7 @@ const PREM=new Array(225).fill('');
   put('DW',[[1,5],[1,9],[3,7],[5,1],[5,13],[7,3],[7,11],[9,1],[9,13],[11,7],[13,5],[13,9]]);
   put('DL',[[1,2],[1,12],[2,1],[2,4],[2,10],[2,13],[4,2],[4,6],[4,8],[4,12],[6,4],[6,10],[8,4],[8,10],[10,2],[10,6],[10,8],[10,12],[12,1],[12,4],[12,10],[12,13],[13,2],[13,12]]);})();
 const LBL={TW:'3W',DW:'2W',TL:'3L',DL:'2L'};
-const OPP={easy:{name:'Benji',em:'🐶',lv:'Easy',d:'Plays everyday words'},medium:{name:'Gator',em:'🐊',lv:'Medium',d:'A solid word player'},hard:{name:'Owl',em:'🦉',lv:'Hard',d:'Knows all the tricky words'}};
+const OPP={easy:{name:'Bandit',em:'🦝',lv:'Easy',d:'A sneaky raccoon who plays everyday words'},medium:{name:'Gator',em:'🐊',lv:'Medium',d:'A solid word player'},hard:{name:'Owl',em:'🦉',lv:'Hard',d:'Knows all the tricky words'}};
 
 // ---------- game state ----------
 let G=null;          // saved game
@@ -289,7 +289,7 @@ function chooseMove(moves,lv){
   if(lv==='hard')return moves[0];
   if(lv==='medium'){const n=Math.max(1,Math.ceil(moves.length*.12));return moves[Math.random()*Math.min(n,6)|0]}
   // easy: something in the middle of the pack, kept modest
-  const lo=Math.floor(moves.length*.12),hi=Math.max(lo+1,Math.floor(moves.length*.4));
+  const lo=Math.floor(moves.length*.2),hi=Math.max(lo+1,Math.floor(moves.length*.5));
   const pool=moves.slice(lo,hi).filter(m=>m.pl.length<=5);const pick=pool.length?pool:moves.slice(lo,hi);
   return pick[Math.random()*pick.length|0]}
 
