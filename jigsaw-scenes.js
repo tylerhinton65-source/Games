@@ -345,7 +345,53 @@ const JG_SCENES=(()=>{
     return open(defs,b+sf);
   }
 
+  /* ---------- 9. Red Rock Desert (drawn from Tyler's photos: striped sandstone domes, silver sagebrush, wispy sky) ---------- */
+  function redrock(){
+    const R=rng(99);
+    const lumpy=(pts,close)=>{let d=`M${r1(pts[0][0])} ${r1(pts[0][1])}`;for(let i=1;i<pts.length-1;i++){const [x,y]=pts[i],[nx,ny]=pts[i+1];d+=`Q${r1(x)} ${r1(y)} ${r1((x+nx)/2)} ${r1((y+ny)/2)}`}const l=pts[pts.length-1];return d+`L${r1(l[0])} ${r1(l[1])}`+(close?'Z':'')};
+    const jit=(pts,a)=>pts.map(([x,y],i)=>i===0||i===pts.length-1?[x,y]:[x+(R()-.5)*a,y+(R()-.5)*a]);
+    const defs=lin('sk',[[0,'#3a68b4'],[.45,'#6f97d2'],[.7,'#b9cde9']])
+      +`<filter id="wb" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter><filter id="wb2" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="1.3"/></filter>`
+      +lin('dm',[[0,'#c56a45'],[.6,'#aa4f33'],[1,'#8a3a26']],1,0)+lin('cl',[[0,'#b05a40'],[1,'#8e4130']])
+      +lin('bo',[[0,'#e58a55'],[1,'#b9532f']])+lin('sd',[[0,'#d98050'],[1,'#c9663c']])+lin('sh',[[0,'#000',0],[.6,'#000',0],[1,'#2a0c06',.35]],1,0);
+    let b=`<rect width="300" height="400" fill="url(#sk)"/>`;
+    let ci='';for(let i=0;i<34;i++){const x=R()*340-20,y=R()*150+4,w=24+R()*56;ci+=`<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(w)}" ry="${r1(3+R()*5)}" fill="#fff" opacity="${r1(.14+R()*.3)}" transform="rotate(${r1(-30+R()*16)} ${r1(x)} ${r1(y)})"/>`}
+    b+=`<g filter="url(#wb)">${ci}</g>`;
+    let c2='';for(let i=0;i<40;i++){const x=R()*300,y=R()*160;c2+=`<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(10+R()*18)}" ry="${r1(2+R()*2.5)}" fill="#fff" opacity="${r1(.2+R()*.3)}" transform="rotate(${r1(-26+R()*10)} ${r1(x)} ${r1(y)})"/>`}b+=`<g filter="url(#wb2)">${c2}</g>`;
+    // hazy back ridge
+    b+=`<path d="${lumpy(jit([[0,220],[30,196],[60,204],[96,186],[140,194],[180,182],[220,190],[262,178],[300,186],[300,250]],8))}L0 250Z" fill="#a0605a" opacity=".7"/>`;
+    // striped mass: outline + wavy bands clipped inside
+    let cid=0;
+    const mass=(outline,top,bot,fill,cream)=>{cid++;const d=lumpy(outline,true);let s=`<clipPath id="rk${cid}"><path d="${d}"/></clipPath><path d="${d}" fill="${fill}"/><g clip-path="url(#rk${cid})">`;
+      for(let y=top;y<bot;y+=4+R()*5){let p=`M-10 ${r1(y)}`;for(let x=10;x<=320;x+=20)p+=`L${x} ${r1(y+Math.sin(x/40+y)*2.4+(R()-.5)*2.6-(x-150)*.03)}`;
+        const k=R(),cr=Math.abs(y-cream)<14&&k<.75;s+=`<path d="${p}" stroke="${cr?'#f1e2d2':k<.5?'#6e2a1c':'#d98a62'}" stroke-width="${r1(cr?2.5+R()*3:.8+R()*1.4)}" fill="none" opacity="${r1(cr?.5+R()*.25:.22+R()*.2)}"/>`}
+      for(let i=0;i<16;i++){const x=R()*300,y=top+R()*(bot-top);s+=`<path d="M${r1(x)} ${r1(y)}q${r1(8+R()*8)} ${r1(-6-R()*4)} ${r1(18+R()*10)} ${r1(-4-R()*4)}" stroke="#5e2418" stroke-width=".9" fill="none" opacity=".3"/>`}
+      for(let i=0;i<12;i++){const x=R()*300;s+=`<path d="M${r1(x)} ${top-10}Q${r1(x+(R()-.5)*14)} ${r1((top+bot)/2)} ${r1(x+(R()-.5)*10)} ${bot}" stroke="#4e1c12" stroke-width="${r1(.8+R()*.8)}" fill="none" opacity=".22"/>`}
+      return s+`<rect x="0" y="0" width="300" height="400" fill="url(#sh)"/></g>`};
+    b+=mass(jit([[176,280],[184,232],[200,212],[232,200],[262,196],[290,198],[300,202],[300,280]],10),190,282,'url(#cl)',236);
+    b+=mass(jit([[14,284],[22,236],[40,200],[70,176],[104,164],[140,162],[172,170],[196,194],[210,232],[216,284]],12),158,286,'url(#dm)',214);
+    // rounded boulders
+    const blob=(x,y,w,h)=>{const d=lumpy(jit([[x-w,y],[x-w*1.02,y-h*.55],[x-w*.7,y-h*.95],[x-w*.1,y-h*1.05],[x+w*.5,y-h*.95],[x+w*.95,y-h*.6],[x+w,y]],w*.15),true);
+      let s=`<path d="${d}" fill="url(#bo)"/>`;for(let i=1;i<4;i++)s+=`<path d="M${r1(x-w*.85)} ${r1(y-h*i*.24)}Q${r1(x)} ${r1(y-h*i*.24-h*.12)} ${r1(x+w*.85)} ${r1(y-h*i*.24+2)}" stroke="#7e3322" stroke-width="1" fill="none" opacity=".35"/>`;
+      return s+`<path d="M${r1(x-w*.6)} ${r1(y-h*.85)}Q${r1(x-w*.1)} ${r1(y-h*1.02)} ${r1(x+w*.3)} ${r1(y-h*.92)}" stroke="#ffc59a" stroke-width="2" fill="none" opacity=".5" stroke-linecap="round"/>`};
+    b+=blob(118,288,44,40)+blob(54,290,28,24)+blob(254,288,44,36)+blob(190,292,22,16);
+    const jun=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0V-4" stroke="#4a3220" stroke-width="2"/><circle cx="-4" cy="-8" r="5" fill="#2f4a32"/><circle cx="3" cy="-11" r="6" fill="#3d5c3c"/><circle cx="6" cy="-6" r="4.5" fill="#2f4a32"/><circle cx="0" cy="-15" r="4" fill="#46683f"/></g>`;
+    b+=jun(156,284,1.1)+jun(228,276,1)+jun(286,282,1.3)+jun(28,284,.9)+jun(86,268,.7)+jun(206,262,.6);
+    b+=`<path d="M0 400V284Q150 272 300 284V400Z" fill="url(#sd)"/>`;
+    for(let i=0;i<60;i++)b+=`<ellipse cx="${r1(R()*300)}" cy="${r1(290+R()*110)}" rx="${r1(2+R()*5)}" ry="${r1(.6+R())}" fill="#b5542e" opacity=".35"/>`;
+    // silver sagebrush clumps
+    const cols=['#596158','#717a70','#8b9389','#a3aaa0','#bbc1b6','#d3d8cc'];
+    const sage=(x,y,s)=>{const w=14*s,h=11*s;let t=`<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(w*1.05)}" ry="${r1(h*.3)}" fill="#7a3418" opacity=".3"/><ellipse cx="${r1(x)}" cy="${r1(y-h*.4)}" rx="${r1(w*.9)}" ry="${r1(h*.55)}" fill="#59605a"/>`;
+      const n=Math.round(26+40*s);for(let k=0;k<n;k++){const a=Math.PI*(1+R()),r=Math.sqrt(R());const cx=x+Math.cos(a)*w*r,cy=y-h*.35+Math.sin(a)*h*r*.9;
+        const lv=Math.min(5,Math.max(0,Math.round((y-cy)/h*3.4+R()*2.4-.6)));t+=`<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1((1.3+R()*1.5)*s)}" fill="${cols[lv]}"/>`}
+      for(let j=0;j<4;j++){const xx=x+(R()-.5)*w;t+=`<path d="M${r1(xx)} ${r1(y)}l${r1((R()-.5)*6*s)} ${r1(-6*s)}" stroke="#4a4440" stroke-width="${r1(.7*s)}" opacity=".6"/>`}
+      return t};
+    let sg='';[[294,.32,10],[304,.45,13],[318,.62,17],[336,.85,22],[360,1.15,29],[392,1.6,38]].forEach(([y,s,step])=>{for(let x=-8+R()*step;x<314;x+=step*(.55+R()*.8)){if(R()<.18)continue;sg+=sage(x,y+(R()-.5)*14,s*(.65+R()*.6))}});
+    return open(defs,b+sg);
+  }
+
   return [
+    {id:'redrock',name:'Red Rock Desert',svg:redrock},
     {id:'canyon',name:'Canyon Sunset',svg:canyon},
     {id:'campfire',name:'Campfire Night',svg:campfire},
     {id:'cabin',name:'Snowy Cabin',svg:cabin},
