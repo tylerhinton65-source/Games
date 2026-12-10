@@ -1197,8 +1197,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
     <span class="tb" style="visibility:hidden" aria-hidden="true">‹ Menu</span>
   </div>
   <div class="pboard">
-    <div class="pstat"><small>⏱ Time</small><b id="sdkTime">0:00</b></div>
-    <div class="pstat hi"><small>🏆 Best</small><b id="sdkBest">–</b></div>
+    <div class="pstat sdk-stat"><small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Time</small><b id="sdkTime">0:00</b></div>
+    <div class="pstat hi sdk-stat"><small><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3h10v1.6h3.2V7a4.2 4.2 0 0 1-4.3 4.2 5 5 0 0 1-2.6 2.6v2.6H16V20H8v-3.6h2.7v-2.6a5 5 0 0 1-2.6-2.6A4.2 4.2 0 0 1 3.8 7V4.6H7zm-1.4 3.4V7c0 1 .6 1.9 1.5 2.2a6 6 0 0 1-.1-1.1V6.4zm12.8 0h-1.4v1.7c0 .4 0 .8-.1 1.1.9-.3 1.5-1.2 1.5-2.2z"/></svg>Best</small><b id="sdkBest">-:--</b></div>
     <button class="pnew" id="sdkNew">New Game</button>
   </div>
   <div class="sdk-seg" id="sdkSeg">
@@ -1212,10 +1212,10 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   <div id="sdkBelow">
     <div class="sdk-pad" id="sdkPad"></div>
     <div class="sdk-tools">
-      <button class="sdk-tool" id="sdkUndo"><span>↶</span>Undo</button>
-      <button class="sdk-tool" id="sdkErase"><span>⌫</span>Erase</button>
-      <button class="sdk-tool" id="sdkNotes"><em id="sdkNotesTog">Off</em><span>✏️</span>Notes</button>
-      <button class="sdk-tool" id="sdkHint"><span>💡</span>Hint</button>
+      <button class="sdk-tool" id="sdkUndo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.5 4.2 3 9.6l6.5 5.4v-3.4c4.4-.3 7.7 1.4 10.4 5.6-.8-5.7-4.3-9.5-10.4-9.9V4.2z"/></svg>Undo</button>
+      <button class="sdk-tool" id="sdkErase"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.3 3.7a2.2 2.2 0 0 1 3.1 0l3 3a2.2 2.2 0 0 1 0 3.1l-8.6 8.6H7.4l-3.8-3.8a2.2 2.2 0 0 1 0-3.1z"/><rect x="12.5" y="18.4" width="8.5" height="2.2" rx="1.1" fill="currentColor"/></svg>Erase</button>
+      <button class="sdk-tool" id="sdkNotes"><em id="sdkNotesTog">Off</em><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.2 4.2a2.2 2.2 0 0 1 3.1 0l1.5 1.5a2.2 2.2 0 0 1 0 3.1L9.4 19.2 4 20.5l1.3-5.4z"/></svg>Notes</button>
+      <button class="sdk-tool sdk-hintb" id="sdkHint"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.3a6.8 6.8 0 0 0-4 12.3c.5.4.9 1 .9 1.7v.7h6.2v-.7c0-.7.4-1.3.9-1.7A6.8 6.8 0 0 0 12 2.3z"/><path fill="currentColor" d="M9 18.6h6v1.1a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/></svg>Hint</button>
     </div>
     <div class="sdk-tip" id="sdkTip" hidden>Tip: hold a number to pencil it in</div>
   </div>

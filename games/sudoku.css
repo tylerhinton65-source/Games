@@ -2,13 +2,28 @@
 #sdk .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,26,44,.92) 0%,rgba(14,30,44,.82) 60%,rgba(12,34,42,.7) 100%);pointer-events:none}
 .sdk-seg{position:relative;display:flex;gap:4px;margin:8px 10px 0;padding:4px;border-radius:14px;background:rgba(255,255,255,.08)}
 .sdk-seg button{flex:1;border:0;border-radius:11px;padding:7px 0;font-weight:900;font-size:14px;background:none;opacity:.75}
-.sdk-seg button.sdk-on{background:rgba(255,255,255,.2);opacity:1}
-#sdkWrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,3vh,26px);padding:10px 8px 14px} /* board + tools sit together in the middle (no big gap on tall phones) */
+#sdk{--sdk-lv:#5fd3a8;--sdk-lv-ink:#06301f}
+#sdk[data-lv=medium]{--sdk-lv:#ffc15a;--sdk-lv-ink:#3a2200}
+#sdk[data-lv=hard]{--sdk-lv:#ff7f6e;--sdk-lv-ink:#3d0a04}
+#sdk[data-lv=expert]{--sdk-lv:#b495ff;--sdk-lv-ink:#1e0d48}
+.sdk-seg button{position:relative;transition:background-color .2s,color .2s}
+.sdk-seg button::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--c)}
+.sdk-seg [data-lv=easy]{--c:#5fd3a8}.sdk-seg [data-lv=medium]{--c:#ffc15a}.sdk-seg [data-lv=hard]{--c:#ff7f6e}.sdk-seg [data-lv=expert]{--c:#b495ff}
+.sdk-seg button.sdk-on{background:var(--c);color:var(--sdk-lv-ink);opacity:1;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.sdk-seg button.sdk-on::before{background:var(--sdk-lv-ink);opacity:.55}
+#sdkSub{color:var(--sdk-lv);opacity:1}
+/* Time / Best: drawn icons instead of emoji, so both boxes line up the same on every phone */
+#sdk .sdk-stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 10px}
+#sdk .sdk-stat small{display:flex;align-items:center;gap:4px;line-height:1}
+#sdk .sdk-stat small svg{width:12px;height:12px;flex:none}
+#sdk .sdk-stat.hi small svg{color:#ffd166}
+#sdk .sdk-stat b{line-height:1}
+#sdkWrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;padding:14px 8px 18px} /* board sits right under the difficulty bar; spare height falls to the bottom, where the campsite art shows */ /* board + tools sit together in the middle (no big gap on tall phones) */
 #sdkWin{align-items:center}
 
 /* board: 3x3 boxes with thick navy lines between them, thin warm lines between cells */
 #sdkBoard{--sdk-cs:40px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:3px;padding:3px;border-radius:12px;
-  background:#22304f;box-shadow:0 14px 30px rgba(0,0,0,.45);touch-action:manipulation}
+  background:#22304f;box-shadow:0 0 0 2px color-mix(in srgb,var(--sdk-lv) 55%,transparent),0 14px 30px rgba(0,0,0,.45);touch-action:manipulation;transition:box-shadow .3s}
 .sdk-box{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:1px;background:#c9c1b2;overflow:hidden}
 .sdk-box:nth-child(1){border-top-left-radius:9px}.sdk-box:nth-child(3){border-top-right-radius:9px}
 .sdk-box:nth-child(7){border-bottom-left-radius:9px}.sdk-box:nth-child(9){border-bottom-right-radius:9px}
@@ -38,16 +53,18 @@
 #sdkBelow{position:relative;flex:none;display:flex;flex-direction:column;gap:8px;max-width:100%}
 #sdkBoard{flex:none}
 .sdk-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.sdk-tool{position:relative;border:0;border-radius:14px;padding:7px 0 6px;background:rgba(255,255,255,.12);font-weight:800;font-size:12px;line-height:1.1;
-  display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,.22)}
-.sdk-tool>span{font-size:19px;line-height:1}
+.sdk-tool{position:relative;border:0;border-radius:14px;padding:calc(7px + var(--sdk-kx,0px)*.25) 0 calc(6px + var(--sdk-kx,0px)*.25);
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.08));font-weight:800;font-size:12px;line-height:1.1;color:#fbf8f1;
+  display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 12px rgba(0,0,0,.22);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sdk-tool svg{width:22px;height:22px}
+.sdk-hintb svg{color:#ffd166}
 .sdk-tool:active{transform:scale(.95)}
 .sdk-tool:disabled{opacity:.35}
 .sdk-tool em{position:absolute;top:2px;right:3px;font-style:normal;font-size:9px;font-weight:900;border-radius:999px;padding:1px 5px;background:rgba(255,255,255,.18)}
-.sdk-tool.sdk-on{background:#ffb357;color:#2a1a00}
+.sdk-tool.sdk-on{background:#ffb357;color:#2a1a00;box-shadow:0 4px 14px rgba(255,179,87,.35)}
 .sdk-tool.sdk-on em{background:#2a1a00;color:#ffb357}
 .sdk-pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
-.sdk-num{position:relative;border:0;border-radius:12px;padding:6px 0 4px;background:#fbf8f1;color:#1d2b4f;box-shadow:0 3px 0 rgba(0,0,0,.25);
+.sdk-num{position:relative;border:0;border-radius:12px;padding:calc(6px + var(--sdk-kx,0px)*.5) 0 calc(4px + var(--sdk-kx,0px)*.5);background:#fbf8f1;color:#1d2b4f;box-shadow:0 3px 0 rgba(0,0,0,.25);
   display:flex;flex-direction:column;align-items:center;line-height:1;min-width:0;transition:opacity .2s}
 .sdk-num b{font-size:clamp(20px,6.4vw,28px);font-weight:900}
 .sdk-num small{font-size:9px;font-weight:800;opacity:.5;min-height:9px;margin-top:1px}

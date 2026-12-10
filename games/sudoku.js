@@ -235,16 +235,19 @@ function sdkRender(){
 }
 function sdkHud(){
   sdkEl.time.textContent=sdkFmt(sdkElapsed);
-  sdkEl.best.textContent=sdkBest[sdkLv]?sdkFmt(sdkBest[sdkLv]):'–';
-  sdkEl.sub.textContent=sdkLevels[sdkLv].name;
+  sdkEl.best.textContent=sdkBest[sdkLv]?sdkFmt(sdkBest[sdkLv]):'-:--';
+  sdkEl.sub.textContent=sdkLevels[sdkLv].name;sdkEl.scr.dataset.lv=sdkLv;
   sdkEl.seg.querySelectorAll('button').forEach(b=>b.classList.toggle('sdk-on',b.dataset.lv===sdkLv));
 }
 function sdkLayout(){
   if(!sdkOpenNow)return;
   // the board takes whatever room is left after the tools and number pad (which sit right under it)
-  const r=sdkEl.wrap.getBoundingClientRect(),cs=getComputedStyle(sdkEl.wrap);
+  const w=sdkEl.wrap;w.style.setProperty('--sdk-kx','0px');
+  const r=w.getBoundingClientRect(),cs=getComputedStyle(w);
   const padY=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.rowGap||0);
-  const s=Math.max(200,Math.floor(Math.min(r.width-16,r.height-padY-sdkEl.below.offsetHeight,560)));
+  const avail=r.height-padY,s=Math.max(200,Math.floor(Math.min(r.width-16,avail-sdkEl.below.offsetHeight,560)));
+  // on tall phones, give some of the spare height to bigger number keys and tool buttons (easier to hit, less empty space)
+  const spare=avail-sdkEl.below.offsetHeight-s;w.style.setProperty('--sdk-kx',Math.max(0,Math.min(12,spare*.2))+'px');
   sdkEl.board.style.width=sdkEl.board.style.height=s+'px';
   sdkEl.board.style.setProperty('--sdk-cs',(s/9)+'px');
   sdkEl.below.style.width=s+'px';
