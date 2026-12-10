@@ -1847,7 +1847,24 @@ $('#tiles').addEventListener('click',e=>{
 $('#mShelf').addEventListener('click',e=>{
   const c=e.target.closest('[data-cat]');if(c){menuCat=c.dataset.cat;store.set('tg_menu_cat',menuCat);const x=$('#mShelf .chips').scrollLeft;renderTiles();$('#mShelf .chips').scrollLeft=x;return}
   const b=e.target.closest('[data-game]');if(b)go(b.dataset.game)});
+// Android has a system Back button/gesture. With no back-history it would close the whole app from inside a game,
+// so on Android opening a game adds ONE history entry ("guard"); Back pops it and returns to the menu, and Back on the menu exits.
+// iPhone keeps the old behavior (no back-history), so an accidental edge swipe can't back out of a game there.
+const ANDROID=/Android/i.test(navigator.userAgent);
+const BASE_URL=()=>location.pathname+location.search;
+const hasGuard=()=>!!(history.state&&history.state.tgGuard);
+let backingOut=false; // true while go('') is popping the guard itself (‹ Menu button)
 function go(id){
+  if(ANDROID){
+    try{
+      if(id){
+        if(hasGuard())history.replaceState({tgGuard:1},'',BASE_URL()+'#'+id);
+        else{history.replaceState(null,'',BASE_URL());history.pushState({tgGuard:1},'',BASE_URL()+'#'+id)}
+      }else if(hasGuard()){backingOut=true;history.back();return} // popstate below shows the menu
+      else history.replaceState(null,'',BASE_URL());
+    }catch(e){}
+    route(id);return;
+  }
   // replaceState (not location.hash=) so opening a game adds no back-history: an accidental edge swipe can't back out of a game
   try{ history.replaceState(null,'',location.pathname+location.search+(id?'#'+id:'')) }catch(e){}
   route(id);
@@ -1858,7 +1875,19 @@ function route(id){
   Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();Copter.close();Pool.close();HockeyM.close();Land.close();Sdk.close();Climb.close();FwM.close();JgM.close();
   if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='fireside')FwM.open();else if(id==='jigsaw')JgM.open();else if(id==='scores')HS.open();else showMenu();
 }
-window.addEventListener('hashchange',()=>route());
+window.addEventListener('hashchange',()=>{if(!ANDROID)route()});
+window.addEventListener('popstate',()=>{
+  if(!ANDROID||hasGuard())return;
+  if(backingOut){backingOut=false;route('');return}
+  // System Back from inside a game: let a frame game save the way its own ‹ button does, then show the menu
+  const fr=document.querySelector('.screen.on iframe');
+  try{const w=fr&&fr.contentWindow;if(w&&typeof w.goHome==='function'){w.goHome();return}}catch(e){}
+  route('');
+});
+// Android: if the app starts inside a game (reloaded mid-game), put the guard back so Back still returns to the menu
+if(ANDROID&&location.hash.length>1&&!hasGuard()){try{const h=location.hash;history.replaceState(null,'',BASE_URL());history.pushState({tgGuard:1},'',BASE_URL()+h)}catch(e){}}
+// Frame games load with location.replace so they add no back-history (fr.src= adds an entry each time, and Back would blank the game)
+function frSet(fr,url){try{fr.contentWindow.location.replace(url)}catch(e){fr.src=url}}
 $('#mScroll').addEventListener('scroll',e=>$('#menu').classList.toggle('mscrolled',e.target.scrollTop>6),{passive:true});
 
 /* ================= SOLITAIRE ================= */
@@ -4966,8 +4995,8 @@ const Gate=(()=>{
     stats(){const b=top(data());return b?`Best ${b.toLocaleString()}`:'New!'},
     row(g){const d=g('gatedash.v2',null)||{};const b=top(d);return b?{v:b,t:b.toLocaleString(),s:d.best?`${d.best} gate${d.best>1?'s':''} best run`:''}:null},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='gatedash.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'} // unloading stops its game loop
+      frSet(fr,'gatedash.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')} // unloading stops its game loop
   };
 })();
 
@@ -4979,8 +5008,8 @@ const Swamp=(()=>{
     stats(){const b=store.get('swamp_best',null);return b&&b.score?`Best ${b.score.toLocaleString()}`:'New!'},
     row(g){const b=g('swamp_best',null);return b&&b.score?{v:b.score,t:b.score.toLocaleString(),s:b.wave?`wave ${b.wave} best`:''}:null},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='swamp.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'swamp.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
@@ -4996,8 +5025,8 @@ const C4M=(()=>{
     stats(){const d=store.get('tg_c4',null),n=w(d),p=d&&d.sc?['easy','medium','hard'].reduce((a,k)=>a+(d.sc[k]||[]).reduce((x,y)=>x+(y|0),0),0):0;return n?`${n} win${n>1?'s':''}`:p?`${p} played`:'New!'},
     row(g){const d=g('tg_c4',null),n=w(d);if(!n)return null;const h=(d.sc.hard||[0])[0]|0;return{v:n*1000+h,t:`${n} win${n>1?'s':''}`,s:h?`${h} vs Hard`:''}},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='connect4.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'connect4.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
@@ -5010,8 +5039,8 @@ const Pool=(()=>{
     stats(){const d=store.get('tg_pool',null),n=w(d),p=d&&d.sc?['easy','medium','hard'].reduce((a,k)=>a+(d.sc[k]||[]).reduce((x,y)=>x+(y|0),0),0):0;return n?`${n} win${n>1?'s':''}`:p?`${p} played`:'New!'},
     row(g){const d=g('tg_pool',null),n=w(d);if(!n)return null;const h=(d.sc.hard||[0])[0]|0;return{v:n*1000+h,t:`${n} win${n>1?'s':''}`,s:h?`${h} vs Hard`:''}},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='pool.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'pool.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
@@ -5024,8 +5053,8 @@ const Land=(()=>{
     stats(){const b=bests((k,d)=>store.get(k,d)),m=Math.max(...b);return m?`Best ${m} landed`:'New!'},
     row(g){const b=bests(g),m=Math.max(...b);if(!m)return null;const i=b.indexOf(m);return{v:m,t:`${m} landed`,s:['Mountain','Lake Town','City Airport','International','Air Base'][i]}/* short names so the small line fits */},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='clearland.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'clearland.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
@@ -5037,8 +5066,8 @@ const Copter=(()=>{
     stats(){const d=store.get('tg_copter',null);return d&&d.best?`Best ${d.best.toLocaleString()} m`:'New!'},
     row(g){const d=g('tg_copter',null);return d&&d.best?{v:d.best,t:`${d.best.toLocaleString()} m`,s:d.played?`${d.played} flight${d.played>1?'s':''}`:''}:null},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='copter.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'copter.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
@@ -5053,8 +5082,8 @@ const HockeyM=(()=>{
       const nm=k=>k[0].toUpperCase()+k.slice(1);
       return{v:w.hard*10000+w.medium*100+w.easy,t:`<span style="font-size:13px">${nm(top)}: ${w[top]} win${w[top]>1?'s':''}</span>`,s:['hard','medium','easy'].filter(k=>k!==top&&w[k]).map(k=>`${{hard:'Hard',medium:'Med',easy:'Easy'}[k]} ${w[k]}`).join(' · ')}},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='hockey.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'hockey.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
@@ -5066,8 +5095,8 @@ const Climb=(()=>{
     stats(){const d=store.get('tg_climb',null);return d&&d.best?`Best ${d.best.toLocaleString()} m`:'New!'},
     row(g){const d=g('tg_climb',null);return d&&d.best?{v:d.best,t:`${d.best.toLocaleString()} m`,s:d.played?`${d.played} climb${d.played>1?'s':''}`:''}:null},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='climb.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'climb.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
@@ -5083,8 +5112,8 @@ const FwM=(()=>{
     stats(){const d=store.get('tg_fw_stats',null),n=w(d);const g=store.get('tg_fw',null);return n?`${n} win${n>1?'s':''}`:g&&!g.over&&(g.sMe||g.sAi)?'Game going':'New!'},
     row(g){const d=g('tg_fw_stats',null),n=w(d);if(!n)return null;return{v:n*1000+(d.bestGame|0),t:`${n} win${n>1?'s':''}`,s:d.bestGame?`best game ${d.bestGame}`:''}},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='fireside.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'fireside.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
@@ -5103,8 +5132,8 @@ const JgM=(()=>{
     stats(){const s=store.get('tg_jig_stats',null),g=store.get('tg_jig',null);const n=s&&s.done|0;if(n)return `${n} done`;return g&&g.g&&Object.keys(g.g).length?'In progress':'New!'},
     row(g){const s=g('tg_jig_stats',null);if(!s||!s.done)return null;const big=Math.max(0,...Object.values(s.sizes||{}).flat());return{v:(s.done|0)*1000+big,t:`${s.done} done`,s:big?`up to ${big} pieces`:''}},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='jigsaw.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'jigsaw.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
@@ -5118,8 +5147,8 @@ const UnoM=(()=>{
     stats(){const [w,p]=tot(store.get('tg_uno',null));return w?`${w} win${w>1?'s':''}`:p?`${p} played`:'New!'},
     row(g){const d=g('tg_uno',null),[w,p]=tot(d);if(!w)return null;const h=d.sc.hard&&d.sc.hard[0]|0;return{v:w*1000+h,t:`${w} win${w>1?'s':''}`,s:h?`${h} vs Hard`:`${p} played`}},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='uno.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'uno.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
@@ -5132,8 +5161,8 @@ const Chess=(()=>{
     stats(){const r=rec((k,d)=>store.get(k,d));return r&&r.n?`${r.w} win${r.w===1?'':'s'}`:'New!'},
     row(g){const r=rec(g);return r&&r.w?{v:r.w,t:`${r.w} win${r.w===1?'':'s'}`,s:r.h?`${r.h} vs Hard`:`${r.n} played`}:null},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='chess.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'chess.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
@@ -5146,8 +5175,8 @@ const Ck=(()=>{
     stats(){const d=store.get('tg_checkers',null),n=w(d),p=d&&d.sc?['easy','medium','hard'].reduce((a,k)=>a+(d.sc[k]||[]).reduce((x,y)=>x+(y|0),0),0):0;return n?`${n} win${n>1?'s':''}`:p?`${p} played`:'New!'},
     row(g){const d=g('tg_checkers',null),n=w(d);if(!n)return null;const h=(d.sc.hard||[0])[0]|0;return{v:n*1000+h,t:`${n} win${n>1?'s':''}`,s:h?`${h} vs Hard`:''}},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      fr.src='checkers.html'+(curPid?'?p='+curPid:'');setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
-    close(){if(!open)return;open=false;scr.classList.remove('on');fr.src='about:blank'}
+      frSet(fr,'checkers.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
 
