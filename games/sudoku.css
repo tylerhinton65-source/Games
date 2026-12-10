@@ -60,7 +60,7 @@
 .sdk-hintb svg{color:#ffd166}
 .sdk-tool:active{transform:scale(.95)}
 .sdk-tool:disabled{opacity:.35}
-.sdk-tool em{position:absolute;top:2px;right:3px;font-style:normal;font-size:9px;font-weight:900;border-radius:999px;padding:1px 5px;background:rgba(255,255,255,.18)}
+.sdk-tool em{position:absolute;top:6px;right:7px;font-style:normal;font-size:9px;font-weight:900;border-radius:999px;padding:1px 5px;background:rgba(255,255,255,.18)}
 .sdk-tool.sdk-on{background:#ffb357;color:#2a1a00;box-shadow:0 4px 14px rgba(255,179,87,.35)}
 .sdk-tool.sdk-on em{background:#2a1a00;color:#ffb357}
 .sdk-pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}

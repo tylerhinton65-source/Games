@@ -1709,7 +1709,7 @@ const GAMES=[
    stats(){const w=store.get('tg_mines_wins',0);return w?`${w} win${w>1?'s':''}`:'New!'}},
   {id:'sudoku',name:'Sudoku',desc:'Fill the grid so every row, column and box has 1–9',
    style:'background:linear-gradient(160deg,rgba(70,140,230,.9),rgba(24,132,138,.9))',
-   beta:1,icon:()=>Sdk.icon(),
+   icon:()=>Sdk.icon(),
    stats(){return Sdk.stats()}},
   {id:'cabin',name:"Lauren's Cabin",desc:'Merge things and fix up Lauren\'s mountain cabin',
    style:'background:repeating-linear-gradient(90deg,rgba(15,8,8,.34) 0 12px,transparent 12px 24px),repeating-linear-gradient(0deg,rgba(15,8,8,.34) 0 12px,transparent 12px 24px),linear-gradient(160deg,rgba(168,40,40,.95),rgba(110,24,24,.95));text-shadow:0 1px 3px rgba(0,0,0,.6)',
