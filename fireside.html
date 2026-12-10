@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Fireside Words</title>
+<title>Words with Benji</title>
 <style>
-/* Fireside Words — Tyler's Games. A crossword board game vs the computer. Runs in a frame inside index.html (like connect4.html). */
+/* Words with Benji (file: fireside.html) — Tyler's Games. A crossword board game vs the computer. Runs in a frame inside index.html (like connect4.html). */
 :root{--font:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--cs:24px}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -176,6 +176,31 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .pass h2{margin:0;font-size:26px}.pass p{margin:0;max-width:320px;font-size:15px;font-weight:700;opacity:.8;line-height:1.4}
 .pass .last{margin-top:4px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.08);font-size:14.5px;font-weight:700;max-width:330px}
 .pass .big{max-width:330px;margin-top:14px}
+.bj{display:block;overflow:visible}
+.bj .tail{transform-origin:17px -16px;transform-box:view-box}
+.bj.wag .tail{animation:wag .35s ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+.bj.hop{animation:hop .5s ease-in-out infinite alternate}
+@keyframes hop{to{transform:translateY(-5px)}}
+.host{display:flex;align-items:flex-end;justify-content:center;gap:4px;margin:-4px 0 6px;height:92px}
+.host .bj{width:62px;height:88px}
+.host .fire{width:64px;height:62px}
+.host .note{align-self:center;max-width:150px;text-align:left;font-size:13px;font-weight:800;line-height:1.3;background:rgba(255,255,255,.09);padding:8px 10px;border-radius:14px 14px 14px 4px}
+.flick{transform-origin:50% 100%;animation:flick .9s ease-in-out infinite alternate}
+@keyframes flick{from{transform:scaleY(1) skewX(-3deg)}to{transform:scaleY(1.08) skewX(3deg)}}
+#bjPop{position:fixed;left:10px;z-index:45;display:flex;align-items:flex-end;gap:6px;pointer-events:none;bottom:calc(env(safe-area-inset-bottom) + 132px);
+  transform:translateX(-130%);transition:transform .4s cubic-bezier(.2,.9,.3,1.2)}
+#bjPop.on{transform:none}
+#bjPop .bj{width:56px;height:80px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+#bjPop .bub{margin-bottom:46px;max-width:230px;background:#fff8e6;color:#3f240c;font-weight:900;font-size:14.5px;line-height:1.3;padding:9px 12px;border-radius:16px 16px 16px 4px;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.pass .bjwrap{position:relative;width:150px;height:170px;margin-bottom:4px}
+.pass .bjwrap .bj{position:absolute;left:22px;bottom:0;width:106px;height:150px}
+.pass .sign{position:absolute;left:50%;bottom:8px;transform:translateX(-50%) rotate(-3deg);min-width:170px;padding:9px 14px 8px;border-radius:8px;
+  color:#3f240c;font-weight:900;font-size:19px;white-space:nowrap;
+  background:repeating-linear-gradient(0deg,rgba(120,70,20,0) 0 9px,rgba(120,70,20,.12) 9px 10px),linear-gradient(180deg,#e9c48a,#c99a5e);box-shadow:inset 0 -3px 0 rgba(90,50,15,.35),0 6px 14px rgba(0,0,0,.45)}
+.pass .sign .me-badge{display:inline-flex;width:24px;height:24px;font-size:13px;border-radius:7px;margin:0 6px 0 0;vertical-align:-4px;box-shadow:none}
+.winrow{display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.winrow .bj{width:64px;height:92px}
 .end{text-align:center}
 .end .em{display:flex;justify-content:center;margin-bottom:2px}.end .em svg{width:84px;height:84px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 .end .fs{font-size:34px;font-weight:900;margin:4px 0}
@@ -190,7 +215,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
   <div id="pines"></div>
   <div class="bar">
     <button class="tb" id="bHome">‹ Menu</button>
-    <div class="hud">Fireside Words<small id="sub">vs Owl</small></div>
+    <div class="hud">Words with Benji<small id="sub">vs Owl</small></div>
     <button class="tb" id="bMore" aria-label="Game menu"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
   <div class="score">
@@ -263,6 +288,7 @@ const IC={
   recall:'<path d="M9 5L4 10l5 5"/><path d="M4 10h10a6 6 0 0 1 0 12h-3"/>',
   swap:'<path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>',
   hint:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+  paw:'<ellipse cx="12" cy="16" rx="4.6" ry="3.8"/><circle cx="6" cy="10.5" r="2"/><circle cx="9.8" cy="6.5" r="2"/><circle cx="14.2" cy="6.5" r="2"/><circle cx="18" cy="10.5" r="2"/>',
   stats:'<path d="M5 20V12M12 20V5M19 20v-8M3 20h18"/>',
   book:'<path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h14"/>',
   tiles:'<rect x="2.5" y="7.5" width="9" height="9" rx="2"/><rect x="12.5" y="7.5" width="9" height="9" rx="2"/>',
@@ -309,6 +335,47 @@ hard:`<svg viewBox="0 0 64 64"><path d="M11 11l12 8-7 8z M53 11l-12 8 7 8z" fill
 <path d="M29 38h6l-3 6z" fill="#f08a2c"/></svg>`};
 const OC={easy:['#666c9c','#363a62','#a9b0e8'],medium:['#33945a','#1a5236','#8fe0a0'],hard:['#b0702f','#5a3216','#ffc677']};
 const avatar=lv=>AV[lv];
+// Benji — same drawing as the Tyler's Games menu
+function benjiArt(){ // Benji: cream wheaten terrier, tan face; viewer-left ear folded at tip, viewer-right ear up
+  const W='#e6cfa2',WD='#d2b47e',L='#e9cf9f',LL='#f5e8cc',DK='#2a1a10',IN='#d9a08a',CH='#f3e6c8';
+  return `
+  <path d="M17 -16 Q30 -26 27 -46" stroke="${WD}" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <circle cx="27" cy="-47" r="5.5" fill="${W}"/>
+  <ellipse cx="16" cy="-13" rx="13" ry="13" fill="${WD}"/>
+  <path d="M0 -60 C14 -60 24 -46 23 -28 C22 -10 16 0 0 0 C-16 0 -22 -10 -23 -28 C-24 -46 -14 -60 0 -60Z" fill="${W}"/>
+  <rect x="-15" y="-28" width="10" height="26" rx="5" fill="${W}"/><rect x="1" y="-28" width="10" height="26" rx="5" fill="${W}"/>
+  <path d="M-2 -58 C8 -58 11 -48 9 -38 C7 -30 3 -27 -2 -27 C-7 -27 -11 -30 -13 -38 C-15 -48 -12 -58 -2 -58Z" fill="${CH}"/>
+  <ellipse cx="-10" cy="-2" rx="7" ry="4" fill="${CH}"/><ellipse cx="6" cy="-2" rx="7" ry="4" fill="${CH}"/>
+  <path d="M-10 -3 v2 M-13 -3 v1.6 M-7 -3 v1.6 M6 -3 v2 M3 -3 v1.6 M9 -3 v1.6" stroke="${WD}" stroke-width=".8" stroke-linecap="round"/>
+  <g transform="translate(-2,-74) scale(1.22) translate(2,74)">
+    <g transform="translate(-2,-90) scale(.82) translate(2,92)">
+      <path d="M-19 -82 L-20 -88 Q-18 -104 -12 -108 Q-6 -102 -5 -92 L-6 -82Z" fill="${W}" stroke="${W}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-12 -108 Q-20 -106 -25 -99 Q-18 -98 -12 -102Z" fill="${WD}" stroke="${WD}" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M-15 -95 Q-13 -101 -11 -103 Q-9 -99 -9 -95Z" fill="${IN}"/>
+      <path d="M3 -82 L2 -93 Q8 -110 15 -116 Q21 -104 20 -90 L18 -82Z" fill="${W}" stroke="${W}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M7 -93 Q11 -104 14.5 -109 Q17 -100 16 -92Z" fill="${IN}"/>
+    </g>
+    <ellipse cx="-2" cy="-77" rx="18.5" ry="17.5" fill="${L}"/>
+    <path d="M-12 -92 Q-6 -100 0 -93 Q4 -99 9 -92 Q0 -88 -12 -92Z" fill="${LL}"/>
+    <path d="M-15 -84 q4 -2.5 8 -.5 M2 -84.5 q4 -2 8 .8" stroke="${LL}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M-13 -68 Q-14 -58 -2 -57 Q10 -58 9 -68 Q-2 -63 -13 -68Z" fill="${LL}"/>
+    <ellipse cx="-2" cy="-70" rx="10" ry="6.5" fill="${LL}"/>
+    <ellipse cx="-9" cy="-79" rx="3.1" ry="3.5" fill="${DK}"/><ellipse cx="5" cy="-79" rx="3.1" ry="3.5" fill="${DK}"/>
+    <circle cx="-8" cy="-80.3" r="1" fill="#fff"/><circle cx="6" cy="-80.3" r="1" fill="#fff"/>
+    <path d="M-6.8 -73.5 Q-2 -76.5 2.8 -73.5 Q2.8 -69.5 -2 -68 Q-6.8 -69.5 -6.8 -73.5Z" fill="#121212"/>
+    <ellipse cx="-3.4" cy="-73.6" rx="1.4" ry=".8" fill="#fff" opacity=".5"/>
+    <path d="M-2 -68 v2" stroke="#3a2a20" stroke-width="1.3" stroke-linecap="round"/><path d="M-8 -66 Q-2 -61 4 -66 Q-2 -63.5 -8 -66Z" fill="#3a2a20"/><path d="M-5.5 -65 Q-6.2 -56 -2 -56 Q2.2 -56 1.5 -65Z" fill="#e8768a"/><path d="M-2 -64 v5" stroke="#c9566b" stroke-width=".9" stroke-linecap="round"/>
+  </g>`;
+}
+const benjiSVG=(cls='')=>{const a=benjiArt();const cut=a.indexOf('<ellipse cx="16" cy="-13"');
+  return `<svg class="bj ${cls}" viewBox="-30 -140 66 144"><g class="tail">${a.slice(0,cut)}</g>${a.slice(cut)}</svg>`};
+const campfire=`<svg class="fire" viewBox="0 0 64 62"><ellipse cx="32" cy="57" rx="26" ry="4" fill="rgba(0,0,0,.35)"/><path d="M10 54l44-10M12 44l42 12" stroke="#7a4a24" stroke-width="7" stroke-linecap="round"/>
+<g class="flick"><path d="M32 6c4 10 15 14 15 28a15 15 0 0 1-30 0c0-8 5-11 6-18 4 3 6 7 6 10 1-6 2-12 3-20z" fill="#f2862f"/><path d="M32 22c2 6 8 8 8 16a8 8 0 0 1-16 0c0-4 3-6 4-10 2 2 3 4 3 6 0-4 1-8 1-12z" fill="#ffd25a"/></g></svg>`;
+let bjT=0;
+function hideBenji(){const el=document.getElementById('bjPop');if(el)el.classList.remove('on')}
+function benjiSay(text,ms=2600){let el=$('#bjPop');if(!el){el=document.createElement('div');el.id='bjPop';document.body.appendChild(el)}
+  el.innerHTML=`${benjiSVG('wag hop')}<div class="bub">${text}</div>`;requestAnimationFrame(()=>el.classList.add('on'));
+  clearTimeout(bjT);bjT=setTimeout(()=>el.classList.remove('on'),ms)}
 const pine=on=>`<svg viewBox="0 0 14 16"><path d="M7 1L2 8h2.5L1.5 12.5h11L9.5 8H12z" fill="${on?'#fff':'rgba(255,255,255,.25)'}"/><rect x="6" y="12.5" width="2" height="3" fill="${on?'#fff':'rgba(255,255,255,.25)'}"/></svg>`;
 const trophy=`<svg viewBox="0 0 64 64"><path d="M18 10h28v10a14 14 0 0 1-28 0z" fill="#ffd25a"/><path d="M18 14H9a9 9 0 0 0 9 11M46 14h9a9 9 0 0 1-9 11" stroke="#f0b52c" stroke-width="4" fill="none"/><path d="M22 12h6v14a9 9 0 0 1-6-8z" fill="#fff3c2" opacity=".6"/><rect x="29" y="33" width="6" height="10" fill="#e8a822"/><path d="M20 52h24l-3-9H23z" fill="#8a5a2c"/><rect x="18" y="52" width="28" height="5" rx="2" fill="#6b4423"/></svg>`;
 const OPP={easy:{name:'Bandit',lv:'Easy',d:'A sneaky raccoon who plays everyday words'},medium:{name:'Gator',lv:'Medium',d:'A swamp regular with a solid vocabulary'},hard:{name:'Owl',lv:'Hard',d:'A wise old bookworm who knows the tricky words'}};
@@ -556,7 +623,8 @@ function playMine(){
   G.lastWord=ev.topStr;pend=[];sel=-1;draw(rk);
   G.log=`${two()?escN(nameOf(side)):'You'} played <b>${ev.topStr.toUpperCase()}</b> for ${ev.score}${bingo?' — all 7 tiles! +35':''}<span class="mq">meaning?</span>`;
   setZoom(false);
-  if(bingo)toast('Bingo! All 7 tiles — +35');
+  if(bingo)benjiSay('BINGO! All 7 tiles, +35! *happy zoomies*',3000);
+  else if(ev.score>=40)benjiSay(`Woof woof! ${ev.score} points for <b>${ev.topStr.toUpperCase()}</b>!`);
   if(!rk.length&&!G.bag.length){finish();return}
   nextTurn(700)}
 // hand the turn over: the computer plays, or the phone gets passed to the other person
@@ -566,10 +634,10 @@ function nextTurn(ms){
   render();status(G.log);if(!two())setTimeout(aiTurn,ms)}
 function showPass(start){
   if(!two()||G.over)return;const side=G.turn,n=nameOf(side);
-  document.querySelectorAll('.pass,.toast').forEach(x=>x.remove());
+  document.querySelectorAll('.pass,.toast').forEach(x=>x.remove());hideBenji();
   const d=document.createElement('div');d.className='pass';
-  d.innerHTML=`${badge(n,side==='ai')}<h2>${start?`${escN(n)} goes first`:`Pass to ${escN(n)}`}</h2>
-    <p>${start?'Hand the phone over — your tiles stay hidden until you tap.':`Your turn, ${escN(n)}! Hand the phone over before tapping.`}</p>
+  d.innerHTML=`<div class="bjwrap">${benjiSVG('wag')}<div class="sign">${badge(n,side==='ai')}${start?`${escN(n)} first!`:`Pass to ${escN(n)}`}</div></div><h2>${start?`${escN(n)} goes first`:`${escN(n)}'s turn`}</h2>
+    <p>${start?'Benji flipped for it! Hand the phone over — tiles stay hidden until you tap.':`Benji says: hand the phone to ${escN(n)} before tapping.`}</p>
     ${!start&&G.log?`<div class="last">${G.log.replace(/<span class="mq">.*?<\/span>/,'')}</div>`:''}
     <div class="last" style="background:none;padding:0;opacity:.75">${escN(G.names[0])} ${G.sMe} · ${escN(G.names[1])} ${G.sAi}</div>
     <button class="big" id="pGo">I'm ${escN(n)} — show my tiles</button>`;
@@ -616,7 +684,7 @@ function finish(){
   sv('tg_fw_stats',ST);save();render();endCard()}
 
 // ---------- sheets ----------
-function sheet(html,onClose){const s=$('#sheets');s.innerHTML=`<div class="overlay"><div class="sheet">${html}</div></div>`;
+function sheet(html,onClose){hideBenji();const s=$('#sheets');s.innerHTML=`<div class="overlay"><div class="sheet">${html}</div></div>`;
   const ov=s.firstChild,t0=Date.now();ov.addEventListener('click',e=>{if(e.target===ov&&onClose!==false&&Date.now()-t0>400){closeSheet();onClose&&onClose()}});return ov}
 function closeSheet(){$('#sheets').innerHTML=''}
 function askBlank(cb){
@@ -624,7 +692,7 @@ function askBlank(cb){
   ov.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{closeSheet();cb(b.dataset.l)})}
 function newGameSheet(cancel){
   const rec=lv=>{const s=ST.sc[lv];return s&&(s[0]||s[1]||s[2])?`${s[0]}–${s[1]}`:''};
-  const ov=sheet(`<h3>Who are you playing?</h3><p>Pull up a log by the fire</p><div class="lvls">${['easy','medium','hard'].map((lv,k)=>{const o=OPP[lv];return `<button class="lv" data-lv="${lv}" style="--c1:${OC[lv][0]};--c2:${OC[lv][1]}"><span class="av">${avatar(lv)}</span><span><b>${o.name}</b><small>${o.d}</small><span class="pips">${[0,1,2].map(j=>pine(j<=k)).join('')}</span></span><span class="rec">${o.lv}${rec(lv)?`<br>${rec(lv)}`:''}</span></button>`}).join('')}
+  const ov=sheet(`<div class="host">${benjiSVG('wag')}${campfire}<div class="note">Welcome to my campfire! Who's playing tonight?</div></div><h3>Words with Benji</h3><p>Pull up a log by the fire</p><div class="lvls">${['easy','medium','hard'].map((lv,k)=>{const o=OPP[lv];return `<button class="lv" data-lv="${lv}" style="--c1:${OC[lv][0]};--c2:${OC[lv][1]}"><span class="av">${avatar(lv)}</span><span><b>${o.name}</b><small>${o.d}</small><span class="pips">${[0,1,2].map(j=>pine(j<=k)).join('')}</span></span><span class="rec">${o.lv}${rec(lv)?`<br>${rec(lv)}`:''}</span></button>`}).join('')}
     <button class="lv" id="x2p" style="--c1:#c4508a;--c2:#5a2a6e"><span class="duo">${badge(lastNames()[0]||'Y')}${badge(lastNames()[1]||'?',true)}</span><span><b>Two players</b><small>Pass the phone back and forth with a friend</small><span class="pips"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round">${IC.people}</svg></span></span><span class="rec">Head<br>to head</span></button></div>
     ${cancel?mi('xNew','eye','#8a94a8','Keep playing this game',''):''}<div class="mrow">${mi('xHow','book','#3b82c4','How to play','')}${mi('xSt','stats','#2f9a5a','Stats','')}</div>`,cancel?undefined:false);
   ov.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{closeSheet();setZoom(false);newGame(b.dataset.lv)});
@@ -648,7 +716,7 @@ function howSheet(back){
     <button class="big" id="xOk">Got it</button>`,back||undefined);
   ov.querySelector('#xOk').onclick=()=>{closeSheet();back&&back()}}
 function moreSheet(){
-  const ov=sheet(`<h3>Fireside Words</h3><p>${G&&!G.over?(two()?`${escN(G.names[0])} vs ${escN(G.names[1])}`:`Playing ${OPP[G.lv].name} · ${OPP[G.lv].lv}`):''}</p>
+  const ov=sheet(`<h3>Words with Benji</h3><p>${G&&!G.over?(two()?`${escN(G.names[0])} vs ${escN(G.names[1])}`:`Playing ${OPP[G.lv].name} · ${OPP[G.lv].lv}`):''}</p>
     ${mi('mNew','plus','#e8822e','New game','Pick an opponent or play a friend')}
     ${mi('mHow','book','#3b82c4','How to play','The rules in one page')}
     ${mi('mStats','stats','#2f9a5a','Stats','Wins, best words and records')}
@@ -674,19 +742,19 @@ function swapSheet(){
   ov.querySelector('#xPass').onclick=()=>{closeSheet();endMyTurn(`${two()?escN(nameOf(G.turn)):'You'} passed`)};ov.querySelector('#xNo').onclick=closeSheet}
 function endMyTurn(msg){G.zero++;G.last=[];G.lastWord='';G.log=msg;if(G.zero>=6){finish();return}nextTurn(600)}
 function hint(){
-  if(!human()||busy)return;recall();status('Looking for a word…');
+  if(!human()||busy)return;recall();status('Benji is sniffing around…');
   setTimeout(()=>{
     let ms=[];try{ms=findMoves(R(),G.board,trieFor('medium'))}catch(e){console.error(e)}
-    if(!ms.length){status('No words found with these tiles — try a swap');render();return}
+    if(!ms.length){status(G.log||'');render();benjiSay("I sniffed everywhere but couldn't find a word. Try a swap!");return}
     ms.sort((a,b)=>b.score-a.score);const m=ms[Math.min(ms.length-1,Math.random()*Math.min(3,ms.length)|0)];
     const used=new Set();
     for(const p of m.pl){const want=p.b?'?':p.l;const r=R().findIndex((l,k)=>l===want&&!used.has(k));used.add(r);pend.push({i:p.i,r,l:p.l,b:p.b})}
-    G.hints++;save();render();toast(`Try ${m.word.toUpperCase()} — tap Play, or Recall to try your own`);
+    G.hints++;save();render();benjiSay(`Woof! I sniffed out <b>${m.word.toUpperCase()}</b> — tap Play, or Recall to try your own`,3400);
   },60)}
 function endCard(){
   if(two())return endCard2();
   const o=OPP[G.lv];const res=G.sMe>G.sAi?'win':G.sMe<G.sAi?'lose':'tie';
-  const ov=sheet(`<div class="end"><div class="em">${res==='win'?trophy:avatar(G.lv)}</div>
+  const ov=sheet(`<div class="end"><div class="em">${res==='win'?`<span class="winrow">${trophy}${benjiSVG('wag hop')}</span>`:avatar(G.lv)}</div>
     <h3>${res==='win'?'You win!':res==='tie'?"It's a tie!":`${o.name} wins this one`}</h3>
     <div class="fs">${G.sMe} – ${G.sAi}</div>
     <div class="sub">${G.bestWordStr?`Your best word: ${G.bestWordStr.toUpperCase()} (${G.bestWord})`:''}</div>
@@ -699,7 +767,7 @@ function endCard2(){
   const key=[a,b].map(x=>x.toLowerCase()).sort().join('|'),r=(ST.duo||{})[key]||{w:{},t:0};
   const ws=n=>r.w[n.toLowerCase()]|0;
   const bw=k=>G.bw[k][1]?`${escN(G.names[k])}'s best word: ${G.bw[k][1].toUpperCase()} (${G.bw[k][0]})`:'';
-  const ov=sheet(`<div class="end"><div class="em">${res===2?`<span class="duo" style="width:84px;height:84px">${badge(a)}${badge(b,true)}</span>`:trophy}</div>
+  const ov=sheet(`<div class="end"><div class="em"><span class="winrow">${res===2?`<span class="duo" style="width:84px;height:84px">${badge(a)}${badge(b,true)}</span>`:trophy}${benjiSVG('wag hop')}</span></div>
     <h3>${res===2?"It's a tie!":`${escN(win)} wins!`}</h3>
     <div class="fs" style="font-size:28px">${escN(a)} ${G.sMe} – ${G.sAi} ${escN(b)}</div>
     <div class="sub">${bw(0)}</div><div class="sub">${bw(1)}</div>
@@ -788,7 +856,7 @@ function statsSheet(back){
 // ---------- buttons ----------
 $('#bPlay').onclick=playMine;
 $('#bMix').onclick=()=>{if(pend.length){recall();return}if(!G||G.over)return;const r=R();for(let i=r.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[r[i],r[j]]=[r[j],r[i]]}sel=-1;save();render()};
-$('#bSwap').innerHTML=ico('swap')+'Swap';$('#bHint').innerHTML=ico('hint')+'Hint';$('#bMix').innerHTML=ico('shuffle')+'Shuffle';
+$('#bSwap').innerHTML=ico('swap')+'Swap';$('#bHint').innerHTML=ico('paw')+'Hint';$('#bMix').innerHTML=ico('shuffle')+'Shuffle';
 $('#bSwap').onclick=swapSheet;$('#bHint').onclick=hint;$('#bMore').onclick=moreSheet;$('#bBag').onclick=()=>G&&bagSheet();
 $('#zbtn').onclick=()=>setZoom(false);
 function goHome(){save();try{if(window.parent!==window&&window.parent.tgGoHome){window.parent.tgGoHome();return}}catch(e){}history.back()}

@@ -713,7 +713,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <section id="land" class="screen" style="background:#1b2a1f"><iframe id="landFrame" title="Clear to Land" style="flex:1;width:100%;border:0;display:block;background:#1b2a1f"></iframe></section>
 <section id="copter" class="screen" style="background:#2a1630"><iframe id="copterFrame" title="Canyon Copter" style="flex:1;width:100%;border:0;display:block;background:#2a1630"></iframe></section>
 <section id="hockey" class="screen" style="background:#2a1a14"><iframe id="hockeyFrame" title="Air Hockey" style="flex:1;width:100%;border:0;display:block;background:#2a1a14"></iframe></section>
-<section id="fireside" class="screen" style="background:#0f1726"><iframe id="fwFrame" title="Fireside Words" style="flex:1;width:100%;border:0;display:block;background:#0f1726"></iframe></section>
+<section id="fireside" class="screen" style="background:#0f1726"><iframe id="fwFrame" title="Words with Benji" style="flex:1;width:100%;border:0;display:block;background:#0f1726"></iframe></section>
 <section id="climb" class="screen" style="background:#1a1238"><iframe id="climbFrame" title="Benji's Climb" allow="accelerometer; gyroscope; magnetometer" style="flex:1;width:100%;border:0;display:block;background:#1a1238"></iframe></section>
 <section id="chess" class="screen" style="background:#1d2433"><iframe id="chessFrame" title="Chess" style="flex:1;width:100%;border:0;display:block;background:#1d2433"></iframe></section>
 <section id="uno" class="screen" style="background:#1c1446"><iframe id="unoFrame" title="Uno" style="flex:1;width:100%;border:0;display:block;background:#1c1446"></iframe></section>
@@ -1751,7 +1751,7 @@ const GAMES=[
    style:'background:linear-gradient(160deg,rgba(60,96,160,.9),rgba(26,70,54,.9))',
    icon:()=>Wd.icon(),
    stats(){return Wd.stats()}},
-  {id:'fireside',name:'Fireside Words',desc:'Crossword board game vs the computer — Easy, Medium or Hard',
+  {id:'fireside',name:'Words with Benji',desc:'Crossword board game — vs the computer or pass the phone',
    style:'background:linear-gradient(160deg,rgba(232,130,46,.92),rgba(70,38,20,.94))',
    beta:1,icon:()=>FwM.icon(),
    stats(){return FwM.stats()}},
@@ -5066,13 +5066,13 @@ const Climb=(()=>{
   };
 })();
 
-/* Fireside Words lives in fireside.html + fireside-words.js (runs in a frame); saves tg_fw, tg_fw_stats per player */
+/* Words with Benji (id 'fireside') lives in fireside.html + fireside-words.js (runs in a frame); saves tg_fw, tg_fw_stats per player */
 const FwM=(()=>{
   const scr=$('#fireside'),fr=$('#fwFrame');let open=false;
   const w=d=>d&&d.sc?['easy','medium','hard'].reduce((a,k)=>a+((d.sc[k]||[0])[0]|0),0):0;
   const tile=(x,y,l,v)=>`<g transform="translate(${x} ${y})"><rect width="19" height="19" rx="3.5" fill="#e9c88c"/><rect width="19" height="16.5" rx="3.5" fill="#f4d9a6"/><text x="8.5" y="14" text-anchor="middle" font-size="13" font-weight="900" font-family="system-ui,sans-serif" fill="#4a2a10">${l}</text><text x="16" y="17" text-anchor="middle" font-size="5" font-weight="800" font-family="system-ui,sans-serif" fill="#4a2a10">${v}</text></g>`;
   return{
-    icon:()=>`<svg class="ico" viewBox="0 0 84 84"><defs><clipPath id="fwclip"><rect x="10" y="10" width="64" height="64" rx="12"/></clipPath></defs><g clip-path="url(#fwclip)"><rect x="10" y="10" width="64" height="64" fill="#3b2716"/><g fill="#e9dcc0"><rect x="11" y="11" width="20" height="20" rx="2"/><rect x="32" y="11" width="20" height="20" rx="2" fill="#c9445a"/><rect x="53" y="11" width="20" height="20" rx="2"/><rect x="11" y="32" width="20" height="20" rx="2" fill="#3b7fb8"/><rect x="32" y="32" width="20" height="20" rx="2"/><rect x="53" y="32" width="20" height="20" rx="2"/><rect x="11" y="53" width="20" height="20" rx="2"/><rect x="32" y="53" width="20" height="20" rx="2" fill="#e8822e"/><rect x="53" y="53" width="20" height="20" rx="2" fill="#3f8a4f"/></g></g>${tile(11.5,32.5,'W',4)}${tile(32.5,32.5,'O',1)}${tile(53.5,32.5,'R',1)}${tile(32.5,11.5,'F',4)}${tile(32.5,53.5,'D',2)}</svg>`,
+    icon:()=>`<svg class="ico" viewBox="0 0 84 84"><defs><clipPath id="fwclip"><rect x="10" y="10" width="64" height="64" rx="12"/></clipPath><radialGradient id="fwglow" cx=".5" cy="1" r=".8"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".55"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient></defs><g clip-path="url(#fwclip)"><rect x="10" y="10" width="64" height="64" fill="#1b1f3a"/><rect x="10" y="10" width="64" height="64" fill="url(#fwglow)"/><path d="M10 74V58l8-8 7 6 9-11 8 9 7-7 9 9 8-6 8 10v14z" fill="#0d1226"/></g>${tile(12.5,13.5,'W',4)}${tile(32.5,13.5,'O',1)}${tile(52.5,13.5,'R',1)}<g transform="translate(46 76) scale(.34)">${benji()}</g></svg>`,
     stats(){const d=store.get('tg_fw_stats',null),n=w(d);const g=store.get('tg_fw',null);return n?`${n} win${n>1?'s':''}`:g&&!g.over&&(g.sMe||g.sAi)?'Game going':'New!'},
     row(g){const d=g('tg_fw_stats',null),n=w(d);if(!n)return null;return{v:n*1000+(d.bestGame|0),t:`${n} win${n>1?'s':''}`,s:d.bestGame?`best game ${d.bestGame}`:''}},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
