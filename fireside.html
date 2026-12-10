@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Fireside Words</title>
+<style>
+/* Fireside Words — Tyler's Games. A crossword board game vs the computer. Runs in a frame inside index.html (like connect4.html). */
+:root{--font:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--cs:24px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;color:#fff;font-family:var(--font);background:#0f1726;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:radial-gradient(1.5px 1.5px at 12% 6%,rgba(255,255,255,.8),transparent),radial-gradient(1.5px 1.5px at 78% 4%,rgba(255,255,255,.7),transparent),
+  radial-gradient(1px 1px at 46% 9%,rgba(255,255,255,.7),transparent),radial-gradient(1px 1px at 90% 12%,rgba(255,255,255,.6),transparent),
+  radial-gradient(120% 60% at 50% 105%,rgba(255,140,50,.28),transparent 60%),
+  linear-gradient(180deg,#0d1430 0%,#132036 50%,#1a1c22 100%)}
+#pines{position:absolute;left:0;right:0;bottom:0;height:34%;pointer-events:none;opacity:.5}
+#pines svg{width:100%;height:100%;display:block}
+.bar{position:relative;display:flex;align-items:center;gap:8px;padding:8px 10px 2px}
+.tb{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;min-width:44px;min-height:40px}
+.tb:active{background:rgba(255,255,255,.26)}
+.hud{flex:1;text-align:center;font-weight:800;font-size:17px;line-height:1.15;white-space:nowrap}
+.hud small{display:block;font-size:11.5px;opacity:.75;font-weight:700}
+.score{position:relative;display:flex;gap:8px;padding:4px 10px 6px;justify-content:center}
+.pl{flex:1;max-width:160px;background:rgba(255,255,255,.08);border-radius:14px;padding:4px 8px;text-align:center;border:2px solid transparent;transition:border-color .25s,background .25s}
+.pl small{display:block;font-size:11.5px;font-weight:800;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl b{display:block;font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.pl.turn{border-color:#ffc35a;background:rgba(255,195,90,.14)}
+.bag{flex:.62;background:rgba(0,0,0,.25);border-radius:14px;padding:4px 6px;text-align:center}
+.bag small{display:block;font-size:10.5px;font-weight:800;opacity:.7}
+.bag b{display:block;font-size:19px;font-weight:900;line-height:1.15}
+/* board */
+#bwrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 5px}
+#bscroll{position:relative;max-width:100%;max-height:100%;overflow:hidden;border-radius:10px;touch-action:none}
+#bscroll.zoom{overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+#board{display:grid;grid-template-columns:repeat(15,var(--cs));grid-auto-rows:var(--cs);gap:1px;padding:1px;background:#3b2716;border-radius:10px;
+  box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.c{position:relative;background:#e9dcc0;border-radius:3px;display:flex;align-items:center;justify-content:center;font-weight:900;
+  font-size:calc(var(--cs)*.34);color:rgba(255,255,255,.95);letter-spacing:-.02em}
+.c.TW{background:#e8822e}.c.DW{background:#c9445a}.c.TL{background:#3f8a4f}.c.DL{background:#3b7fb8}
+.c.ST{background:#c9445a;font-size:calc(var(--cs)*.6)}
+.c.drop{box-shadow:inset 0 0 0 2px #fff}
+/* tiles: little wooden blocks */
+.t{position:absolute;inset:0;border-radius:calc(var(--cs)*.16);display:flex;align-items:center;justify-content:center;font-weight:900;
+  font-size:calc(var(--cs)*.62);color:#3f240c;text-transform:uppercase;
+  background:repeating-linear-gradient(90deg,rgba(120,70,20,0) 0 6px,rgba(120,70,20,.1) 6px 7px,rgba(120,70,20,0) 7px 13px),linear-gradient(180deg,#f2d4a0,#d4a768);
+  box-shadow:inset 0 -2px 0 rgba(90,50,15,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+.t i{position:absolute;right:8%;bottom:4%;font-style:normal;font-size:calc(var(--cs)*.27);font-weight:800;opacity:.8;line-height:1}
+.t.bl{color:#a2581b}
+.t.new{background:linear-gradient(180deg,#ffe9a8,#f5c24f);box-shadow:inset 0 -2px 0 rgba(120,70,0,.35),0 0 0 2px #fff6c2}
+.t.bad{background:linear-gradient(180deg,#ffc0b2,#f08872)}
+.t.last{box-shadow:inset 0 -2px 0 rgba(90,50,15,.35),0 0 0 2px #7fe0ff}
+.t.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+#zbtn{position:absolute;right:10px;top:4px;z-index:3;width:38px;height:38px;border-radius:50%;background:rgba(10,14,24,.72);font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#zbtn[hidden]{display:none}
+.stat{position:relative;min-height:22px;margin:6px 10px 2px;font-weight:800;font-size:14.5px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .ok{color:#9dff8a}.stat .no{color:#ff9d8a}.stat .ai{color:#7fe0ff}
+/* rack */
+#rack{position:relative;display:flex;justify-content:center;gap:5px;padding:6px 8px 4px;min-height:58px}
+.rt{position:relative;width:min(46px,12.5vw);height:min(46px,12.5vw);--cs:min(46px,12.5vw);flex:none;touch-action:none;transition:transform .12s}
+.rt .t{border-radius:8px;box-shadow:inset 0 -3px 0 rgba(90,50,15,.4),inset 0 2px 0 rgba(255,255,255,.4),0 3px 6px rgba(0,0,0,.4)}
+.rt.sel{transform:translateY(-7px)}
+.rt.sel .t{box-shadow:inset 0 -3px 0 rgba(90,50,15,.4),0 0 0 3px #ffc35a,0 6px 12px rgba(0,0,0,.45)}
+.rt.gone{visibility:hidden;width:0;margin:0 -2.5px}
+.rt.empty .t{opacity:0}
+#ghost{position:fixed;z-index:60;pointer-events:none;width:50px;height:50px;--cs:50px;margin:-60px 0 0 -25px;transform:scale(1.05)}
+#ghost .t{box-shadow:0 8px 18px rgba(0,0,0,.5)}
+.btns{position:relative;display:flex;gap:7px;justify-content:center;padding:4px 10px 10px}
+.btn{background:rgba(255,255,255,.14);border-radius:14px;padding:10px 6px;font-weight:800;font-size:14px;flex:1;max-width:84px;min-height:46px;line-height:1.1}
+.btn:active{background:rgba(255,255,255,.26)}
+.btn:disabled{opacity:.38}
+.btn.go{flex:1.9;max-width:170px;font-size:17px;color:#2a1a00;background:linear-gradient(180deg,#ffe08a,#f2b632);box-shadow:inset 0 -3px 0 rgba(120,70,0,.35)}
+.btn.go small{display:block;font-size:11.5px;font-weight:800;opacity:.75}
+.btn.go:disabled{opacity:.45}
+.btn.go.ready{animation:ready 1.2s ease-in-out infinite}
+@keyframes ready{0%,100%{box-shadow:inset 0 -3px 0 rgba(120,70,0,.35),0 0 0 0 rgba(255,210,90,.6)}50%{box-shadow:inset 0 -3px 0 rgba(120,70,0,.35),0 0 0 6px rgba(255,210,90,0)}}
+/* sheets */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(5,8,20,.62);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:480px;background:#22283a;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+  box-shadow:0 -10px 40px rgba(0,0,0,.45);animation:up .28s cubic-bezier(.2,.8,.3,1);max-height:92vh;overflow:auto}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h3{margin:2px 0 4px;font-size:20px;text-align:center}
+.sheet p{margin:0 0 12px;text-align:center;opacity:.78;font-size:13.5px;font-weight:600}
+.lvls{display:flex;flex-direction:column;gap:7px}
+.lv{display:flex;align-items:center;gap:12px;text-align:left;background:rgba(255,255,255,.08);border:3px solid transparent;border-radius:16px;padding:10px 12px}
+.lv .em{font-size:30px;width:40px;text-align:center}
+.lv b{display:block;font-size:16px}.lv small{display:block;font-size:12.5px;opacity:.72;font-weight:700}
+.lv .rec{margin-left:auto;font-size:12px;font-weight:800;opacity:.7;text-align:right;white-space:nowrap}
+.lv:active{background:rgba(255,255,255,.16)}
+.big{display:block;width:100%;margin-top:10px;padding:14px;border-radius:16px;font-weight:900;font-size:17px;background:linear-gradient(180deg,#ffe08a,#f2b632);color:#2a1a00}
+.ghostbtn{display:block;width:100%;margin-top:8px;padding:12px;border-radius:14px;font-weight:800;font-size:15px;background:rgba(255,255,255,.1)}
+.danger{background:#d9483b;color:#fff}
+.how{margin:0;padding:0 2px;list-style:none;font-size:14px;font-weight:600;line-height:1.4}
+.how li{display:flex;gap:10px;margin:0 0 10px}
+.how li span{flex:none;width:26px;text-align:center;font-size:18px}
+.keys{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.keys button,.sw button{position:relative;aspect-ratio:1;--cs:44px}
+.keys button .t{font-size:22px}
+.sw{display:flex;justify-content:center;gap:6px;margin:6px 0 4px}
+.sw button{width:min(44px,12vw);--cs:min(44px,12vw)}
+.sw button.on .t{background:linear-gradient(180deg,#ffb3a3,#e8705a);transform:translateY(-5px)}
+.sw button .t{transition:transform .12s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;margin:2px 0 12px;font-size:12.5px;font-weight:700}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{display:inline-flex;width:22px;height:22px;border-radius:4px;align-items:center;justify-content:center;font-style:normal;font-size:9px;font-weight:900}
+.bagg{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:4px 0 6px}
+.bagg div{background:rgba(255,255,255,.08);border-radius:8px;padding:4px 0;text-align:center;font-weight:900;font-size:15px}
+.bagg div small{display:block;font-size:10.5px;opacity:.7}
+.bagg div.z{opacity:.25}
+.end{text-align:center}
+.end .em{font-size:52px;line-height:1.1}
+.end .fs{font-size:34px;font-weight:900;margin:4px 0}
+.end .sub{font-size:14px;opacity:.8;font-weight:700;margin-bottom:6px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);z-index:70;background:rgba(10,14,24,.92);padding:10px 16px;border-radius:14px;font-weight:800;font-size:14.5px;
+  box-shadow:0 6px 20px rgba(0,0,0,.4);animation:fade .2s;max-width:90%;text-align:center}
+.think{display:inline-block;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+</style>
+</head><body>
+<div id="app">
+  <div id="pines"></div>
+  <div class="bar">
+    <button class="tb" id="bHome">‹ Menu</button>
+    <div class="hud">Fireside Words<small id="sub">vs Owl</small></div>
+    <button class="tb" id="bMore" aria-label="Game menu">☰</button>
+  </div>
+  <div class="score">
+    <div class="pl" id="pMe"><small id="nMe">You</small><b id="sMe">0</b></div>
+    <button class="bag" id="bBag"><small>BAG</small><b id="nBag">100</b></button>
+    <div class="pl" id="pAi"><small id="nAi">Owl</small><b id="sAi">0</b></div>
+  </div>
+  <div id="bwrap">
+    <div id="bscroll"><div id="board"></div></div>
+    <button id="zbtn" hidden aria-label="Zoom out">🔍</button>
+  </div>
+  <div class="stat" id="stat">&nbsp;</div>
+  <div id="rack"></div>
+  <div class="btns">
+    <button class="btn" id="bMix">🔀<br>Shuffle</button>
+    <button class="btn" id="bSwap">🔁<br>Swap</button>
+    <button class="btn" id="bHint">💡<br>Hint</button>
+    <button class="btn go" id="bPlay" disabled>Play<small>place tiles</small></button>
+  </div>
+</div>
+<div id="ghost" hidden></div>
+<div id="sheets"></div>
+<script src="fireside-words.js"></script>
+<script>
+'use strict';
+// ---------- saves (follow Tyler's Games players: player 0 plain keys, others "p<id>:" prefix via ?p=<id>) ----------
+const PID=(()=>{try{return new URLSearchParams(location.search).get('p')}catch(e){return null}})();
+const K=k=>PID&&PID!=='0'?'p'+PID+':'+k:k;
+const ld=(k,d)=>{try{const v=localStorage.getItem(K(k));return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(K(k),JSON.stringify(v))}catch(e){}};
+const myName=(()=>{try{const o=JSON.parse(localStorage.getItem('tg_players'));const id=PID?+PID:(o&&o.cur)||0;const p=o&&o.list&&o.list.find(x=>x.id===id);return p&&p.name?String(p.name).slice(0,12):'You'}catch(e){return 'You'}})();
+const $=s=>document.querySelector(s);
+
+// ---------- dictionary ----------
+const DICT=new Set();const TIER=[[],[],[],[]];
+(()=>{const s=FW_DICT;let prev='',i=0;const n=s.length;
+  while(i<n){const p=s.charCodeAt(i)-65;i++;let t=0;const c=s.charCodeAt(i);if(c>=49&&c<=51){t=c-48;i++}
+    let j=i;while(j<n){const d=s.charCodeAt(j);if(d<97)break;j++}
+    const w=prev.slice(0,p)+s.slice(i,j);i=j;prev=w;DICT.add(w);if(t)TIER[t].push(w)}})();
+// compact trie (first-child / next-sibling in typed arrays), built per computer level on demand
+function buildTrie(words){
+  let cap=1;for(const w of words)cap+=w.length;
+  const ch=new Uint8Array(cap),fc=new Int32Array(cap).fill(-1),nx=new Int32Array(cap).fill(-1),end=new Uint8Array(cap);let N=1;
+  for(const w of words){let node=0;
+    for(let k=0;k<w.length;k++){const L=w.charCodeAt(k)-96;let x=fc[node],last=-1;
+      while(x>=0&&ch[x]<L){last=x;x=nx[x]}
+      if(x>=0&&ch[x]===L){node=x;continue}
+      const y=N++;ch[y]=L;nx[y]=x;if(last<0)fc[node]=y;else nx[last]=y;node=y}
+    end[node]=1}
+  return{ch,fc,nx,end}}
+const TRIES={};
+function trieFor(lv){if(TRIES[lv])return TRIES[lv];
+  const ws=lv==='easy'?TIER[1]:lv==='medium'?TIER[1].concat(TIER[2]):TIER[1].concat(TIER[2],TIER[3]);
+  ws.sort();return TRIES[lv]=buildTrie(ws)}
+
+// ---------- tiles ----------
+const VAL={a:1,b:4,c:4,d:2,e:1,f:4,g:3,h:3,i:1,j:10,k:5,l:2,m:4,n:2,o:1,p:4,q:10,r:1,s:1,t:1,u:2,v:5,w:4,x:8,y:3,z:10,'?':0};
+const DIST={a:9,b:2,c:2,d:5,e:13,f:2,g:3,h:4,i:8,j:1,k:1,l:4,m:2,n:5,o:8,p:2,q:1,r:6,s:5,t:7,u:4,v:2,w:2,x:1,y:2,z:1,'?':2};
+const N=15,CTR=112,BINGO=35;
+const PREM=new Array(225).fill('');
+(()=>{const put=(t,l)=>{for(const[r,c]of l)PREM[r*N+c]=t};
+  put('TW',[[0,3],[0,11],[3,0],[3,14],[11,0],[11,14],[14,3],[14,11]]);
+  put('TL',[[0,6],[0,8],[3,3],[3,11],[5,5],[5,9],[6,0],[6,14],[8,0],[8,14],[9,5],[9,9],[11,3],[11,11],[14,6],[14,8]]);
+  put('DW',[[1,5],[1,9],[3,7],[5,1],[5,13],[7,3],[7,11],[9,1],[9,13],[11,7],[13,5],[13,9]]);
+  put('DL',[[1,2],[1,12],[2,1],[2,4],[2,10],[2,13],[4,2],[4,6],[4,8],[4,12],[6,4],[6,10],[8,4],[8,10],[10,2],[10,6],[10,8],[10,12],[12,1],[12,4],[12,10],[12,13],[13,2],[13,12]]);})();
+const LBL={TW:'3W',DW:'2W',TL:'3L',DL:'2L'};
+const OPP={easy:{name:'Benji',em:'🐶',lv:'Easy',d:'Plays everyday words'},medium:{name:'Gator',em:'🐊',lv:'Medium',d:'A solid word player'},hard:{name:'Owl',em:'🦉',lv:'Hard',d:'Knows all the tricky words'}};
+
+// ---------- game state ----------
+let G=null;          // saved game
+let pend=[];         // tiles you've put on the board this turn: {i, r (rack slot), l (letter), b (blank)}
+let sel=-1;          // selected rack slot
+let busy=false;
+const ST=ld('tg_fw_stats',{sc:{},best:0,bestWord:'',bestGame:0});
+function newBag(){const b=[];for(const k in DIST)for(let n=0;n<DIST[k];n++)b.push(k);for(let i=b.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]]}return b}
+function draw(rack){while(rack.length<7&&G.bag.length)rack.push(G.bag.pop())}
+function newGame(lv){G={lv,board:new Array(225).fill(null),bag:newBag(),me:[],ai:[],sMe:0,sAi:0,turn:'me',zero:0,last:[],log:'',over:false,hints:0,first:true,bestWord:0,bestWordStr:''};
+  draw(G.me);draw(G.ai);pend=[];sel=-1;save();render();
+  status(`Your turn — make a word through the ★`);}
+function save(){if(G)sv('tg_fw',G)}
+
+// ---------- word checking + scoring ----------
+const at=(i)=>{if(G.board[i])return G.board[i];for(const p of pend)if(p.i===i)return p;return null};
+function lineWord(i,d,get){ // word along direction d (0 across, 1 down) through square i
+  const r=i/N|0,c=i%N;let s,e;
+  if(d===0){s=c;while(s>0&&get(r*N+s-1))s--;e=c;while(e<N-1&&get(r*N+e+1))e++;const out=[];for(let k=s;k<=e;k++)out.push(r*N+k);return out}
+  s=r;while(s>0&&get((s-1)*N+c))s--;e=r;while(e<N-1&&get((e+1)*N+c))e++;const out=[];for(let k=s;k<=e;k++)out.push(k*N+c);return out}
+function wordScore(sq,isNew,get){let sum=0,mul=1;
+  for(const i of sq){const t=get(i);let v=t.b?0:VAL[t.l];if(isNew(i)){const p=PREM[i];if(p==='DL')v*=2;else if(p==='TL')v*=3;else if(p==='DW')mul*=2;else if(p==='TW')mul*=3}sum+=v}
+  return sum*mul}
+// evaluate placed tiles (list of {i,l,b}) against the board: {ok,msg,words,bad,score}
+function evaluate(pl,board){
+  const map=new Map(pl.map(p=>[p.i,p]));const get=i=>board[i]||map.get(i)||null;const isNew=i=>map.has(i);
+  if(!pl.length)return{ok:false,msg:''};
+  const rows=new Set(pl.map(p=>p.i/N|0)),cols=new Set(pl.map(p=>p.i%N));
+  if(rows.size>1&&cols.size>1)return{ok:false,msg:'Tiles must go in one line'};
+  const d=pl.length===1?(lineWord(pl[0].i,0,get).length>1?0:1):(rows.size===1?0:1);
+  const main=lineWord(pl[0].i,d,get);
+  for(const p of pl)if(!main.includes(p.i))return{ok:false,msg:'No gaps between tiles'};
+  const empty=board.every(x=>!x);
+  const words=[];if(main.length>1)words.push(main);
+  for(const p of pl){const w=lineWord(p.i,1-d,get);if(w.length>1)words.push(w)}
+  if(empty){if(!map.has(CTR))return{ok:false,msg:'First word must cover the ★'};if(pl.length<2)return{ok:false,msg:'Use at least 2 tiles'}}
+  else{const touches=words.some(w=>w.some(i=>board[i]));if(!touches)return{ok:false,msg:'Must connect to a word on the board'}}
+  if(!words.length)return{ok:false,msg:'Make a word of 2+ letters'};
+  const strs=words.map(w=>w.map(i=>get(i).l).join(''));
+  const bad=strs.filter(s=>!DICT.has(s));
+  let score=0;for(const w of words)score+=wordScore(w,isNew,get);if(pl.length===7)score+=BINGO;
+  let top=0,topStr='';words.forEach((w,k)=>{const s=wordScore(w,isNew,get);if(s>top){top=s;topStr=strs[k]}});
+  return{ok:!bad.length,bad,words:strs,score,top,topStr,msg:bad.length?`${bad.map(s=>s.toUpperCase()).join(', ')} isn't a word`:''}}
+
+// ---------- computer move finder (anchors + cross-checks + trie) ----------
+function findMoves(rack,board,trie){
+  const {ch,fc,nx,end}=trie;const moves=[];const seen=new Set();
+  const cnt=new Array(27).fill(0);let blanks=0;for(const l of rack){if(l==='?')blanks++;else cnt[l.charCodeAt(0)-96]++}
+  const empty=board.every(x=>!x);
+  const L=x=>board[x]?board[x].l.charCodeAt(0)-96:0;
+  for(let d=0;d<2;d++){
+    const idx=(line,k)=>d===0?line*N+k:k*N+line;
+    // cross-check masks for each empty square (bit L set = letter allowed)
+    const mask=new Int32Array(225).fill(0x7fffffe);
+    for(let i=0;i<225;i++){if(board[i])continue;const r=i/N|0,c=i%N;
+      let up='',dn='';
+      if(d===0){let k=r-1;while(k>=0&&board[k*N+c]){up=board[k*N+c].l+up;k--}k=r+1;while(k<N&&board[k*N+c]){dn+=board[k*N+c].l;k++}}
+      else{let k=c-1;while(k>=0&&board[r*N+k]){up=board[r*N+k].l+up;k--}k=c+1;while(k<N&&board[r*N+k]){dn+=board[r*N+k].l;k++}}
+      if(!up&&!dn)continue;let m=0;for(let x=1;x<=26;x++)if(DICT.has(up+String.fromCharCode(96+x)+dn))m|=1<<x;mask[i]=m}
+    const isAnchor=i=>{if(board[i])return false;if(empty)return i===CTR;const r=i/N|0,c=i%N;
+      return (r>0&&board[i-N])||(r<N-1&&board[i+N])||(c>0&&board[i-1])||(c<N-1&&board[i+1])};
+    for(let line=0;line<N;line++){
+      const placed=[];
+      const record=()=>{if(!placed.length)return;const key=placed.map(p=>p.i+p.l+(p.b?'*':'')).sort().join(',');if(seen.has(key))return;seen.add(key);moves.push(placed.map(p=>({i:p.i,l:p.l,b:p.b})))};
+      const extend=(node,k,anchor)=>{
+        if(k>=N||!board[idx(line,k)]){if(k>anchor&&end[node])record();if(k>=N)return}
+        const i=idx(line,k);
+        if(board[i]){const want=L(i);let x=fc[node];while(x>=0&&ch[x]<want)x=nx[x];if(x>=0&&ch[x]===want)extend(x,k+1,anchor);return}
+        const m=mask[i];
+        for(let x=fc[node];x>=0;x=nx[x]){const c=ch[x];if(!(m&(1<<c)))continue;const l=String.fromCharCode(96+c);
+          if(cnt[c]){cnt[c]--;placed.push({i,l,b:false});extend(x,k+1,anchor);placed.pop();cnt[c]++}
+          if(blanks){blanks--;placed.push({i,l,b:true});extend(x,k+1,anchor);placed.pop();blanks++}}};
+      const left=(node,limit,anchor,lp)=>{ // lp = letters placed to the left of the anchor
+        // put the left part on the board just before the anchor
+        const base=placed.length;for(let q=0;q<lp.length;q++)placed.push({i:idx(line,anchor-lp.length+q),l:lp[q].l,b:lp[q].b});
+        extend(node,anchor,anchor);placed.length=base;
+        if(limit<=0)return;
+        for(let x=fc[node];x>=0;x=nx[x]){const c=ch[x];const l=String.fromCharCode(96+c);
+          if(cnt[c]){cnt[c]--;lp.push({l,b:false});left(x,limit-1,anchor,lp);lp.pop();cnt[c]++}
+          if(blanks){blanks--;lp.push({l,b:true});left(x,limit-1,anchor,lp);lp.pop();blanks++}}};
+      for(let k=0;k<N;k++){const i=idx(line,k);if(!isAnchor(i))continue;
+        if(k>0&&board[idx(line,k-1)]){ // the word starts with tiles already on the board
+          let s=k-1;while(s>0&&board[idx(line,s-1)])s--;let node=0,ok=true;
+          for(let q=s;q<k;q++){const want=L(idx(line,q));let x=fc[node];while(x>=0&&ch[x]<want)x=nx[x];if(x>=0&&ch[x]===want)node=x;else{ok=false;break}}
+          if(ok)extend(node,k,k)}
+        else{let lim=0,q=k-1;while(q>=0&&!board[idx(line,q)]&&!isAnchor(idx(line,q))){lim++;q--}
+          left(0,Math.min(lim,6),k,[])}}
+    }
+  }
+  return moves.map(pl=>{const e=evaluate(pl,board);return{pl,score:e.score,word:e.topStr||e.words[0],ok:e.ok}}).filter(m=>m.ok)}
+
+function chooseMove(moves,lv){
+  if(!moves.length)return null;moves.sort((a,b)=>b.score-a.score);
+  if(lv==='hard')return moves[0];
+  if(lv==='medium'){const n=Math.max(1,Math.ceil(moves.length*.12));return moves[Math.random()*Math.min(n,6)|0]}
+  // easy: something in the middle of the pack, kept modest
+  const lo=Math.floor(moves.length*.12),hi=Math.max(lo+1,Math.floor(moves.length*.4));
+  const pool=moves.slice(lo,hi).filter(m=>m.pl.length<=5);const pick=pool.length?pool:moves.slice(lo,hi);
+  return pick[Math.random()*pick.length|0]}
+
+// ---------- rendering ----------
+const boardEl=$('#board'),rackEl=$('#rack'),scroll=$('#bscroll');
+const cells=[];
+for(let i=0;i<225;i++){const c=document.createElement('div');c.className='c';c.dataset.i=i;cells.push(c);boardEl.appendChild(c)}
+const tileHTML=(l,b,cls='')=>`<div class="t ${b?'bl ':''}${cls}">${l==='?'?'':l}${b||l==='?'?'':`<i>${VAL[l]}</i>`}</div>`;
+let zoomed=false;
+function size(){
+  const w=$('#bwrap');const W=w.clientWidth-10,H=w.clientHeight-2;
+  const fit=Math.max(16,Math.floor((Math.min(W,H)-16)/15));
+  const cs=zoomed?Math.max(fit+10,Math.min(42,Math.floor(fit*1.65))):fit;
+  document.documentElement.style.setProperty('--cs',cs+'px');
+  scroll.style.width=zoomed?Math.min(W,cs*15+16)+'px':'';scroll.style.height=zoomed?Math.min(H,cs*15+16)+'px':'';
+}
+function setZoom(on,focus){
+  if(on===zoomed&&!(on&&focus!=null))return;
+  zoomed=on;scroll.classList.toggle('zoom',on);$('#zbtn').hidden=!on;size();
+  if(on&&focus!=null){const c=cells[focus];scroll.scrollLeft=c.offsetLeft-scroll.clientWidth/2+c.offsetWidth/2;scroll.scrollTop=c.offsetTop-scroll.clientHeight/2+c.offsetHeight/2}}
+function render(){
+  if(!G)return;
+  const lastSet=new Set(G.last||[]);const pm=new Map(pend.map(p=>[p.i,p]));
+  const ev=pend.length?evaluate(pend,G.board):null;const badSet=new Set();
+  for(let i=0;i<225;i++){const c=cells[i];const t=G.board[i],p=pm.get(i);
+    const prem=i===CTR?'ST':PREM[i];c.className='c'+(prem?' '+prem:'');
+    if(t)c.innerHTML=tileHTML(t.l,t.b,lastSet.has(i)?'last':'');
+    else if(p)c.innerHTML=tileHTML(p.l,p.b,'new'+(ev&&!ev.ok&&ev.bad&&ev.bad.length?' bad':''));
+    else c.innerHTML=i===CTR?'★':prem?LBL[prem]:''}
+  // rack
+  const used=new Set(pend.map(p=>p.r));
+  rackEl.innerHTML=G.me.map((l,k)=>`<div class="rt${used.has(k)?' gone':''}${k===sel?' sel':''}" data-r="${k}">${tileHTML(l,false)}</div>`).join('');
+  $('#sMe').textContent=G.sMe;$('#sAi').textContent=G.sAi;$('#nBag').textContent=G.bag.length;
+  const o=OPP[G.lv];$('#nMe').textContent=myName;$('#nAi').textContent=o.em+' '+o.name;$('#sub').textContent=`vs ${o.name} · ${o.lv}`;
+  $('#pMe').classList.toggle('turn',G.turn==='me'&&!G.over);$('#pAi').classList.toggle('turn',G.turn==='ai'&&!G.over);
+  const myTurn=G.turn==='me'&&!G.over&&!busy;
+  const pb=$('#bPlay');pb.disabled=!myTurn||!ev||!ev.ok;pb.classList.toggle('ready',!!(myTurn&&ev&&ev.ok));
+  pb.innerHTML=ev&&ev.ok?`Play ✓<small>${ev.score} points</small>`:`Play<small>${pend.length?'not yet':'place tiles'}</small>`;
+  $('#bMix').innerHTML=pend.length?'↩️<br>Recall':'🔀<br>Shuffle';
+  $('#bSwap').disabled=!myTurn;$('#bHint').disabled=!myTurn;$('#bMix').disabled=G.over;
+  if(myTurn){if(ev){if(ev.ok)status(`<span class="ok">${ev.words.map(s=>s.toUpperCase()).join(' + ')} · ${ev.score} pts</span>`);else if(ev.msg)status(`<span class="no">${ev.msg}</span>`)}else status(G.log||'Your turn')}
+}
+function status(h){$('#stat').innerHTML=h}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1900)}
+
+// ---------- placing tiles ----------
+function placeAt(i,r){
+  if(G.board[i]||pend.some(p=>p.i===i))return;
+  const l=G.me[r];
+  if(l==='?'){askBlank(ch=>{pend.push({i,r,l:ch,b:true});sel=-1;afterPlace(i)});return}
+  pend.push({i,r,l,b:false});sel=-1;afterPlace(i)}
+function afterPlace(i){
+  if(!zoomed&&parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cs'))<30)setZoom(true,i);
+  render();const c=cells[i].firstChild;if(c)c.classList.add('pop')}
+function recall(){pend=[];sel=-1;setZoom(false);render()}
+function returnTile(i){pend=pend.filter(p=>p.i!==i);render()}
+
+// pointer handling: tap or drag rack tiles; tap or drag your new tiles on the board
+let drag=null;const ghost=$('#ghost');
+function cellAt(x,y){const e=document.elementFromPoint(x,y);const c=e&&e.closest&&e.closest('.c');return c?+c.dataset.i:-1}
+function rackAt(x,y){const e=document.elementFromPoint(x,y);const t=e&&e.closest&&e.closest('.rt');return t?+t.dataset.r:-1}
+document.addEventListener('pointerdown',e=>{
+  if(!G||G.over||busy||document.querySelector('.overlay'))return;
+  const rt=e.target.closest('.rt');const c=e.target.closest('.c');
+  if(rt){drag={kind:'rack',r:+rt.dataset.r,x:e.clientX,y:e.clientY,moved:false,el:rt};return}
+  if(c){const i=+c.dataset.i;const p=pend.find(q=>q.i===i);
+    if(p&&G.turn==='me'){drag={kind:'board',p,x:e.clientX,y:e.clientY,moved:false};return}
+    drag={kind:'cell',i,x:e.clientX,y:e.clientY,moved:false}}
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){
+    if(drag.kind==='cell'){drag=null;return} // let the zoomed board scroll
+    drag.moved=true;const l=drag.kind==='rack'?G.me[drag.r]:drag.p.l;const b=drag.kind==='board'&&drag.p.b;
+    ghost.innerHTML=tileHTML(drag.kind==='board'&&b?drag.p.l:l,b);ghost.hidden=false;
+    if(drag.kind==='rack')drag.el.classList.add('empty');else{cells[drag.p.i].innerHTML='';}}
+  if(drag&&drag.moved){ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
+    cells.forEach(c=>c.classList.remove('drop'));const i=cellAt(e.clientX,e.clientY-35);if(i>=0&&!G.board[i]&&G.turn==='me')cells[i].classList.add('drop')}
+});
+function endDrag(e){
+  if(!drag)return;const d=drag;drag=null;ghost.hidden=true;cells.forEach(c=>c.classList.remove('drop'));
+  if(!d.moved){ // tap
+    if(d.kind==='rack'){sel=sel===d.r?-1:d.r;render()}
+    else if(d.kind==='board')returnTile(d.p.i);
+    else if(d.kind==='cell'){if(G.turn!=='me')return;if(sel>=0)placeAt(d.i,sel);else if(!G.board[d.i])toast('Tap a tile in your rack first')}
+    return}
+  const i=cellAt(e.clientX,e.clientY-35);
+  if(d.kind==='rack'){
+    if(i>=0&&G.turn==='me'&&!G.board[i]&&!pend.some(p=>p.i===i)){placeAt(i,d.r);return}
+    const r2=rackAt(e.clientX,e.clientY);
+    if(r2>=0&&r2!==d.r&&!pend.length){const [x]=G.me.splice(d.r,1);G.me.splice(r2,0,x);save()}
+    render();return}
+  if(d.kind==='board'){
+    if(i>=0&&!G.board[i]&&!pend.some(p=>p!==d.p&&p.i===i)){d.p.i=i}else if(rackAt(e.clientX,e.clientY)>=0||i<0){pend=pend.filter(p=>p!==d.p)}
+    render()}
+}
+document.addEventListener('pointerup',endDrag);
+document.addEventListener('pointercancel',()=>{if(drag){drag=null;ghost.hidden=true;render()}});
+
+// ---------- turns ----------
+function playMine(){
+  if(busy||G.turn!=='me')return;const ev=evaluate(pend,G.board);if(!ev.ok)return;
+  for(const p of pend)G.board[p.i]={l:p.l,b:p.b};
+  const rs=new Set(pend.map(p=>p.r));G.me=G.me.filter((_,k)=>!rs.has(k));
+  G.sMe+=ev.score;G.zero=0;G.last=[];
+  if(ev.top>G.bestWord){G.bestWord=ev.top;G.bestWordStr=ev.topStr}
+  const bingo=pend.length===7;pend=[];sel=-1;draw(G.me);
+  G.log=`You played <b>${ev.topStr.toUpperCase()}</b> for ${ev.score}${bingo?' — all 7 tiles! +35':''}`;
+  setZoom(false);
+  if(bingo)toast('🔥 Bingo! All 7 tiles — +35');
+  if(!G.me.length&&!G.bag.length){finish();return}
+  G.turn='ai';save();render();status(G.log);setTimeout(aiTurn,700)}
+function aiTurn(){
+  if(!G||G.over||G.turn!=='ai')return;busy=true;const o=OPP[G.lv];
+  status(`<span class="ai"><span class="think">${o.em}</span> ${o.name} is thinking…</span>`);render();
+  setTimeout(()=>{
+    let mv=null;try{mv=chooseMove(findMoves(G.ai,G.board,trieFor(G.lv)),G.lv)}catch(e){console.error(e)}
+    if(!mv){ // no word found: swap if the bag allows, otherwise pass
+      if(G.bag.length>=7){const n=Math.min(7,G.ai.length);const out=G.ai.splice(0,n);draw(G.ai);G.bag.push(...out);shuffleBag();G.log=`<span class="ai">${o.name} swapped ${n} tiles</span>`}
+      else G.log=`<span class="ai">${o.name} passed</span>`;
+      G.zero++;G.last=[]}
+    else{
+      for(const p of mv.pl){G.board[p.i]={l:p.l,b:p.b};const k=G.ai.indexOf(p.b?'?':p.l);if(k>=0)G.ai.splice(k,1)}
+      G.sAi+=mv.score;G.zero=0;G.last=mv.pl.map(p=>p.i);draw(G.ai);
+      G.log=`<span class="ai">${o.name} played <b>${mv.word.toUpperCase()}</b> for ${mv.score}${mv.pl.length===7?' — bingo!':''}</span>`}
+    busy=false;
+    if(G.zero>=6||(!G.ai.length&&!G.bag.length)){finish();return}
+    G.turn='me';save();render();status(G.log);
+    if(mv)mv.pl.forEach(p=>{const t=cells[p.i].firstChild;if(t)t.classList.add('pop')});
+  },450)}
+function shuffleBag(){const b=G.bag;for(let i=b.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]]}}
+const rackVal=r=>r.reduce((a,l)=>a+VAL[l],0);
+function finish(){
+  const vm=rackVal(G.me),va=rackVal(G.ai);
+  if(!G.me.length&&!G.bag.length){G.sMe+=va;G.sAi-=va}
+  else if(!G.ai.length&&!G.bag.length){G.sAi+=vm;G.sMe-=vm}
+  else{G.sMe-=vm;G.sAi-=va}
+  G.over=true;G.turn='';
+  const res=G.sMe>G.sAi?0:G.sMe<G.sAi?1:2;
+  const sc=ST.sc[G.lv]||[0,0,0];sc[res]++;ST.sc[G.lv]=sc;
+  if(G.sMe>ST.bestGame)ST.bestGame=G.sMe;if(G.bestWord>ST.best){ST.best=G.bestWord;ST.bestWord=G.bestWordStr}
+  sv('tg_fw_stats',ST);save();render();endCard()}
+
+// ---------- sheets ----------
+function sheet(html,onClose){const s=$('#sheets');s.innerHTML=`<div class="overlay"><div class="sheet">${html}</div></div>`;
+  const ov=s.firstChild;ov.addEventListener('click',e=>{if(e.target===ov&&onClose!==false){closeSheet();onClose&&onClose()}});return ov}
+function closeSheet(){$('#sheets').innerHTML=''}
+function askBlank(cb){
+  const ov=sheet(`<h3>Blank tile</h3><p>Pick the letter it stands for (it's worth 0 points)</p><div class="keys">${'abcdefghijklmnopqrstuvwxyz'.split('').map(l=>`<button data-l="${l}">${tileHTML(l,true)}</button>`).join('')}</div>`,()=>render());
+  ov.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{closeSheet();cb(b.dataset.l)})}
+function newGameSheet(cancel){
+  const rec=lv=>{const s=ST.sc[lv];return s&&(s[0]||s[1]||s[2])?`${s[0]}–${s[1]}`:''};
+  const ov=sheet(`<h3>New game</h3><p>Pick who you play against</p><div class="lvls">${['easy','medium','hard'].map(lv=>{const o=OPP[lv];return `<button class="lv" data-lv="${lv}"><span class="em">${o.em}</span><span><b>${o.name} · ${o.lv}</b><small>${o.d}</small></span><span class="rec">${rec(lv)}</span></button>`}).join('')}</div>
+    ${cancel?'<button class="ghostbtn" id="xNew">Keep playing this game</button>':''}<button class="ghostbtn" id="xHow">How to play</button>`,cancel?undefined:false);
+  ov.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{closeSheet();setZoom(false);newGame(b.dataset.lv);if(!ld('tg_fw_intro',0)){sv('tg_fw_intro',1);howSheet()}});
+  const x=ov.querySelector('#xNew');if(x)x.onclick=closeSheet;
+  ov.querySelector('#xHow').onclick=()=>howSheet(()=>newGameSheet(cancel))}
+function howSheet(back){
+  const sq=(t,txt)=>`<span><i class="c ${t}" style="--cs:22px;color:#fff">${LBL[t]}</i>${txt}</span>`;
+  const ov=sheet(`<h3>How to play</h3><ul class="how">
+    <li><span>🔤</span><div>Take turns making words on the board, like a crossword. Every new word has to connect to letters already there.</div></li>
+    <li><span>👆</span><div>Tap a tile in your rack, then tap a square. Or drag it. Tap a tile you put down to take it back.</div></li>
+    <li><span>★</span><div>The first word goes through the star in the middle.</div></li>
+    <li><span>✅</span><div>The Play button shows your points and turns gold when every word is real.</div></li>
+    <li><span>🎯</span><div>Colored squares boost your score:</div></li></ul>
+    <div class="legend">${sq('DL','letter ×2')}${sq('TL','letter ×3')}${sq('DW','word ×2')}${sq('TW','word ×3')}</div>
+    <ul class="how"><li><span>🔥</span><div>Use all 7 tiles in one turn for a +35 bonus.</div></li>
+    <li><span>🔁</span><div>Stuck? Swap tiles for new ones, pass, or tap 💡 for a hint.</div></li>
+    <li><span>🏁</span><div>When the bag is empty and someone uses their last tile, the game ends. Leftover tiles count against you.</div></li></ul>
+    <button class="big" id="xOk">Got it</button>`,back||undefined);
+  ov.querySelector('#xOk').onclick=()=>{closeSheet();back&&back()}}
+function moreSheet(){
+  const ov=sheet(`<h3>Fireside Words</h3><p>${G&&!G.over?`Playing ${OPP[G.lv].name} · ${OPP[G.lv].lv}`:''}</p>
+    <button class="ghostbtn" id="mNew">New game</button><button class="ghostbtn" id="mHow">How to play</button><button class="ghostbtn" id="mBag">Tiles left in the bag</button>
+    <button class="ghostbtn" id="mX">Close</button>`);
+  ov.querySelector('#mNew').onclick=()=>{if(G&&!G.over&&(G.sMe||G.sAi)){const o=sheet(`<h3>Start a new game?</h3><p>This game will end and won't count.</p><button class="big danger" id="yes">Yes, new game</button><button class="ghostbtn" id="no">Keep playing</button>`);
+      o.querySelector('#yes').onclick=()=>newGameSheet(false);o.querySelector('#no').onclick=closeSheet}else newGameSheet(!!(G&&!G.over))};
+  ov.querySelector('#mHow').onclick=()=>howSheet();ov.querySelector('#mBag').onclick=bagSheet;ov.querySelector('#mX').onclick=closeSheet}
+function bagSheet(){
+  // unseen tiles = everything not on the board and not in your rack (includes the computer's rack)
+  const left={...DIST};for(const t of G.board)if(t)left[t.b?'?':t.l]--;for(const l of G.me)left[l]--;
+  const n=Object.values(left).reduce((a,b)=>a+b,0);
+  const ov=sheet(`<h3>Tiles you haven't seen</h3><p>${n} tiles: ${G.bag.length} in the bag + ${OPP[G.lv].name}'s rack</p><div class="bagg">${Object.keys(DIST).map(l=>`<div class="${left[l]?'':'z'}">${l==='?'?'□':l.toUpperCase()}<small>${left[l]}</small></div>`).join('')}</div><button class="big" id="xOk">Close</button>`);
+  ov.querySelector('#xOk').onclick=closeSheet}
+function swapSheet(){
+  if(G.turn!=='me'||busy)return;recall();
+  const can=G.bag.length>=7;const pick=new Set();
+  const ov=sheet(`<h3>Swap or pass</h3><p>${can?'Pick tiles to trade for new ones. Swapping uses your turn.':'Fewer than 7 tiles left in the bag, so you can only pass now.'}</p>
+    ${can?`<div class="sw">${G.me.map((l,k)=>`<button data-k="${k}">${tileHTML(l,false)}</button>`).join('')}</div><button class="big" id="xSw" disabled>Swap tiles</button>`:''}
+    <button class="ghostbtn" id="xPass">Pass my turn</button><button class="ghostbtn" id="xNo">Cancel</button>`);
+  ov.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;pick.has(k)?pick.delete(k):pick.add(k);b.classList.toggle('on');const x=ov.querySelector('#xSw');x.disabled=!pick.size;x.textContent=pick.size?`Swap ${pick.size} tile${pick.size>1?'s':''}`:'Swap tiles'});
+  const sw=ov.querySelector('#xSw');if(sw)sw.onclick=()=>{const out=G.me.filter((_,k)=>pick.has(k));G.me=G.me.filter((_,k)=>!pick.has(k));draw(G.me);G.bag.push(...out);shuffleBag();closeSheet();endMyTurn(`You swapped ${out.length} tile${out.length>1?'s':''}`)};
+  ov.querySelector('#xPass').onclick=()=>{closeSheet();endMyTurn('You passed')};ov.querySelector('#xNo').onclick=closeSheet}
+function endMyTurn(msg){G.zero++;G.last=[];G.log=msg;if(G.zero>=6){finish();return}G.turn='ai';save();render();status(msg);setTimeout(aiTurn,600)}
+function hint(){
+  if(G.turn!=='me'||busy)return;recall();status('💡 Looking for a word…');
+  setTimeout(()=>{
+    let ms=[];try{ms=findMoves(G.me,G.board,trieFor('medium'))}catch(e){console.error(e)}
+    if(!ms.length){status('No words found with these tiles — try a swap');render();return}
+    ms.sort((a,b)=>b.score-a.score);const m=ms[Math.min(ms.length-1,Math.random()*Math.min(3,ms.length)|0)];
+    const used=new Set();
+    for(const p of m.pl){const want=p.b?'?':p.l;const r=G.me.findIndex((l,k)=>l===want&&!used.has(k));used.add(r);pend.push({i:p.i,r,l:p.l,b:p.b})}
+    G.hints++;save();render();toast(`💡 Try ${m.word.toUpperCase()} — tap Play, or Recall to try your own`);
+  },60)}
+function endCard(){
+  const o=OPP[G.lv];const res=G.sMe>G.sAi?'win':G.sMe<G.sAi?'lose':'tie';
+  const ov=sheet(`<div class="end"><div class="em">${res==='win'?'🏆':res==='tie'?'🤝':o.em}</div>
+    <h3>${res==='win'?'You win!':res==='tie'?"It's a tie!":`${o.name} wins this one`}</h3>
+    <div class="fs">${G.sMe} – ${G.sAi}</div>
+    <div class="sub">${G.bestWordStr?`Your best word: ${G.bestWordStr.toUpperCase()} (${G.bestWord})`:''}</div>
+    <div class="sub">Record vs ${o.name}: ${(ST.sc[G.lv]||[0,0])[0]}–${(ST.sc[G.lv]||[0,0])[1]}</div></div>
+    <button class="big" id="xAgain">Play again</button><button class="ghostbtn" id="xNew">Pick a different opponent</button><button class="ghostbtn" id="xLook">Look at the board</button>`);
+  ov.querySelector('#xAgain').onclick=()=>{closeSheet();newGame(G.lv)};ov.querySelector('#xNew').onclick=()=>newGameSheet(false);ov.querySelector('#xLook').onclick=()=>{closeSheet();status(`Final: ${G.sMe} – ${G.sAi} · ☰ for a new game`)}}
+
+// ---------- buttons ----------
+$('#bPlay').onclick=playMine;
+$('#bMix').onclick=()=>{if(pend.length){recall();return}const r=G.me;for(let i=r.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[r[i],r[j]]=[r[j],r[i]]}sel=-1;save();render()};
+$('#bSwap').onclick=swapSheet;$('#bHint').onclick=hint;$('#bMore').onclick=moreSheet;$('#bBag').onclick=()=>G&&bagSheet();
+$('#zbtn').onclick=()=>setZoom(false);
+function goHome(){save();try{if(window.parent!==window&&window.parent.tgGoHome){window.parent.tgGoHome();return}}catch(e){}history.back()}
+$('#bHome').onclick=goHome;
+// pine ridge like Trail Words
+$('#pines').innerHTML=`<svg viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 120V70l20-30 18 28 16-40 22 36 14-22 20 30 18-44 22 38 16-24 20 32 18-40 22 34 16-20 20 30 18-42 22 36 16-22 20 30 18-36 22 32 22-30V120Z" fill="#0a1410"/></svg>`;
+addEventListener('resize',()=>{size()});
+// start
+G=ld('tg_fw',null);
+if(G&&G.board&&G.board.length===225&&!G.over){size();render();if(G.turn==='ai')setTimeout(aiTurn,500);else status(G.log||'Your turn')}
+else{if(G&&G.over){size();render();status(`Final: ${G.sMe} – ${G.sAi}`)}
+  else{G=null;size();cells.forEach((c,i)=>{const p=i===CTR?'ST':PREM[i];c.className='c'+(p?' '+p:'');c.innerHTML=i===CTR?'★':p?LBL[p]:''})}
+  newGameSheet(false)}
+</script>
+</body></html>

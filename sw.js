@@ -1,6 +1,6 @@
 // Tyler's Games offline cache. Bump VERSION whenever you upload new files.
-const VERSION = 'tylers-games-v124';
-const FILES = ['./', './index.html', './gatedash.html', './swamp.html', './chess.html', './checkers.html', './connect4.html', './uno.html', './copter.html', './pool.html', './hockey.html', './clearland.html', './climb.html', './swamp-music.js', './swamp-beach.js', './swamp-jungle.js', './swamp-volcano.js', './games/sudoku.js', './games/sudoku.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VERSION = 'tylers-games-v125';
+const FILES = ['./', './index.html', './gatedash.html', './swamp.html', './chess.html', './checkers.html', './connect4.html', './uno.html', './copter.html', './pool.html', './hockey.html', './clearland.html', './climb.html', './fireside.html', './fireside-words.js', './swamp-music.js', './swamp-beach.js', './swamp-jungle.js', './swamp-volcano.js', './games/sudoku.js', './games/sudoku.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -22,7 +22,7 @@ function pageFirst(req) {
   // game script and style files (swamp-*.js, games/*.js, games/*.css) are kept fresh like pages so they always match their page;
   // they're saved under their path from the app folder (e.g. ./games/sudoku.js) so the folder isn't lost
   const rel = './' + pth.slice(new URL(self.registration.scope).pathname.length);
-  const key = (pth.endsWith('.js') || pth.endsWith('.css')) ? rel : pth.endsWith('/clearland.html') ? './clearland.html' : pth.endsWith('/gatedash.html') ? './gatedash.html' : pth.endsWith('/swamp.html') ? './swamp.html' : pth.endsWith('/checkers.html') ? './checkers.html' : pth.endsWith('/connect4.html') ? './connect4.html' : pth.endsWith('/uno.html') ? './uno.html' : pth.endsWith('/copter.html') ? './copter.html' : pth.endsWith('/pool.html') ? './pool.html' : pth.endsWith('/hockey.html') ? './hockey.html' : pth.endsWith('/climb.html') ? './climb.html' : './index.html';
+  const key = (pth.endsWith('.js') || pth.endsWith('.css')) ? rel : pth.endsWith('/clearland.html') ? './clearland.html' : pth.endsWith('/gatedash.html') ? './gatedash.html' : pth.endsWith('/swamp.html') ? './swamp.html' : pth.endsWith('/checkers.html') ? './checkers.html' : pth.endsWith('/connect4.html') ? './connect4.html' : pth.endsWith('/uno.html') ? './uno.html' : pth.endsWith('/copter.html') ? './copter.html' : pth.endsWith('/pool.html') ? './pool.html' : pth.endsWith('/hockey.html') ? './hockey.html' : pth.endsWith('/climb.html') ? './climb.html' : pth.endsWith('/fireside.html') ? './fireside.html' : './index.html';
   return caches.open(VERSION).then(cache => {
     const saved = () => cache.match(req, { ignoreSearch: true }).then(hit => hit || cache.match(key));
     const net = fetch(req, { cache: 'no-cache' }).then(res => {
@@ -39,7 +39,7 @@ self.addEventListener('fetch', e => {
   // '?fresh' requests (the app's update check) always go straight to the network
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin || new URL(e.request.url).searchParams.has('fresh')) return;
   const path = new URL(e.request.url).pathname;
-  if (e.request.mode === 'navigate' || path.endsWith('/') || path.endsWith('/index.html') || path.endsWith('/clearland.html') || path.endsWith('/gatedash.html') || path.endsWith('/swamp.html') || path.endsWith('/checkers.html') || path.endsWith('/connect4.html') || path.endsWith('/uno.html') || path.endsWith('/copter.html') || path.endsWith('/pool.html') || path.endsWith('/hockey.html') || path.endsWith('/climb.html') || path.endsWith('.js') || path.endsWith('.css')) {
+  if (e.request.mode === 'navigate' || path.endsWith('/') || path.endsWith('/index.html') || path.endsWith('/clearland.html') || path.endsWith('/gatedash.html') || path.endsWith('/swamp.html') || path.endsWith('/checkers.html') || path.endsWith('/connect4.html') || path.endsWith('/uno.html') || path.endsWith('/copter.html') || path.endsWith('/pool.html') || path.endsWith('/hockey.html') || path.endsWith('/climb.html') || path.endsWith('/fireside.html') || path.endsWith('.js') || path.endsWith('.css')) {
     e.respondWith(pageFirst(e.request));
     return;
   }
