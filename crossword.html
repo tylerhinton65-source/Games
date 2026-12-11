@@ -120,8 +120,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 #kb button:active,#kb button.dn{transform:translateY(2px);box-shadow:inset 0 -1px 0 rgba(110,70,20,.35)}
 #kb button.wide{flex:1.6;max-width:64px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#d7dbe6,#aeb5c7);color:#22283a}
 #kb button.wide .ico{width:24px;height:24px;stroke-width:2.3}
-#kb button.ck{flex:2;max-width:78px;gap:3px;font-size:13.5px;color:#fff;background:linear-gradient(180deg,#5aa8f5,#2f72d0);box-shadow:inset 0 -3px 0 rgba(10,40,100,.45),0 2px 4px rgba(0,0,0,.35),0 0 0 2px rgba(255,255,255,.18)}
-#kb button.ck .ico{width:19px;height:19px;stroke-width:2.6;flex:none}
+#kb button.ck{flex:1.6;max-width:64px;color:#fff;background:linear-gradient(180deg,#5aa8f5,#2f72d0);box-shadow:inset 0 -3px 0 rgba(10,40,100,.45),0 2px 4px rgba(0,0,0,.35),0 0 0 2px rgba(255,255,255,.18)}
+#kb button.ck .ico{width:26px;height:26px;stroke-width:2.6;flex:none}
 #kb button.ck.off{opacity:.4}
 #kb button.dl{color:#3a4258}
 #kb button.dl svg{width:30px;height:26px}
@@ -513,7 +513,7 @@ function howSheet(){sheet(`<div class="end"><div class="scene" style="height:120
    <li><span style="--mc:#4b8ee0"><svg class="ico" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span><div>The colored bar shows the clue. <b>Tap the arrows</b> for the next or last clue, or tap the clue to switch direction.</div></li>
    <li><span style="--mc:#f08a3a"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span><div>The <b>list button</b> up top shows every clue. Tap one to jump to it.</div></li>
    <li><span style="--mc:#2f9a55">${I.auto}</span><div><b>How do I know it's right?</b> Fill every square. If it's all correct, you win! For hints along the way, turn on <b>Auto-check</b> in ☰ and wrong letters turn red as you type.</div></li>
-   <li><span style="--mc:#3f8fe0">${I.check}</span><div>Stuck? Tap the blue <b>Check</b> key, or <b>Reveal</b> from the ☰ menu. Solve with no help to earn a ⭐.</div></li>
+   <li><span style="--mc:#3f8fe0">${I.check}</span><div>Stuck? Tap the blue <b>Check</b> key (the box with a check mark), or <b>Reveal</b> from the ☰ menu. Solve with no help to earn a ⭐.</div></li>
    <li><span style="--mc:#9b62d9">${I.zin}</span><div>On Big and Jumbo, <b>pinch to zoom</b> and drag to move around.</div></li>
   </ul><button class="big" data-x>Got it</button>`)}
 function clueList(){
@@ -589,7 +589,7 @@ bw.addEventListener('pointerup',endPt);bw.addEventListener('pointercancel',endPt
 
 // ---------- keyboard ----------
 const ROWS=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
-$('#kb').innerHTML=ROWS.map((r,k)=>`<div class="r">${k===2?`<button class="wide ck" data-k="chk" aria-label="Check"><svg class="ico" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M15.6 15.6L20.5 20.5M7.6 10.7l2.1 2.1 3.8-4.2"/></svg><span>Check</span></button>`:''}${[...r].map(ch=>`<button data-k="${ch}">${ch}</button>`).join('')}${k===2?`<button class="wide dl" data-k="del" aria-label="Delete"><svg viewBox="0 0 28 24"><path d="M9.2 4.5h13.3a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H9.2a2 2 0 0 1-1.5-.7L2.6 13a1.6 1.6 0 0 1 0-2l5.1-5.8a2 2 0 0 1 1.5-.7z" fill="currentColor"/><path d="M12.6 8.6l6.8 6.8M19.4 8.6l-6.8 6.8" stroke="#e9ecf3" stroke-width="2.4" stroke-linecap="round"/></svg></button>`:''}</div>`).join('');
+$('#kb').innerHTML=ROWS.map((r,k)=>`<div class="r">${k===2?`<button class="wide ck" data-k="chk" aria-label="Check"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M8 12.3l2.8 2.8L16.3 9"/></svg></button>`:''}${[...r].map(ch=>`<button data-k="${ch}">${ch}</button>`).join('')}${k===2?`<button class="wide dl" data-k="del" aria-label="Delete"><svg viewBox="0 0 28 24"><path d="M9.2 4.5h13.3a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H9.2a2 2 0 0 1-1.5-.7L2.6 13a1.6 1.6 0 0 1 0-2l5.1-5.8a2 2 0 0 1 1.5-.7z" fill="currentColor"/><path d="M12.6 8.6l6.8 6.8M19.4 8.6l-6.8 6.8" stroke="#e9ecf3" stroke-width="2.4" stroke-linecap="round"/></svg></button>`:''}</div>`).join('');
 let kbTouch=false;
 $('#kb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();kbTouch=true;b.classList.add('dn');setTimeout(()=>b.classList.remove('dn'),110);key(b.dataset.k)});
 $('#kb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||e.detail!==0)return;key(b.dataset.k)});
