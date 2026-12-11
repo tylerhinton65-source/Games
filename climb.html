@@ -181,9 +181,9 @@ function addRow(){
   }
   if(!reachable(prev,p)){p.y=prev.y+60;p.t='n';p.vx=0} // belt and braces: never leave a gap you can't make
   if(p.t==='n'){const r=Math.random(),dc=p.deco>=0,side=v=>dc?(p.dx>0?-1:1)*Math.abs(v):v; // keep clear of a bush/crystal
-    if(r<D.pSpring)p.spring={off:side(rnd(dc?6:-p.w/2+15,p.w/2-15)),k:'spring'};
-    else if(r<D.pSpring+D.pTramp&&p.w>60)p.spring={off:side(rnd(dc?8:-p.w/2+19,p.w/2-19)),k:'tramp'};
-    else if(!dc&&m>160&&p.y-lastJet>(!firstItem?0:m<600?3500:2600)&&Math.random()<(firstItem?.07:.2)){p.item={off:rnd(-p.w/2+14,p.w/2-14),k:firstItem?pickItem(m):'hat'};lastJet=p.y;firstItem=true}}
+    if(r<D.pSpring)p.spring={off:side(rnd(dc?10:-p.w/2+19,p.w/2-19)),k:'spring'};
+    else if(r<D.pSpring+D.pTramp&&p.w>60)p.spring={off:side(rnd(dc?12:-p.w/2+24,p.w/2-24)),k:'tramp'};
+    else if(!dc&&m>160&&p.y-lastJet>(!firstItem?0:m<600?3500:2600)&&Math.random()<(firstItem?.07:.2)){p.item={off:rnd(-p.w/2+18,p.w/2-18),k:firstItem?pickItem(m):'hat'};lastJet=p.y;firstItem=true}}
   p.main=true;plats.push(p);mains.push(p);
   // a monster hovering in the gap now and then, off to the side of the path (you can shoot it or stomp it)
   const gp=p.y-genTop;
@@ -285,14 +285,14 @@ function step(dt){
   }
   if(!fly&&b.vy<0){
     for(const p of plats){
-      if(p.dead||!(b.py>=p.y&&b.y<=p.y))continue;
+      if(p.dead||p.y<camY+10||!(b.py>=p.y&&b.y<=p.y))continue; // nothing to land on at the very bottom edge
       const d=Math.abs(wrapD(p.x,b.x));if(d>p.w/2+BW-2)continue;
       bounce(p);break;
     }
   }
   // power-up pick-up (works mid-air too)
   for(const p of plats)if(p.item&&!p.dead){const ix=p.x+p.item.off,iy=p.y+12;
-    if(Math.abs(wrapD(ix,b.x))<17&&b.y<iy+12&&b.y+44>iy-8){fly={k:p.item.k,t:FLY[p.item.k].T};p.item=null;b.stretch=1;b.flip=0;
+    if(Math.abs(wrapD(ix,b.x))<21&&b.y<iy+16&&b.y+44>iy-8){fly={k:p.item.k,t:FLY[p.item.k].T};p.item=null;b.stretch=1;b.flip=0;
       for(let i=0;i<10;i++)sparks.push({x:ix+rnd(-8,8),y:iy+rnd(-6,10),vx:rnd(-90,90),vy:rnd(-40,140),life:rnd(.3,.6),c:'#fff3a8',r:rnd(1.2,2.4)});
       try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}}}
   stepBalls(dt);
@@ -305,7 +305,7 @@ function step(dt){
   plats=plats.filter(p=>p.y>camY-60&&!p.gone);
   if(mains.length>40)mains.splice(0,mains.length-40);
   while(genTop<camY+H+420)addRow();
-  if(b.y<camY-12)die('fall');
+  if(b.y<camY+2&&b.vy<=0)die('fall'); // touching the bottom of the screen ends the run
   hud();
 }
 function flyFx(t){ // exhaust for the jetpack / rocket, little air swirls for the propeller hat
@@ -317,7 +317,7 @@ function flyFx(t){ // exhaust for the jetpack / rocket, little air swirls for th
 }
 function bounce(p){
   b.y=p.y;b.sq=1;b.stretch=1;
-  if(p.spring&&Math.abs(wrapD(p.x+p.spring.off,b.x))<(p.spring.k==='tramp'?19:15)){
+  if(p.spring&&Math.abs(wrapD(p.x+p.spring.off,b.x))<(p.spring.k==='tramp'?25:20)){
     const tr=p.spring.k==='tramp';b.vy=tr?TRAMP:SPRING;p.sq=1;p.springT=performance.now();
     if(tr){b.flip=1;b.flipDir=b.vx<0?-1:1}
     for(let i=0;i<(tr?10:6);i++)sparks.push({x:b.x+rnd(-10,10),y:p.y+4,vx:rnd(-80,80),vy:rnd(40,160),life:rnd(.3,.5),c:tr?'#c8f0ff':'#fff3c0',r:rnd(1.2,2.2)});return}
@@ -569,7 +569,7 @@ function draw(){
   if(state==='play'&&b.safe>0&&Math.floor(b.safe*12)%2)c.globalAlpha=.55;
   const o={jump:!riding&&b.stretch>.5&&state!=='ready',sq:b.sq,tilt:b.tilt,rot,shades:R?R.shades:0,hat:fly&&fly.k==='hat',t};
   const one=x=>{
-    if(fly&&fly.k==='rocket')rocket(c,x,by,t);
+    if(fly&&fly.k==='rocket'){rocket(c,x,by,t,o);return}
     if(fly&&fly.k==='jet')(SPACE()?jetTanks:jetpack)(c,x,by,t);
     drawBenji(c,x,by,o);
     if(riding)board(c,x,by,t,b.tilt);
@@ -780,7 +780,7 @@ function ledge(c,p,x,y){
   // lit top edge
   c.strokeStyle=C[3];c.lineWidth=2.4;c.lineCap='round';c.beginPath();c.moveTo(x-p.w/2+4,y+.8);c.lineTo(x+p.w/2-4,y+.8);c.stroke();c.lineCap='butt';
   if(p.deco>=0){if(sp)(p.deco===1?beacon:crystal)(c,x+p.dx,y+1,p.deco===2?1.15:1,p.seed);else(p.deco===1?sage:shrub)(c,x+p.dx,y+1,p.deco===2?1.15:1,p.seed)}
-  if(p.spring){const k=p.springT?Math.max(0,1-(T-p.springT)/250):0;(p.spring.k==='tramp'?tramp:coil)(c,x+p.spring.off,y,k)}
+  if(p.spring){const k=p.springT?Math.max(0,1-(T-p.springT)/250):0;{c.save();c.translate(x+p.spring.off,y);c.scale(1.4,1.4);(p.spring.k==='tramp'?tramp:coil)(c,0,0,k);c.restore()}}
   if(p.item)itemOnLedge(c,p.item.k,x+p.item.off,y-1,T/1000);
 }
 function crystal(c,x,y,k,seed){c.save();c.translate(x,y);c.scale(k,k); // little glowing crystals on moon rock
@@ -793,7 +793,7 @@ function beacon(c,x,y,k,seed){c.save();c.translate(x,y);c.scale(k,k); // tiny an
 function chunk(c,ch){const C=LCOL(ch.t);c.fillStyle=C[1];c.beginPath();c.moveTo(-ch.w/2,-6);c.lineTo(ch.w/2,-7);c.lineTo(ch.w/2-2,6);c.lineTo(-ch.w/2+3,8);c.closePath();c.fill();
   c.fillStyle=C[3];c.fillRect(-ch.w/2+1,-7,ch.w-2,2)}
 function tramp(c,x,y,k){ // little camp trampoline: legs, blue mat, red rim; squishes when used
-  const d=k*4;c.strokeStyle='#22232a';c.lineWidth=1.8;c.lineCap='round';
+  const d=k*4;c.strokeStyle=SPACE()?'#b4bacb':'#22232a';c.lineWidth=2;c.lineCap='round';
   c.beginPath();c.moveTo(x-9,y);c.lineTo(x-7,y-7+d);c.moveTo(x+9,y);c.lineTo(x+7,y-7+d);c.moveTo(x,y);c.lineTo(x,y-7+d);c.stroke();c.lineCap='butt';
   c.fillStyle='#2f7fb8';c.beginPath();c.ellipse(x,y-8+d,12,3.4-k*1.2,0,0,7);c.fill();
   c.strokeStyle='#c9493c';c.lineWidth=2;c.beginPath();c.ellipse(x,y-8+d,12,3.4-k*1.2,0,0,7);c.stroke();
@@ -987,13 +987,19 @@ function rocketBody(c,x,y,s){ // y = bottom of the rocket body; s = scale
   c.fillStyle='#2a3a66';c.beginPath();c.arc(0,-22,4.2,0,7);c.fill();c.fillStyle='#8fd8ff';c.beginPath();c.arc(0,-22,3,0,7);c.fill();c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.arc(-1,-23,1,0,7);c.fill();
   c.fillStyle='#55536a';c.fillRect(-5,2,10,3);
   c.restore()}
-function rocket(c,x,y,t){ // Benji rides a big rocket: it's behind him, flames out the bottom
-  const f=1+.2*Math.sin(t*45);
-  const gl=c.createRadialGradient(x,y+20,2,x,y+20,40);gl.addColorStop(0,'rgba(255,190,90,.6)');gl.addColorStop(1,'rgba(255,190,90,0)');c.fillStyle=gl;c.beginPath();c.arc(x,y+20,40,0,7);c.fill();
-  c.fillStyle='#ff6a2a';c.beginPath();c.moveTo(x-7,y+12);c.quadraticCurveTo(x,y+12+42*f,x+7,y+12);c.fill();
-  c.fillStyle='#ffd34d';c.beginPath();c.moveTo(x-4,y+12);c.quadraticCurveTo(x,y+12+24*f,x+4,y+12);c.fill();
-  c.fillStyle='#fff';c.beginPath();c.moveTo(x-2,y+12);c.quadraticCurveTo(x,y+12+11*f,x+2,y+12);c.fill();
-  rocketBody(c,x,y+8,1.15);
+function rocket(c,x,y,t,o){ // Benji rides INSIDE a big rocket: only his face shows, in the porthole
+  const f=1+.2*Math.sin(t*45),Y=y+14;
+  const gl=c.createRadialGradient(x,Y+12,2,x,Y+12,46);gl.addColorStop(0,'rgba(255,190,90,.6)');gl.addColorStop(1,'rgba(255,190,90,0)');c.fillStyle=gl;c.beginPath();c.arc(x,Y+12,46,0,7);c.fill();
+  c.fillStyle='#ff6a2a';c.beginPath();c.moveTo(x-10,Y+4);c.quadraticCurveTo(x,Y+4+52*f,x+10,Y+4);c.fill();
+  c.fillStyle='#ffd34d';c.beginPath();c.moveTo(x-6,Y+4);c.quadraticCurveTo(x,Y+4+30*f,x+6,Y+4);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.moveTo(x-3,Y+4);c.quadraticCurveTo(x,Y+4+14*f,x+3,Y+4);c.fill();
+  rocketBody(c,x,Y,2);
+  const wy=y-30; // porthole with Benji's face in it
+  c.fillStyle='#2a3a66';c.beginPath();c.arc(x,wy,14.5,0,7);c.fill();
+  c.fillStyle='#bfe8ff';c.beginPath();c.arc(x,wy,12,0,7);c.fill();
+  if(o){c.save();c.beginPath();c.arc(x,wy,12,0,7);c.clip();drawBenji(c,x+1.6,y-1,Object.assign({},o,{rot:0,tilt:0,sq:0,jump:false}));c.restore()}
+  c.fillStyle='rgba(255,255,255,.45)';c.beginPath();c.ellipse(x-5,wy-6,4,2.2,-.6,0,7);c.fill();
+  c.strokeStyle='#c8ccd8';c.lineWidth=1.4;c.beginPath();c.arc(x,wy,13.3,0,7);c.stroke();
 }
 function jetTanks(c,x,y,t){ // space jetpack: two silver tanks behind Benji with blue-white flames
   const f=1+.25*Math.sin(t*40);
@@ -1026,12 +1032,12 @@ function gearIcon(c,k,t){ // the power-up on its own (sitting on a ledge, or fal
   if(k==='rocket')rocketBody(c,0,10,.62);
 }
 function itemOnLedge(c,k,x,y,t){ // power-up hovering just above a ledge, with a soft glow
-  const by=y-14+Math.sin(t*3)*2;
+  const by=y-19+Math.sin(t*3)*2;
   const col=k==='hat'?'255,220,120':k==='jet'?'140,220,255':'255,150,110';
-  const g=c.createRadialGradient(x,by,2,x,by,26);g.addColorStop(0,`rgba(${col},.6)`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.beginPath();c.arc(x,by,26,0,7);c.fill();
-  c.save();c.translate(x,by);gearIcon(c,k,t);c.restore()}
+  const g=c.createRadialGradient(x,by,2,x,by,34);g.addColorStop(0,`rgba(${col},.65)`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.beginPath();c.arc(x,by,34,0,7);c.fill();
+  c.save();c.translate(x,by);c.scale(1.4,1.4);gearIcon(c,k,t);c.restore()}
 function coil(c,x,y,k){ // a springy metal coil with a cap; squishes when used
-  const h=10-k*4;c.strokeStyle='#c8ccd8';c.lineWidth=1.8;c.beginPath();c.moveTo(x-5,y);
+  const h=10-k*4;c.strokeStyle='#e8ebf4';c.lineWidth=2.1;c.beginPath();c.moveTo(x-5,y);
   for(let i=1;i<=4;i++)c.lineTo(x+(i%2?5:-5),y-h*i/4);c.stroke();
   c.fillStyle='#ffd23f';rr(c,x-7,y-h-3,14,3.2,1.4);c.fill();c.fillStyle='#55536a';c.fillRect(x-6,y-1.5,12,2)}
 function drawMon(c,mo,x,y,t){
