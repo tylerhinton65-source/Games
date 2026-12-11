@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Cross Country</title>
+<style>
+/* Cross Country (file: crossword.html) — Tyler's Games. Original crosswords, Mini 5x5 to Jumbo 15x15. Puzzles live in crossword-puzzles.js. Runs in a frame inside index.html. */
+:root{--font:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--c1:#3fae6a;--c2:#1f6b45;--hi:#bfe6ff;--cs:40px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;color:#fff;font-family:var(--font);background:#101a2c;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
+.ico{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:radial-gradient(130% 55% at 50% -10%,color-mix(in srgb,var(--c1) 38%,transparent),transparent 70%),linear-gradient(180deg,#14213a,#101a2c 55%,#0c1322);transition:background .4s}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 10px 4px;position:relative;z-index:2}
+.tb{background:rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;font-weight:800;font-size:15px;min-width:44px;min-height:40px;display:flex;align-items:center;justify-content:center}
+.tb:active{background:rgba(255,255,255,.26)}
+.bkb{gap:3px;padding:8px 13px 8px 7px}.bkb .bk{width:20px;height:20px;stroke-width:2.8}
+.hud{flex:1;text-align:center;font-weight:900;font-size:17px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud small{display:block;font-size:12px;opacity:.75;font-weight:800;font-variant-numeric:tabular-nums}
+/* ---------- picker ---------- */
+#home{flex:1;overflow:auto;padding:4px 14px 24px;-webkit-overflow-scrolling:touch}
+.hero{display:flex;align-items:center;gap:12px;margin:4px 2px 14px}
+.hero svg{width:62px;height:62px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.hero h1{margin:0;font-size:25px;font-weight:900;letter-spacing:-.01em}
+.hero p{margin:2px 0 0;font-size:13.5px;font-weight:700;opacity:.72}
+.cont{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 12px;padding:12px 14px;border-radius:18px;
+  background:linear-gradient(135deg,#ffe08a,#f2b632);color:#2a1a00;box-shadow:inset 0 -3px 0 rgba(120,70,0,.3),0 6px 16px rgba(0,0,0,.3)}
+.cont .pl{width:42px;height:42px;flex:none;border-radius:50%;background:#2a1a00;color:#ffe08a;display:flex;align-items:center;justify-content:center}
+.cont .pl svg{width:20px;height:20px;fill:currentColor;stroke:none;margin-left:3px}
+.cont b{display:block;font-size:16.5px;font-weight:900}.cont small{display:block;font-size:12.5px;font-weight:800;opacity:.7}
+.cont:active{filter:brightness(1.07)}
+.sizes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sz{position:relative;overflow:hidden;text-align:left;border-radius:20px;padding:12px 12px 12px;min-height:150px;display:flex;flex-direction:column;
+  background:linear-gradient(150deg,var(--a),var(--b));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 16px rgba(0,0,0,.32)}
+.sz::after{content:"";position:absolute;right:-26px;top:-34px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);pointer-events:none}
+.sz:active{transform:scale(.98);filter:brightness(1.1)}
+.sz svg.gi{width:58px;height:58px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))}
+.sz b{display:block;margin-top:8px;font-size:18px;font-weight:900}
+.sz small{display:block;font-size:12.5px;font-weight:800;opacity:.8}
+.sz .pb{margin-top:auto;padding-top:8px}
+.sz .pb i{display:block;height:7px;border-radius:4px;background:rgba(0,0,0,.25);overflow:hidden}
+.sz .pb i u{display:block;height:100%;background:#fff;border-radius:4px}
+.sz .pb span{display:block;margin-top:4px;font-size:12px;font-weight:900;opacity:.9}
+.tot{display:flex;gap:8px;margin-top:12px}
+.tot div{flex:1;background:rgba(255,255,255,.07);border-radius:14px;padding:8px 4px;text-align:center}
+.tot b{display:block;font-size:20px;font-weight:900}.tot small{display:block;font-size:11px;font-weight:800;opacity:.65}
+/* ---------- puzzle list ---------- */
+#list{flex:1;overflow:auto;padding:4px 14px 24px;-webkit-overflow-scrolling:touch}
+.ban{position:relative;overflow:hidden;border-radius:24px;padding:16px 16px 16px;display:flex;align-items:center;gap:14px;
+  background:linear-gradient(140deg,var(--a),var(--b));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 22px rgba(0,0,0,.35)}
+.ban .deco{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ban svg.gi{position:relative;width:76px;height:76px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
+.ban .bt{position:relative;flex:1;min-width:0}
+.ban h2{margin:0;font-size:24px;font-weight:900;line-height:1.05}
+.ban p{margin:3px 0 0;font-size:13px;font-weight:800;opacity:.85}
+.ring{position:relative;width:62px;height:62px;flex:none}
+.ring svg{width:62px;height:62px;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;font-weight:900;line-height:1}
+.ring b small{font-size:10px;font-weight:800;opacity:.85;margin-top:2px}
+.nextb{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 4px;padding:11px 14px;border-radius:16px;text-align:left;
+  background:linear-gradient(135deg,#ffe08a,#f2b632);color:#2a1a00;box-shadow:inset 0 -3px 0 rgba(120,70,0,.3),0 5px 14px rgba(0,0,0,.3)}
+.nextb .pl{width:36px;height:36px;flex:none;border-radius:50%;background:#2a1a00;color:#ffe08a;display:flex;align-items:center;justify-content:center}
+.nextb .pl svg{width:17px;height:17px;fill:currentColor;margin-left:3px}
+.nextb b{display:block;font-size:16px;font-weight:900}.nextb small{display:block;font-size:12px;font-weight:800;opacity:.7}
+.legend{display:flex;justify-content:center;gap:14px;margin:10px 0 2px;font-size:12px;font-weight:800;opacity:.8}
+.legend span{display:flex;align-items:center;gap:5px}.legend svg{width:16px;height:16px;position:static}
+.pz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.pc{position:relative;border-radius:18px;padding:9px 9px 8px;text-align:center;
+  background:linear-gradient(165deg,color-mix(in srgb,var(--t) 62%,#2a3150),color-mix(in srgb,var(--t) 30%,#1b2133));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--t) 45%,transparent),0 4px 10px rgba(0,0,0,.28)}
+.pc:active{transform:scale(.96)}
+.pc.done{background:linear-gradient(165deg,var(--a),var(--b));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 5px 12px rgba(0,0,0,.32)}
+.pc.next{box-shadow:inset 0 0 0 2.5px #ffd25a,0 0 0 3px rgba(255,210,90,.25),0 5px 14px rgba(0,0,0,.35)}
+.pc .th{display:block;width:100%;aspect-ratio:1;border-radius:9px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.pc b{display:block;margin-top:6px;font-size:15px;font-weight:900}
+.pc small{display:block;font-size:11.5px;font-weight:800;opacity:.8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pc .st{position:absolute;right:-5px;top:-6px;width:26px;height:26px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.pc .nx{position:absolute;left:50%;top:-9px;transform:translateX(-50%);background:#ffd25a;color:#2a1a00;font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;white-space:nowrap}
+/* ---------- play ---------- */
+#play{flex:1;min-height:0;display:flex;flex-direction:column}
+#bwrap{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center}
+#board{position:absolute;left:0;top:0;display:grid;gap:0;transform-origin:0 0;background:#1a1a22;border:2px solid #1a1a22;border-radius:6px;
+  box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.c{position:relative;width:var(--cs);height:var(--cs);background:#fbf8f0;box-shadow:inset -1px -1px 0 #9a958a;display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:calc(var(--cs)*.58);color:#1b1d2a;line-height:1}
+.c.blk{background:#1a1a22;box-shadow:none}
+.c .n{position:absolute;left:calc(var(--cs)*.06);top:calc(var(--cs)*.04);font-size:max(7px,calc(var(--cs)*.27));font-weight:800;color:#3a3d4c;line-height:1}
+.c.w{background:var(--hi)}
+.c.sel{background:#ffd75a}
+.c.bad{color:#d33b2c}
+.c.bad::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:2px;background:#d33b2c;transform:rotate(-38deg);border-radius:1px}
+.c.ok{color:#1f6fd1}
+.c.rv{color:#1f6fd1}
+.c.rv::before{content:"";position:absolute;right:0;top:0;border-style:solid;border-width:0 calc(var(--cs)*.26) calc(var(--cs)*.26) 0;border-color:transparent #e8476b transparent transparent}
+.c.pop{animation:cpop .25s ease-out}
+@keyframes cpop{0%{transform:scale(.8)}60%{transform:scale(1.08)}}
+#board.won .c:not(.blk){animation:wave .7s ease-in-out backwards;animation-delay:calc(var(--d)*18ms)}
+@keyframes wave{40%{transform:translateY(-4px);background:#b7f0c2}}
+#zbtn{position:absolute;right:10px;top:6px;z-index:3;height:34px;padding:0 11px 0 8px;border-radius:17px;background:rgba(10,14,24,.78);font-size:13px;font-weight:800;display:flex;align-items:center;gap:5px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#zbtn .ico{width:18px;height:18px}
+/* clue bar */
+#cb{display:flex;align-items:stretch;gap:0;margin:8px 8px 6px;border-radius:16px;overflow:hidden;min-height:54px;
+  background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 12px rgba(0,0,0,.3)}
+#cb button.ar{width:40px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.14)}
+#cb button.ar:active{background:rgba(0,0,0,.28)}
+#cb button.ar .ico{width:20px;height:20px;stroke-width:2.6}
+#cbt{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:6px 10px;text-align:left}
+#cbt .tag{flex:none;font-size:13px;font-weight:900;background:rgba(255,255,255,.92);color:var(--c2);border-radius:9px;padding:4px 7px;min-width:38px;text-align:center}
+#cbt .tx{font-size:15.5px;font-weight:800;line-height:1.22;text-shadow:0 1px 2px rgba(0,0,0,.25);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* keyboard */
+#kb{padding:2px 4px 8px;display:flex;flex-direction:column;gap:7px}
+#kb .r{display:flex;gap:5px;justify-content:center}
+#kb button{flex:1;max-width:40px;height:48px;border-radius:9px;font-size:19px;font-weight:900;color:#3f240c;
+  background:linear-gradient(180deg,#f6e3bf,#e3c48f);box-shadow:inset 0 -3px 0 rgba(110,70,20,.35),0 2px 3px rgba(0,0,0,.35)}
+#kb button:active,#kb button.dn{transform:translateY(2px);box-shadow:inset 0 -1px 0 rgba(110,70,20,.35)}
+#kb button.wide{flex:1.6;max-width:64px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#d7dbe6,#aeb5c7);color:#22283a}
+#kb button.wide .ico{width:24px;height:24px;stroke-width:2.3}
+/* sheets */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(5,8,20,.62);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:480px;background:#22283a;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+  box-shadow:0 -10px 40px rgba(0,0,0,.45);animation:up .28s cubic-bezier(.2,.8,.3,1);max-height:88vh;overflow:auto}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h3{margin:2px 0 4px;font-size:20px;text-align:center}
+.sheet p.sub{margin:0 0 12px;text-align:center;opacity:.75;font-size:13.5px;font-weight:700}
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 4px}
+.chip{position:relative;aspect-ratio:1;border-radius:14px;font-size:18px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+.chip small{font-size:10px;font-weight:800;opacity:.8;margin-top:1px}
+.chip.prog{box-shadow:inset 0 0 0 2px var(--a)}
+.chip.done{background:linear-gradient(160deg,var(--a),var(--b));box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.chip .st{position:absolute;right:-4px;top:-5px;width:20px;height:20px}
+.chip:active{transform:scale(.95)}
+.mi{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:8px;padding:10px 12px;border-radius:16px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--mc) 26%,rgba(255,255,255,.06)),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mc) 35%,transparent)}
+.mi:active{filter:brightness(1.2)}
+.mi .mic{width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--mc) 100%,#fff 18%),var(--mc));box-shadow:inset 0 -2px 0 rgba(0,0,0,.2),0 3px 8px color-mix(in srgb,var(--mc) 45%,transparent)}
+.mi .mic .ico{width:20px;height:20px;stroke-width:2.3}
+.mi b{display:block;font-size:15.5px;font-weight:900}.mi small{display:block;font-size:12px;font-weight:700;opacity:.7;margin-top:1px}
+.mi .tg{margin-left:auto;width:46px;height:28px;border-radius:14px;background:rgba(255,255,255,.18);position:relative;flex:none;transition:background .2s}
+.mi .tg::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.mi .tg.on{background:#43c46b}.mi .tg.on::after{transform:translateX(18px)}
+.lbl{margin:14px 2px 2px;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;opacity:.6}
+.seg3{display:flex;gap:7px;margin-top:6px}
+.seg3 button{flex:1;padding:11px 4px;border-radius:13px;font-weight:900;font-size:14px;background:color-mix(in srgb,var(--mc) 30%,rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mc) 40%,transparent)}
+.seg3 button:active{filter:brightness(1.25)}
+.big{display:block;width:100%;margin-top:10px;padding:14px;border-radius:16px;font-weight:900;font-size:17px;background:linear-gradient(180deg,#ffe08a,#f2b632);color:#2a1a00;box-shadow:inset 0 -3px 0 rgba(120,70,0,.3)}
+.ghostbtn{display:block;width:100%;margin-top:8px;padding:12px;border-radius:14px;font-weight:800;font-size:15px;background:rgba(255,255,255,.1)}
+.danger{background:#d9483b;color:#fff;box-shadow:none}
+.cl{margin:0;padding:0;list-style:none}
+.cl li{display:flex;gap:10px;padding:8px 8px;border-radius:12px;font-size:14.5px;font-weight:700;line-height:1.3}
+.cl li b{flex:none;width:28px;text-align:right;font-weight:900;opacity:.85}
+.cl li.on{background:color-mix(in srgb,var(--c1) 45%,transparent)}
+.cl li.dn span{opacity:.45;text-decoration:line-through}
+.tabs{display:flex;gap:6px;background:rgba(0,0,0,.25);border-radius:14px;padding:4px;margin:2px 0 8px;position:sticky;top:-18px;z-index:1}
+.tabs button{flex:1;padding:9px;border-radius:11px;font-weight:900;font-size:14.5px}
+.tabs button.on{background:var(--c1)}
+.how{margin:0;padding:0;list-style:none;font-size:14px;font-weight:650;line-height:1.4}
+.how li{display:flex;gap:10px;margin:0 0 11px;align-items:flex-start}
+.how li span{flex:none;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--mc)}
+.how li span .ico{width:18px;height:18px}
+.end{text-align:center}
+.end .scene{position:relative;height:150px;margin:-4px 0 2px}
+.end .scene .bj{position:absolute;left:50%;bottom:0;width:96px;height:136px;margin-left:-84px}
+.end .scene .tro{position:absolute;left:50%;bottom:6px;width:86px;height:86px;margin-left:6px}
+.end .bub{position:absolute;left:50%;top:0;transform:translateX(-90%);background:#fff8e6;color:#3f240c;font-weight:900;font-size:14px;padding:7px 11px;border-radius:14px 14px 4px 14px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.end .fs{font-size:30px;font-weight:900;margin:4px 0 0}
+.end .sub2{font-size:14px;font-weight:700;opacity:.8;margin:2px 0 10px}
+.end .row3{display:flex;gap:8px;margin:6px 0 4px}
+.end .row3 div{flex:1;background:rgba(255,255,255,.08);border-radius:14px;padding:8px 4px}
+.end .row3 b{display:block;font-size:19px;font-weight:900}.end .row3 small{display:block;font-size:11px;font-weight:800;opacity:.65}
+.bj{display:block;overflow:visible}
+.bj .tail{transform-origin:17px -16px;transform-box:view-box;animation:wag .35s ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+.bj.hop{animation:hop .5s ease-in-out infinite alternate}
+@keyframes hop{to{transform:translateY(-5px)}}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);transform:translateX(-50%);z-index:70;background:rgba(10,14,24,.93);padding:10px 16px;border-radius:14px;font-weight:800;font-size:14.5px;
+  box-shadow:0 6px 20px rgba(0,0,0,.4);animation:fade .2s;max-width:90%;text-align:center}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+@media (max-height:700px){#kb button{height:42px}#kb{gap:6px}#cb{min-height:48px;margin:6px 8px 5px}#cbt .tx{font-size:14.5px}.sz{min-height:136px}}
+</style>
+</head><body>
+<div id="app">
+  <div class="bar">
+    <button class="tb bkb" id="bHome"><svg class="ico bk" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span id="bHomeT">Menu</span></button>
+    <div class="hud" id="hud">Cross Country<small id="sub">Crosswords</small></div>
+    <button class="tb" id="bCheck" aria-label="Check" hidden><svg class="ico" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20M7.8 10.6l2 2 3.6-4"/></svg></button>
+    <button class="tb" id="bList" aria-label="All clues" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg></button>
+    <button class="tb" id="bMore" aria-label="Menu"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+  <div id="home"></div>
+  <div id="list" hidden></div>
+  <div id="play" hidden>
+    <div id="bwrap"><div id="board"></div>
+      <button id="zbtn" hidden></button>
+    </div>
+    <div id="cb">
+      <button class="ar" id="cPrev" aria-label="Previous clue"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="cbt"><span class="tag" id="cTag">1A</span><span class="tx" id="cTx"></span></button>
+      <button class="ar" id="cNext" aria-label="Next clue"><svg class="ico" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div id="kb"></div>
+  </div>
+</div>
+<div id="sheets"></div>
+<canvas id="confetti" hidden></canvas>
+<script src="crossword-puzzles.js"></script>
+<script>
+'use strict';
+// ---------- saves (Tyler's Games players: player 0 plain keys, others "p<id>:" prefix via ?p=<id>) ----------
+const PID=(()=>{try{return new URLSearchParams(location.search).get('p')}catch(e){return null}})();
+const K=k=>PID&&PID!=='0'?'p'+PID+':'+k:k;
+const ld=(k,d)=>{try{const v=localStorage.getItem(K(k));return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(K(k),JSON.stringify(v))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
+
+// ---------- sizes ----------
+const SIZES=[
+  {k:'mini',name:'Mini',n:5,sub:'5×5 · a quick one',a:'#45b86f',b:'#1f6b45',hi:'#c8f0d2'},
+  {k:'midi',name:'Midi',n:9,sub:'9×9 · coffee break',a:'#4b8ee0',b:'#23458f',hi:'#cfe3ff'},
+  {k:'big',name:'Big',n:13,sub:'13×13 · settle in',a:'#f08a3a',b:'#a3421c',hi:'#ffe0c4'},
+  {k:'jumbo',name:'Jumbo',n:15,sub:'15×15 · the full paper',a:'#9b62d9',b:'#4f2a8a',hi:'#e7d6ff'}];
+const SZ=Object.fromEntries(SIZES.map(s=>[s.k,s]));
+
+// ---------- drawn icons ----------
+const I={
+  check:'<svg class="ico" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20M7.8 10.6l2 2 3.6-4"/></svg>',
+  eye:'<svg class="ico" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eraser:'<svg class="ico" viewBox="0 0 24 24"><path d="M14.5 4.5l5 5-9 9H6l-2.5-2.5z"/><path d="M9.5 9.5l5 5M10 18.5h10"/></svg>',
+  help:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H11l-5 4v-4h0.5A2.5 2.5 0 0 1 4 14.5z"/><path d="M9.8 8.3a2.3 2.3 0 1 1 3 2.2c-.6.2-.8.6-.8 1.2M12 14h.01"/></svg>',
+  auto:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></svg>',
+  grid:'<svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg>',
+  play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>',
+  back:'<svg class="ico" viewBox="0 0 24 24"><path d="M5 6.5h11.5a3.5 3.5 0 0 1 0 7H8M9 10l-4 3.5L9 17"/></svg>',
+  zin:'<svg class="ico" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M7.5 10.5h6M10.5 7.5v6M15.5 15.5L20 20"/></svg>',
+  zout:'<svg class="ico" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M7.5 10.5h6M15.5 15.5L20 20"/></svg>',
+  star:(f='#ffd25a')=>`<svg class="st" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3.1 1.2-6.3L2.9 9.4l6.3-.8z" fill="${f}" stroke="#7a4a00" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+  tick:'<svg class="st" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M7 12.3l3.2 3.2L17 8.8" fill="none" stroke="#2f9a55" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+// little drawn crossword for each size card
+function gridIcon(s){
+  const pat={mini:['#','','','',''],midi:['','#','',''],big:['','','#',''],jumbo:['','','','#']}[s.k];
+  const n=s.k==='mini'?4:s.k==='midi'?5:s.k==='big'?6:7,cw=44/n,o=7;
+  const B=new Set(s.k==='mini'?['0,0','3,3']:s.k==='midi'?['0,0','2,2','4,4','0,4','4,0']:s.k==='big'?['0,0','1,3','2,0','3,5','4,2','5,5','0,5','5,0']:['0,0','0,6','6,0','6,6','1,3','3,1','3,5','5,3','2,4','4,2','3,3']);
+  const L={mini:{'1,0':'S','1,1':'U','1,2':'N'},midi:{'1,1':'P','1,2':'I','1,3':'N','1,4':'E'},big:{'2,2':'O','2,3':'A','2,4':'K'},jumbo:{'4,3':'A','4,4':'C','4,5':'E'}}[s.k];
+  let h=`<svg class="gi" viewBox="0 0 58 58"><rect x="4" y="4" width="50" height="50" rx="7" fill="#fffaf0" transform="rotate(-4 29 29)"/><g transform="rotate(-4 29 29)">`;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=o+c*cw,y=o+r*cw,k=r+','+c;
+    if(B.has(k))h+=`<rect x="${x}" y="${y}" width="${cw}" height="${cw}" fill="#262633"/>`;
+    else if(L[k])h+=`<rect x="${x}" y="${y}" width="${cw}" height="${cw}" fill="${s.hi}"/><text x="${x+cw/2}" y="${y+cw*.78}" text-anchor="middle" font-size="${cw*.78}" font-weight="900" font-family="system-ui,sans-serif" fill="${s.b}">${L[k]}</text>`;}
+  for(let i=0;i<=n;i++){h+=`<path d="M${o} ${o+i*cw}h44M${o+i*cw} ${o}v44" stroke="#9a958a" stroke-width=".7"/>`}
+  return h+'</g></svg>'}
+const pencil='<g transform="translate(40 38) rotate(40)"><rect x="-4" y="-22" width="8" height="26" rx="1.5" fill="#ffc83d"/><rect x="-4" y="-22" width="3" height="26" fill="#ffe08a"/><rect x="-4" y="-26" width="8" height="5" rx="1.5" fill="#f28bb0"/><rect x="-4" y="-22" width="8" height="2.2" fill="#c9cbd6"/><path d="M-4 4l4 8 4-8z" fill="#f3d9b0"/><path d="M-1.4 9.2L0 12l1.4-2.8z" fill="#3a3030"/></g>';
+const heroIcon=()=>`<svg viewBox="0 0 64 64"><rect x="6" y="6" width="46" height="46" rx="8" fill="#fffaf0" transform="rotate(-6 29 29)"/><g transform="rotate(-6 29 29)">${[[0,0],[2,2],[4,4],[0,4]].map(([r,c])=>`<rect x="${10+c*7.6}" y="${10+r*7.6}" width="7.6" height="7.6" fill="#262633"/>`).join('')}
+  <rect x="17.6" y="17.6" width="7.6" height="7.6" fill="#c8f0d2"/><rect x="25.2" y="10" width="7.6" height="7.6" fill="#cfe3ff"/><rect x="40.4" y="25.2" width="7.6" height="7.6" fill="#ffe0c4"/><rect x="10" y="32.8" width="7.6" height="7.6" fill="#e7d6ff"/>
+  ${[0,1,2,3,4,5].map(i=>`<path d="M10 ${10+i*7.6}h38M${10+i*7.6} 10v38" stroke="#9a958a" stroke-width=".8"/>`).join('')}</g>${pencil}</svg>`;
+
+// Benji (same drawing as the Tyler's Games menu) — only on the win card and How to play
+function benjiArt(){
+  const W='#e6cfa2',WD='#d2b47e',L='#e9cf9f',LL='#f5e8cc',DK='#2a1a10',IN='#d9a08a',CH='#f3e6c8';
+  return `
+  <path d="M17 -16 Q30 -26 27 -46" stroke="${WD}" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <circle cx="27" cy="-47" r="5.5" fill="${W}"/>
+  <ellipse cx="16" cy="-13" rx="13" ry="13" fill="${WD}"/>
+  <path d="M0 -60 C14 -60 24 -46 23 -28 C22 -10 16 0 0 0 C-16 0 -22 -10 -23 -28 C-24 -46 -14 -60 0 -60Z" fill="${W}"/>
+  <rect x="-15" y="-28" width="10" height="26" rx="5" fill="${W}"/><rect x="1" y="-28" width="10" height="26" rx="5" fill="${W}"/>
+  <path d="M-2 -58 C8 -58 11 -48 9 -38 C7 -30 3 -27 -2 -27 C-7 -27 -11 -30 -13 -38 C-15 -48 -12 -58 -2 -58Z" fill="${CH}"/>
+  <ellipse cx="-10" cy="-2" rx="7" ry="4" fill="${CH}"/><ellipse cx="6" cy="-2" rx="7" ry="4" fill="${CH}"/>
+  <path d="M-10 -3 v2 M-13 -3 v1.6 M-7 -3 v1.6 M6 -3 v2 M3 -3 v1.6 M9 -3 v1.6" stroke="${WD}" stroke-width=".8" stroke-linecap="round"/>
+  <g transform="translate(-2,-74) scale(1.22) translate(2,74)">
+    <g transform="translate(-2,-90) scale(.82) translate(2,92)">
+      <path d="M-19 -82 L-20 -88 Q-18 -104 -12 -108 Q-6 -102 -5 -92 L-6 -82Z" fill="${W}" stroke="${W}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-12 -108 Q-20 -106 -25 -99 Q-18 -98 -12 -102Z" fill="${WD}" stroke="${WD}" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M-15 -95 Q-13 -101 -11 -103 Q-9 -99 -9 -95Z" fill="${IN}"/>
+      <path d="M3 -82 L2 -93 Q8 -110 15 -116 Q21 -104 20 -90 L18 -82Z" fill="${W}" stroke="${W}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M7 -93 Q11 -104 14.5 -109 Q17 -100 16 -92Z" fill="${IN}"/>
+    </g>
+    <ellipse cx="-2" cy="-77" rx="18.5" ry="17.5" fill="${L}"/>
+    <path d="M-12 -92 Q-6 -100 0 -93 Q4 -99 9 -92 Q0 -88 -12 -92Z" fill="${LL}"/>
+    <path d="M-15 -84 q4 -2.5 8 -.5 M2 -84.5 q4 -2 8 .8" stroke="${LL}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M-13 -68 Q-14 -58 -2 -57 Q10 -58 9 -68 Q-2 -63 -13 -68Z" fill="${LL}"/>
+    <ellipse cx="-2" cy="-70" rx="10" ry="6.5" fill="${LL}"/>
+    <ellipse cx="-9" cy="-79" rx="3.1" ry="3.5" fill="${DK}"/><ellipse cx="5" cy="-79" rx="3.1" ry="3.5" fill="${DK}"/>
+    <circle cx="-8" cy="-80.3" r="1" fill="#fff"/><circle cx="6" cy="-80.3" r="1" fill="#fff"/>
+    <path d="M-6.8 -73.5 Q-2 -76.5 2.8 -73.5 Q2.8 -69.5 -2 -68 Q-6.8 -69.5 -6.8 -73.5Z" fill="#121212"/>
+    <ellipse cx="-3.4" cy="-73.6" rx="1.4" ry=".8" fill="#fff" opacity=".5"/>
+    <path d="M-2 -68 v2" stroke="#3a2a20" stroke-width="1.3" stroke-linecap="round"/><path d="M-8 -66 Q-2 -61 4 -66 Q-2 -63.5 -8 -66Z" fill="#3a2a20"/><path d="M-5.5 -65 Q-6.2 -56 -2 -56 Q2.2 -56 1.5 -65Z" fill="#e8768a"/><path d="M-2 -64 v5" stroke="#c9566b" stroke-width=".9" stroke-linecap="round"/>
+  </g>`;
+}
+const benjiSVG=(cls='')=>{const a=benjiArt();const cut=a.indexOf('<ellipse cx="16" cy="-13"');
+  return `<svg class="bj ${cls}" viewBox="-30 -140 66 144"><g class="tail">${a.slice(0,cut)}</g>${a.slice(cut)}</svg>`};
+const trophy=`<svg class="tro" viewBox="0 0 64 64"><path d="M18 10h28v10a14 14 0 0 1-28 0z" fill="#ffd25a"/><path d="M18 14H9a9 9 0 0 0 9 11M46 14h9a9 9 0 0 1-9 11" stroke="#f0b52c" stroke-width="4" fill="none"/><path d="M22 12h6v14a9 9 0 0 1-6-8z" fill="#fff3c2" opacity=".6"/><rect x="29" y="33" width="6" height="10" fill="#e8a822"/><path d="M20 52h24l-3-9H23z" fill="#8a5a2c"/><rect x="18" y="52" width="28" height="5" rx="2" fill="#6b4423"/></svg>`;
+
+// ---------- state ----------
+// S = {p:{"mini-0":{f:"letters", x:"flags", t:secs, done:1, help:1}}, last:"mini-0", auto:0}
+// flags per square: 0 plain, 1 checked wrong, 2 checked right (locked), 3 revealed (locked)
+let S=ld('tg_xw',null);if(!S||typeof S!=='object')S={p:{},last:null,auto:0};if(!S.p)S.p={};
+const save=()=>{if(P)P.rec.t=Math.floor(P.t);sv('tg_xw',S)};
+let P=null; // current puzzle
+const fmtT=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+function toast(t,ms=1800){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
+
+function build(size,idx){
+  const q=XW_PUZ[size][idx],n=SZ[size].n,g=q.g;
+  const num=new Array(n*n).fill(0),wa=new Array(n*n).fill(-1),wd=new Array(n*n).fill(-1),words=[];let k=0;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const i=r*n+c;if(g[i]==='#')continue;
+    const sa=(c===0||g[i-1]==='#')&&c+1<n&&g[i+1]!=='#',sd=(r===0||g[i-n]==='#')&&r+1<n&&g[i+n]!=='#';
+    if(sa||sd){k++;num[i]=k;
+      if(sa){const cells=[];for(let x=c;x<n&&g[r*n+x]!=='#';x++)cells.push(r*n+x);words.push({d:'a',n:k,cells})}
+      if(sd){const cells=[];for(let y=r;y<n&&g[y*n+c]!=='#';y++)cells.push(y*n+c);words.push({d:'d',n:k,cells})}}}
+  const A=words.filter(w=>w.d==='a'),D=words.filter(w=>w.d==='d');
+  A.forEach((w,j)=>{w.clue=q.a[j];w.cells.forEach(i=>wa[i]=S_idx(words,w))});
+  D.forEach((w,j)=>{w.clue=q.d[j];w.cells.forEach(i=>wd[i]=S_idx(words,w))});
+  const order=[...A,...D];
+  const key=size+'-'+idx;
+  let rec=S.p[key];if(!rec||!rec.f||rec.f.length!==n*n)rec=S.p[key]={f:g.replace(/[A-Z]/g,' '),x:'0'.repeat(n*n),t:0};
+  if(!rec.x||rec.x.length!==n*n)rec.x='0'.repeat(n*n);
+  return{size,idx,key,n,g,num,wa,wd,words,order,rec,f:rec.f.split(''),x:rec.x.split('').map(Number),t:rec.t||0,cur:g.indexOf(g.replace(/#/g,'')[0]),dir:'a'}}
+function S_idx(words,w){return words.indexOf(w)}
+
+// ---------- picker ----------
+function sizeStats(k){const L=XW_PUZ[k].length;let done=0,stars=0;for(let i=0;i<L;i++){const r=S.p[k+'-'+i];if(r&&r.done){done++;if(!r.help)stars++}}return{L,done,stars}}
+function nextIdx(k){const L=XW_PUZ[k].length;for(let i=0;i<L;i++){const r=S.p[k+'-'+i];if(!r||!r.done)return i}return 0}
+function showHome(){
+  stopTimer();P=null;setTheme(null);
+  $('#play').hidden=true;$('#list').hidden=true;$('#home').hidden=false;$('#bList').hidden=true;listK=null;$('#bHomeT').textContent='Menu';$('#bCheck').hidden=true;
+  $('#hud').innerHTML='Cross Country<small id="sub">Crosswords</small>';
+  let cont='';
+  const l=S.last&&S.p[S.last];
+  if(l&&!l.done&&/[A-Z]/.test(l.f)){const [k,i]=S.last.split('-');if(SZ[k]&&XW_PUZ[k][+i]){const tot=l.f.replace(/#/g,'').length,fl=l.f.replace(/[# ]/g,'').length;
+    cont=`<button class="cont" data-go="${S.last}"><span class="pl">${I.play}</span><span><b>Keep going: ${SZ[k].name} #${+i+1}</b><small>${Math.round(fl/tot*100)}% filled · ${fmtT(l.t||0)}</small></span></button>`}}
+  let tot=0,st=0,best=null;
+  const cards=SIZES.map(s=>{const z=sizeStats(s.k);tot+=z.done;st+=z.stars;
+    return `<button class="sz" data-sz="${s.k}" style="--a:${s.a};--b:${s.b}">${gridIcon(s)}<b>${s.name}</b><small>${s.sub}</small>
+      <span class="pb"><i><u style="width:${z.done/z.L*100}%"></u></i><span>${z.done} of ${z.L} solved</span></span></button>`}).join('');
+  $('#home').innerHTML=`<div class="hero">${heroIcon()}<div><h1>Pick a puzzle</h1><p>Original crosswords, mini to jumbo</p></div></div>${cont}
+    <div class="sizes">${cards}</div>
+    <div class="tot"><div><b>${tot}</b><small>SOLVED</small></div><div><b>${st}</b><small>NO-HELP STARS</small></div><div><b>${bestMini()}</b><small>BEST MINI</small></div></div>`;
+  $('#home').querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>showList(b.dataset.sz));
+  $('#home').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.go.split('-');openPuzzle(k,+i)});
+}
+function bestMini(){let b=null;for(let i=0;i<XW_PUZ.mini.length;i++){const r=S.p['mini-'+i];if(r&&r.done&&(b===null||r.t<b))b=r.t}return b===null?'—':fmtT(b)}
+let listK=null;
+// tiny picture of a puzzle's own grid: black squares, filled-in letters tinted, solved = all tinted
+function thumb(k,i){
+  const s=SZ[k],q=XW_PUZ[k][i],n=s.n,r=S.p[k+'-'+i],f=r&&r.f,done=r&&r.done,c=100/n;
+  let h=`<svg class="th" viewBox="0 0 100 100"><rect width="100" height="100" rx="8" fill="#fffaf0"/>`;
+  for(let j=0;j<n*n;j++){const x=(j%n)*c,y=Math.floor(j/n)*c;
+    if(q.g[j]==='#')h+=`<rect x="${x}" y="${y}" width="${c+.3}" height="${c+.3}" fill="#262633"/>`;
+    else if(done||(f&&f[j]&&f[j]!==' '))h+=`<rect x="${x+.6}" y="${y+.6}" width="${c-1.2}" height="${c-1.2}" rx="${c*.15}" fill="${done?s.hi:s.a}" opacity="${done?1:.75}"/>`}
+  if(n<=9)for(let j=1;j<n;j++)h+=`<path d="M0 ${j*c}h100M${j*c} 0v100" stroke="#cfc8b8" stroke-width=".6"/>`;
+  return h+'</svg>'}
+// scattered letter tiles behind the banner
+function deco(s){const L='CROSSWORDFUN';let h='<svg class="deco" viewBox="0 0 360 110" preserveAspectRatio="xMidYMid slice">';
+  [[250,8,-12],[300,52,10],[205,64,6],[330,4,-6],[160,10,14],[275,84,-8]].forEach(([x,y,r],k)=>{h+=`<g transform="translate(${x} ${y}) rotate(${r})" opacity=".2"><rect width="26" height="26" rx="5" fill="#fff"/><text x="13" y="20" text-anchor="middle" font-size="18" font-weight="900" font-family="system-ui,sans-serif" fill="${s.b}">${L[(k*5+s.n)%L.length]}</text></g>`});
+  return h+'</svg>'}
+function showList(k){
+  stopTimer();P=null;listK=k;const s=SZ[k],z=sizeStats(k),nx=nextIdx(k),all=z.done===z.L;setTheme(k);
+  $('#home').hidden=true;$('#play').hidden=true;$('#list').hidden=false;$('#bList').hidden=true;$('#bCheck').hidden=true;$('#bHomeT').textContent='Back';
+  $('#hud').innerHTML=`${s.name} puzzles<small id="sub">${s.n}×${s.n}</small>`;
+  const tints=[s.a,s.b,s.hi];
+  const pct=z.done/z.L,R=26,C=2*Math.PI*R;
+  const nr=S.p[k+'-'+nx],np=nr&&/[A-Z]/.test(nr.f)&&!nr.done;
+  const cards=XW_PUZ[k].map((q,i)=>{const r=S.p[k+'-'+i];let cls='pc',st='',sm='New';
+    if(r&&r.done){cls+=' done';st=r.help?I.tick:I.star();sm=fmtT(r.t||0)}
+    else if(r&&/[A-Z]/.test(r.f)){sm=Math.round(r.f.replace(/[# ]/g,'').length/r.f.replace(/#/g,'').length*100)+'% filled'}
+    if(i===nx&&!all)cls+=' next';
+    return `<button class="${cls}" data-i="${i}" style="--t:${tints[i%3]}">${i===nx&&!all?'<span class="nx">UP NEXT</span>':''}${thumb(k,i)}${st}<b>#${i+1}</b><small>${sm}</small></button>`}).join('');
+  $('#list').innerHTML=`<div class="ban" style="--a:${s.a};--b:${s.b}">${deco(s)}${gridIcon(s)}<div class="bt"><h2>${s.name}</h2><p>${s.sub}</p><p>⭐ ${z.stars} solved with no help</p></div>
+      <div class="ring"><svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="${R}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="7"/><circle cx="31" cy="31" r="${R}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}"/></svg><b>${z.done}<small>of ${z.L}</small></b></div></div>
+    <button class="nextb" id="lsGo"><span class="pl">${I.play}</span><span><b>${all?'All solved! Play #1 again':(np?'Keep going: #':'Play #')+(nx+1)}</b><small>${all?'Nice work':np?Math.round(nr.f.replace(/[# ]/g,'').length/nr.f.replace(/#/g,'').length*100)+'% filled · '+fmtT(nr.t||0):'Next unsolved puzzle'}</small></span></button>
+    <div class="legend"><span>${I.star()} No help</span><span>${I.tick} With help</span></div>
+    <div class="pz" style="--a:${s.a};--b:${s.b}">${cards}</div>`;
+  $('#list').scrollTop=0;
+  $('#list').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>openPuzzle(k,+b.dataset.i));
+  $('#lsGo').onclick=()=>openPuzzle(k,all?0:nx);
+}
+
+// ---------- sheets ----------
+function sheet(html){closeSheets();const ov=document.createElement('div');ov.className='overlay';ov.innerHTML=`<div class="sheet">${html}</div>`;
+  ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-x]'))closeSheets()});$('#sheets').appendChild(ov);return ov}
+function closeSheets(){$('#sheets').innerHTML=''}
+
+// ---------- play ----------
+const cellsEl=[];
+function setTheme(s){const a=$('#app');const t=s?SZ[s]:SIZES[0];a.style.setProperty('--c1',t.a);a.style.setProperty('--c2',t.b);a.style.setProperty('--hi',t.hi)}
+function openPuzzle(k,i){
+  P=build(k,i);S.last=P.key;save();setTheme(k);
+  $('#home').hidden=true;$('#list').hidden=true;$('#play').hidden=false;$('#bList').hidden=false;$('#bCheck').hidden=!!P.rec.done;$('#bHomeT').textContent='Back';
+  const s=SZ[k];
+  $('#hud').innerHTML=`${s.name} #${i+1}<small id="sub">${fmtT(P.t)}</small>`;
+  const b=$('#board');b.className='';b.style.gridTemplateColumns=`repeat(${P.n},var(--cs))`;
+  cellsEl.length=0;let h='';
+  for(let j=0;j<P.n*P.n;j++){h+=`<div class="c${P.g[j]==='#'?' blk':''}" style="--d:${(j%P.n)+Math.floor(j/P.n)}">${P.num[j]?`<span class="n">${P.num[j]}</span>`:''}<b></b></div>`}
+  b.innerHTML=h;b.querySelectorAll('.c').forEach(e=>cellsEl.push(e));
+  // first empty square of first clue
+  const w0=P.order.find(w=>w.cells.some(c=>P.f[c]===' '))||P.order[0];
+  P.dir=w0.d;P.cur=w0.cells.find(c=>P.f[c]===' ')??w0.cells[0];
+  Z.s=1;fitBoard();render();
+  if(!P.rec.done)startTimer();else{$('#sub').textContent='Solved · '+fmtT(P.t)}
+}
+function word(i=P.cur,d=P.dir){const wi=(d==='a'?P.wa:P.wd)[i];return P.words[wi]}
+function render(){
+  if(!P)return;
+  const w=word(),inW=new Set(w?w.cells:[]);
+  for(let j=0;j<P.n*P.n;j++){if(P.g[j]==='#')continue;const e=cellsEl[j],x=P.x[j],L=P.f[j];
+    e.className='c'+(j===P.cur?' sel':inW.has(j)?' w':'')+(x===1&&L!==' '?' bad':x===2?' ok':x===3?' rv':'');
+    const b=e.lastChild;if(b.textContent!==(L===' '?'':L))b.textContent=L===' '?'':L}
+  if(w){$('#cTag').textContent=w.n+(w.d==='a'?'A':'D');$('#cTx').textContent=w.clue}
+  follow();
+}
+const locked=i=>P.x[i]===2||P.x[i]===3;
+function select(i,toggle){
+  if(P.g[i]==='#')return;
+  if(i===P.cur&&toggle){const o=P.dir==='a'?'d':'a';if((o==='a'?P.wa:P.wd)[i]>=0)P.dir=o}
+  else{P.cur=i;if((P.dir==='a'?P.wa:P.wd)[i]<0)P.dir=P.dir==='a'?'d':'a'}
+  render()}
+function gotoWord(w,emptyFirst=true){P.dir=w.d;P.cur=(emptyFirst&&w.cells.find(c=>P.f[c]===' '))??w.cells[0];render()}
+function stepWord(dlt){const w=word();let k=P.order.indexOf(w);
+  // jump to the next clue that still has empty squares (if any are left)
+  const anyEmpty=P.f.some((c,i)=>c===' '&&P.g[i]!=='#');
+  for(let t=0;t<P.order.length;t++){k=(k+dlt+P.order.length)%P.order.length;const nw=P.order[k];if(!anyEmpty||nw.cells.some(c=>P.f[c]===' ')){gotoWord(nw);return}}}
+function type(ch){
+  if(!P||P.rec.done)return;
+  const w=word();if(!w)return;
+  const wasFull=w.cells.every(c=>P.f[c]!==' ');
+  if(!locked(P.cur)){P.f[P.cur]=ch;P.x[P.cur]=S.auto?(ch===P.g[P.cur]?2:1):0;const e=cellsEl[P.cur];e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+  // advance like a newspaper app: fill the empty squares of this clue, then hop to the next clue
+  const pos=w.cells.indexOf(P.cur),last=pos===w.cells.length-1;
+  if(w.cells.every(c=>P.f[c]!==' ')){if(wasFull&&!last)P.cur=w.cells[pos+1];else stepWord(1)}
+  else{const nx=w.cells.slice(pos+1).find(c=>P.f[c]===' ');P.cur=nx!==undefined?nx:w.cells.find(c=>P.f[c]===' ')}
+  afterEdit()}
+function back(){
+  if(!P||P.rec.done)return;const w=word();if(!w)return;
+  if(P.f[P.cur]!==' '&&!locked(P.cur)){P.f[P.cur]=' ';P.x[P.cur]=0}
+  else{const pos=w.cells.indexOf(P.cur);
+    if(pos>0){P.cur=w.cells[pos-1]}else{const k=P.order.indexOf(w),pw=P.order[(k-1+P.order.length)%P.order.length];P.dir=pw.d;P.cur=pw.cells[pw.cells.length-1]}
+    if(!locked(P.cur)){P.f[P.cur]=' ';P.x[P.cur]=0}}
+  afterEdit()}
+function afterEdit(){P.rec.f=P.f.join('');P.rec.x=P.x.join('');save();render();checkDone()}
+function checkDone(){
+  if(P.rec.done)return;
+  const full=P.f.every((c,i)=>P.g[i]==='#'||c!==' ');if(!full){P.warned=0;return}
+  const right=P.f.every((c,i)=>P.g[i]==='#'||c===P.g[i]);
+  if(right)win();else if(!P.warned&&!S.auto){P.warned=1;almostSheet()}}
+function almostSheet(){const ov=sheet(`<h3>Almost there!</h3><p class="sub">Every square is filled, but a few letters aren't right yet.</p>
+  <button class="mi" id="alC" style="--mc:#3f8fe0"><span class="mic">${I.check}</span><span><b>Show me which ones</b><small>Wrong letters turn red</small></span></button>
+  <button class="mi" id="alA" style="--mc:#2f9a55"><span class="mic">${I.auto}</span><span><b>Turn on Auto-check</b><small>Red as you type from now on</small></span></button>
+  <button class="ghostbtn" data-x>I'll keep looking</button>`);
+  $('#alC').onclick=()=>{closeSheets();check('pz')};
+  $('#alA').onclick=()=>{closeSheets();S.auto=1;P.rec.help=1;P.f.forEach((c,i)=>{if(c!==' '&&P.g[i]!=='#'&&P.x[i]===0)P.x[i]=c===P.g[i]?2:1});afterEdit();toast('Auto-check is on')}}
+function win(){
+  stopTimer();$('#bCheck').hidden=true;P.rec.done=1;P.rec.t=Math.floor(P.t);P.x=P.x.map((x,i)=>P.g[i]==='#'?0:x===3?3:2);P.rec.x=P.x.join('');save();render();
+  const b=$('#board');b.classList.add('won');
+  confetti();
+  setTimeout(()=>{if(!P)return;const s=SZ[P.size],z=sizeStats(P.size),help=P.rec.help,nx=nextIdx(P.size),all=z.done===z.L;
+    const fast=P.size==='mini'?bestMini():null;
+    const ov=sheet(`<div class="end"><div class="scene"><div class="bub">${help?'Woof! Nice work!':'Woof! No help needed!'}</div>${benjiSVG('hop')}${trophy}</div>
+      <div class="fs">Solved!</div><div class="sub2">${s.name} #${P.idx+1} in ${fmtT(P.t)}${help?'':' · ⭐ no help'}</div>
+      <div class="row3"><div><b>${z.done}/${z.L}</b><small>${s.name.toUpperCase()}S DONE</small></div><div><b>${fmtT(P.t)}</b><small>TIME</small></div><div><b>${fast||z.stars}</b><small>${fast?'BEST MINI':'STARS'}</small></div></div>
+      ${all?'':`<button class="big" id="enNext">Next ${s.name}: #${nx+1}</button>`}<button class="ghostbtn" id="enAll">All ${s.name} puzzles</button><button class="ghostbtn" data-x>Look at the grid</button></div>`);
+    if($('#enNext'))$('#enNext').onclick=()=>{closeSheets();openPuzzle(P.size,nx)};
+    $('#enAll').onclick=()=>{closeSheets();showList(P.size)};
+  },900)}
+
+// ---------- check / reveal ----------
+function cellsFor(scope){if(scope==='sq')return[P.cur];if(scope==='wd')return word().cells;return P.f.map((_,i)=>i).filter(i=>P.g[i]!=='#')}
+function check(scope){let bad=0,empty=0;cellsFor(scope).forEach(i=>{if(P.f[i]===' '){empty++;return}if(P.x[i]===3)return;if(P.f[i]===P.g[i])P.x[i]=2;else{P.x[i]=1;bad++}});
+  P.rec.help=1;afterEdit();toast(bad?`${bad} square${bad>1?'s':''} to fix`:empty?'All good so far!':'All correct!')}
+function reveal(scope){cellsFor(scope).forEach(i=>{if(P.f[i]!==P.g[i]){P.f[i]=P.g[i];P.x[i]=3}else if(P.x[i]!==3)P.x[i]=2});P.rec.help=1;afterEdit()}
+function checkSheet(){const ov=sheet(`<h3>Check your answers</h3><p class="sub">Wrong letters turn red. Right ones turn blue and lock.${P.rec.help?'':' Checking means no ⭐ on this puzzle.'}</p>
+  <div class="seg3" style="--mc:#3f8fe0"><button data-c="sq">This square</button><button data-c="wd">This word</button><button data-c="pz">Whole puzzle</button></div>
+  <button class="ghostbtn" data-x>Never mind</button>`);
+  ov.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{closeSheets();check(b.dataset.c)})}
+function moreSheet(){
+  if(!P){homeMenu();return}
+  const done=P.rec.done;
+  const ov=sheet(`<h3>${SZ[P.size].name} #${P.idx+1}</h3><p class="sub">${done?'Solved in '+fmtT(P.t):'Time '+fmtT(P.t)}</p>
+    ${done?'':`<div class="lbl">Check</div><div class="seg3" style="--mc:#3f8fe0"><button data-c="sq">Square</button><button data-c="wd">Word</button><button data-c="pz">Puzzle</button></div>
+    <div class="lbl">Reveal</div><div class="seg3" style="--mc:#e8476b"><button data-r="sq">Square</button><button data-r="wd">Word</button><button data-r="pz">Puzzle</button></div>`}
+    <button class="mi" id="mAuto" style="--mc:#2f9a55"><span class="mic">${I.auto}</span><span><b>Auto-check</b><small>Wrong letters turn red as you type</small></span><span class="tg${S.auto?' on':''}"></span></button>
+    <button class="mi" id="mClear" style="--mc:#e8823a"><span class="mic">${I.eraser}</span><span><b>Start over</b><small>Clear the grid and the clock</small></span></button>
+    <button class="mi" id="mHow" style="--mc:#8a62d9"><span class="mic">${I.help}</span><span><b>How to play</b><small>Tips for the keyboard and clues</small></span></button>
+    <button class="mi" id="mPick" style="--mc:#4b8ee0"><span class="mic">${I.grid}</span><span><b>All puzzles</b><small>Pick a different size or puzzle</small></span></button>
+    <button class="ghostbtn" data-x>Back to the puzzle</button>`);
+  ov.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{closeSheets();check(b.dataset.c)});
+  ov.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const sc=b.dataset.r;if(sc==='pz'){confirmSheet('Reveal the whole puzzle?','You\'ll see every answer. This one won\'t earn a star.','Reveal it',()=>reveal('pz'))}else{closeSheets();reveal(sc)}});
+  $('#mAuto').onclick=()=>{S.auto=S.auto?0:1;if(S.auto){P.rec.help=1;P.f.forEach((c,i)=>{if(c!==' '&&P.g[i]!=='#'&&P.x[i]===0)P.x[i]=c===P.g[i]?2:1});afterEdit()}save();$('#mAuto .tg').classList.toggle('on',!!S.auto);if(S.auto)toast('Auto-check on (no star for this one)')};
+  $('#mClear').onclick=()=>confirmSheet('Start this puzzle over?','Clears every letter and resets the clock.','Yes, start over',()=>{const k=P.size,i=P.idx;delete S.p[P.key];save();openPuzzle(k,i)},true);
+  $('#mHow').onclick=howSheet;$('#mPick').onclick=()=>{closeSheets();save();showHome()};
+}
+function homeMenu(){sheet(`<h3>Cross Country</h3><p class="sub">Original crosswords made for Tyler's Games</p>
+  <button class="mi" id="mHow" style="--mc:#8a62d9"><span class="mic">${I.help}</span><span><b>How to play</b><small>Tips for the keyboard and clues</small></span></button>
+  <button class="mi" id="mAuto" style="--mc:#2f9a55"><span class="mic">${I.auto}</span><span><b>Auto-check</b><small>Wrong letters turn red as you type</small></span><span class="tg${S.auto?' on':''}"></span></button>
+  <button class="ghostbtn" data-x>Close</button>`);
+  $('#mHow').onclick=howSheet;$('#mAuto').onclick=()=>{S.auto=S.auto?0:1;save();$('#mAuto .tg').classList.toggle('on',!!S.auto)}}
+function confirmSheet(t,p,yes,fn,danger=true){const ov=sheet(`<h3>${t}</h3><p class="sub">${p}</p><button class="big${danger?' danger':''}" id="cfY">${yes}</button><button class="ghostbtn" data-x>Never mind</button>`);
+  $('#cfY').onclick=()=>{closeSheets();fn()}}
+function howSheet(){sheet(`<div class="end"><div class="scene" style="height:120px"><div class="bub" style="transform:translateX(-30%)">Tap a square to start!</div><svg class="bj" viewBox="-30 -140 66 144" style="position:absolute;left:50%;bottom:0;width:78px;height:110px;margin-left:-110px">${(()=>{const a=benjiArt();const c=a.indexOf('<ellipse cx="16" cy="-13"');return `<g class="tail">${a.slice(0,c)}</g>${a.slice(c)}`})()}</svg></div></div>
+  <h3>How to play</h3>
+  <ul class="how" style="margin-top:12px">
+   <li><span style="--mc:#45b86f">${I.grid}</span><div><b>Tap a square</b> to pick it. Tap it again to switch between Across and Down.</div></li>
+   <li><span style="--mc:#4b8ee0"><svg class="ico" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span><div>The colored bar shows the clue. <b>Tap the arrows</b> for the next or last clue, or tap the clue to switch direction.</div></li>
+   <li><span style="--mc:#f08a3a"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span><div>The <b>list button</b> up top shows every clue. Tap one to jump to it.</div></li>
+   <li><span style="--mc:#2f9a55">${I.auto}</span><div><b>How do I know it's right?</b> Fill every square. If it's all correct, you win! For hints along the way, turn on <b>Auto-check</b> in ☰ and wrong letters turn red as you type.</div></li>
+   <li><span style="--mc:#3f8fe0">${I.check}</span><div>Stuck? <b>Check</b> or <b>Reveal</b> from the ☰ menu. Solve with no help to earn a ⭐.</div></li>
+   <li><span style="--mc:#9b62d9">${I.zin}</span><div>On Big and Jumbo, <b>pinch to zoom</b> and drag to move around.</div></li>
+  </ul><button class="big" data-x>Got it</button>`)}
+function clueList(){
+  const w=word();let tab=w?w.d:'a';
+  const draw=()=>{const L=P.words.filter(x=>x.d===tab);
+    return `<div class="tabs"><button data-t="a" class="${tab==='a'?'on':''}">Across</button><button data-t="d" class="${tab==='d'?'on':''}">Down</button></div>
+      <ul class="cl">${L.map(x=>`<li data-w="${P.words.indexOf(x)}" class="${x===w?'on':''}${x.cells.every(c=>P.f[c]!==' ')?' dn':''}"><b>${x.n}</b><span>${esc(x.clue)}</span></li>`).join('')}</ul>`};
+  const ov=sheet(`<div id="clw"></div><button class="ghostbtn" data-x>Close</button>`);
+  const wire=()=>{$('#clw').innerHTML=draw();ov.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;wire()});
+    ov.querySelectorAll('[data-w]').forEach(li=>li.onclick=()=>{closeSheets();gotoWord(P.words[+li.dataset.w])});
+    const on=ov.querySelector('li.on');if(on)on.scrollIntoView({block:'center'})};
+  wire()}
+
+// ---------- timer ----------
+let tmr=0,lastT=0;
+function startTimer(){stopTimer();lastT=performance.now();tmr=setInterval(()=>{if(!P||document.hidden||$('#sheets').children.length){lastT=performance.now();return}
+  const now=performance.now();P.t+=(now-lastT)/1000;lastT=now;const s=$('#sub');if(s)s.textContent=fmtT(P.t);if(Math.floor(P.t)%10===0)save()},500)}
+function stopTimer(){clearInterval(tmr);tmr=0}
+document.addEventListener('visibilitychange',()=>{lastT=performance.now();if(document.hidden)save()});
+
+// ---------- board sizing, zoom and pan ----------
+const Z={s:1,x:0,y:0,base:30};
+function fitBoard(){
+  if(!P)return;const wr=$('#bwrap').getBoundingClientRect();
+  const big=P.n>=13,cap=P.n===5?66:P.n===9?44:40;
+  const cs=Math.max(14,Math.min(cap,Math.floor((Math.min(wr.width-14,wr.height-10)-4)/P.n)));
+  Z.base=cs;applyZoom(true);
+  $('#zbtn').hidden=!big;
+}
+function applyZoom(center){
+  const wr=$('#bwrap').getBoundingClientRect(),cs=Z.base*Z.s,W=cs*P.n+4;
+  document.documentElement.style.setProperty('--cs',cs+'px');
+  $('#board').style.setProperty('--cs',cs+'px');
+  if(Z.s<=1.001||W<=wr.width){Z.x=(wr.width-W)/2;Z.y=Math.max(0,(wr.height-W)/2)}
+  else if(center){follow(true);return}
+  clampPan();place();
+  $('#zbtn').innerHTML=Z.s>1.01?I.zout+'Fit':I.zin+'Zoom';
+}
+function clampPan(){const wr=$('#bwrap').getBoundingClientRect(),W=Z.base*Z.s*P.n+4;
+  if(W<=wr.width)Z.x=(wr.width-W)/2;else Z.x=Math.min(8,Math.max(wr.width-W-8,Z.x));
+  if(W<=wr.height)Z.y=Math.max(0,(wr.height-W)/2);else Z.y=Math.min(8,Math.max(wr.height-W-8,Z.y))}
+function place(){$('#board').style.transform=`translate(${Z.x}px,${Z.y}px)`}
+// keep the picked word in view when zoomed in
+function follow(force){if(!P||Z.s<=1.001)return;const wr=$('#bwrap').getBoundingClientRect(),cs=Z.base*Z.s,w=word();if(!w)return;
+  const rs=w.cells.map(c=>Math.floor(c/P.n)),cl=w.cells.map(c=>c%P.n);
+  const x0=Math.min(...cl)*cs,x1=(Math.max(...cl)+1)*cs,y0=Math.min(...rs)*cs,y1=(Math.max(...rs)+1)*cs;
+  const cx=(P.cur%P.n+.5)*cs,cy=(Math.floor(P.cur/P.n)+.5)*cs;
+  let nx=Z.x,ny=Z.y;
+  if(force){nx=wr.width/2-cx;ny=wr.height/2-cy}
+  if(x1-x0<wr.width-24){if(x0+nx<12)nx=12-x0;if(x1+nx>wr.width-12)nx=wr.width-12-x1}else{if(cx+nx<cs)nx=cs-cx;if(cx+nx>wr.width-cs)nx=wr.width-cs-cx}
+  if(y1-y0<wr.height-24){if(y0+ny<12)ny=12-y0;if(y1+ny>wr.height-12)ny=wr.height-12-y1}else{if(cy+ny<cs)ny=cs-cy;if(cy+ny>wr.height-cs)ny=wr.height-cs-cy}
+  Z.x=nx;Z.y=ny;clampPan();place()}
+$('#zbtn').onclick=()=>{Z.s=Z.s>1.01?1:Math.min(2.6,Math.max(1.6,34/Z.base));applyZoom(true)};
+// pointers: tap = pick a square, drag = pan (when zoomed), two fingers = pinch zoom
+const pts=new Map();let gest=null;
+const bw=$('#bwrap');
+bw.addEventListener('pointerdown',e=>{if(!P||e.target.closest('#zbtn'))return;bw.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===1)gest={t:'tap',x:e.clientX,y:e.clientY,ox:Z.x,oy:Z.y};
+  else if(pts.size===2){const [a,b]=[...pts.values()];const wr=bw.getBoundingClientRect();
+    gest={t:'pinch',d:Math.hypot(a.x-b.x,a.y-b.y),s:Z.s,mx:(a.x+b.x)/2-wr.left,my:(a.y+b.y)/2-wr.top,ox:Z.x,oy:Z.y}}});
+bw.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!gest)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(gest.t==='pinch'&&pts.size===2&&P.n>=9){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);
+    const ns=Math.min(3,Math.max(1,gest.s*d/gest.d)),k=ns/gest.s;Z.s=ns;
+    document.documentElement.style.setProperty('--cs',Z.base*Z.s+'px');$('#board').style.setProperty('--cs',Z.base*Z.s+'px');
+    Z.x=gest.mx-(gest.mx-gest.ox)*k;Z.y=gest.my-(gest.my-gest.oy)*k;clampPan();place();$('#zbtn').innerHTML=Z.s>1.01?I.zout+'Fit':I.zin+'Zoom'}
+  else if(gest.t!=='pinch'){const dx=e.clientX-gest.x,dy=e.clientY-gest.y;if(gest.t==='tap'&&Math.hypot(dx,dy)>8)gest.t='pan';
+    if(gest.t==='pan'&&Z.s>1.001){Z.x=gest.ox+dx;Z.y=gest.oy+dy;clampPan();place()}}});
+const endPt=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(gest&&gest.t==='tap'&&pts.size===0){const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest('.c');if(c){const i=cellsEl.indexOf(c);if(i>=0){select(i,true);if(P.n>=13&&Z.s<=1.001&&Z.base<32&&!P.zoomed){P.zoomed=1;Z.s=Math.min(2.6,Math.max(1.4,36/Z.base));applyZoom(true)}}}}
+  if(pts.size===0){if(gest&&gest.t==='pinch'&&Z.s<1.05){Z.s=1;applyZoom()}gest=null}
+  else if(gest&&gest.t==='pinch')gest={t:'done'}};
+bw.addEventListener('pointerup',endPt);bw.addEventListener('pointercancel',endPt);
+
+// ---------- keyboard ----------
+const ROWS=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
+$('#kb').innerHTML=ROWS.map((r,k)=>`<div class="r">${k===2?`<button class="wide" data-k="dir" aria-label="Switch direction"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4v13M3.5 13.5L7 17l3.5-3.5M11 7h10M17.5 3.5L21 7l-3.5 3.5"/></svg></button>`:''}${[...r].map(ch=>`<button data-k="${ch}">${ch}</button>`).join('')}${k===2?`<button class="wide" data-k="del" aria-label="Delete"><svg class="ico" viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg></button>`:''}</div>`).join('');
+let kbTouch=false;
+$('#kb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();kbTouch=true;b.classList.add('dn');setTimeout(()=>b.classList.remove('dn'),110);key(b.dataset.k)});
+$('#kb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||e.detail!==0)return;key(b.dataset.k)});
+function key(k){if(!P)return;if(k==='del')back();else if(k==='dir'){select(P.cur,true)}else type(k)}
+addEventListener('keydown',e=>{if(!P||$('#sheets').children.length||e.metaKey||e.ctrlKey)return;const k=e.key;
+  if(/^[a-z]$/i.test(k)){type(k.toUpperCase());e.preventDefault()}
+  else if(k==='Backspace'){back();e.preventDefault()}
+  else if(k===' '){select(P.cur,true);e.preventDefault()}
+  else if(k==='Tab'||k==='Enter'){stepWord(e.shiftKey?-1:1);e.preventDefault()}
+  else if(k.startsWith('Arrow')){const d={ArrowLeft:[0,-1,'a'],ArrowRight:[0,1,'a'],ArrowUp:[-1,0,'d'],ArrowDown:[1,0,'d']}[k];
+    if(P.dir!==d[2]&&(d[2]==='a'?P.wa:P.wd)[P.cur]>=0){P.dir=d[2];render()}else{let r=Math.floor(P.cur/P.n)+d[0],c=P.cur%P.n+d[1];
+      while(r>=0&&c>=0&&r<P.n&&c<P.n&&P.g[r*P.n+c]==='#'){r+=d[0];c+=d[1]}if(r>=0&&c>=0&&r<P.n&&c<P.n){P.cur=r*P.n+c;render()}}e.preventDefault()}});
+$('#cPrev').onclick=()=>stepWord(-1);$('#cNext').onclick=()=>stepWord(1);
+$('#cbt').onclick=()=>select(P.cur,true);
+$('#bList').onclick=()=>P&&clueList();
+$('#bCheck').onclick=()=>P&&!P.rec.done&&checkSheet();
+$('#bMore').onclick=moreSheet;
+
+// ---------- confetti ----------
+function confetti(){const cv=$('#confetti');cv.hidden=false;const W=cv.width=innerWidth,H=cv.height=innerHeight,x=cv.getContext('2d');
+  const C=['#ffd25a','#45b86f','#4b8ee0','#f08a3a','#9b62d9','#e8476b'];const ps=Array.from({length:110},()=>({x:Math.random()*W,y:-20-Math.random()*H*.5,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,r:Math.random()*6.3,vr:(Math.random()-.5)*.3,c:C[Math.random()*C.length|0],w:6+Math.random()*5}));
+  let f=0;(function tick(){x.clearRect(0,0,W,H);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-3,p.w,6);x.restore()});
+    if(++f<150)requestAnimationFrame(tick);else{x.clearRect(0,0,W,H);cv.hidden=true}})()}
+
+// ---------- home / leaving ----------
+function goHome(){save();try{if(window.parent!==window&&window.parent.tgGoHome){window.parent.tgGoHome();return}}catch(e){}history.back()}
+window.goHome=goHome;
+$('#bHome').onclick=()=>{if(P){save();showList(P.size)}else if(listK)showHome();else goHome()};
+addEventListener('pagehide',save);
+addEventListener('resize',()=>{if(P){fitBoard();render()}});
+showHome();
+</script>
+</body></html>
