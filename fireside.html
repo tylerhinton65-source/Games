@@ -494,7 +494,11 @@ function findMoves(rack,board,trie){
 function chooseMove(moves,lv){
   if(!moves.length)return null;moves.sort((a,b)=>b.score-a.score);
   if(lv==='hard')return moves[0];
-  if(lv==='medium'){const n=Math.max(1,Math.ceil(moves.length*.12));return moves[Math.random()*Math.min(n,6)|0]}
+  if(lv==='medium'){ // a good casual player: solid moves, usually not the very best, and a bingo only now and then
+    const top=moves[0].score,bingoOk=Math.random()<.3;
+    const pool=moves.filter(m=>m.score<=top*.8&&m.score>=top*.45&&(bingoOk||m.pl.length<7));
+    if(pool.length)return pool[Math.random()*pool.length|0];
+    const rest=moves.filter(m=>bingoOk||m.pl.length<7);return (rest.length?rest:moves)[Math.min(rest.length?rest.length-1:0,Math.random()*4|0)]}
   // easy: something in the middle of the pack, kept modest
   const lo=Math.floor(moves.length*.2),hi=Math.max(lo+1,Math.floor(moves.length*.5));
   const pool=moves.slice(lo,hi).filter(m=>m.pl.length<=5);const pick=pool.length?pool:moves.slice(lo,hi);
