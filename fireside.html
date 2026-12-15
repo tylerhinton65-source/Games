@@ -677,11 +677,12 @@ function shuffleBag(){const b=G.bag;for(let i=b.length-1;i>0;i--){const j=Math.r
 const rackVal=r=>r.reduce((a,l)=>a+VAL[l],0);
 function finish(){
   const vm=rackVal(G.me),va=rackVal(G.ai);
-  if(!G.me.length&&!G.bag.length){G.sMe+=va;G.sAi-=va}
+  if(G.resigned){}
+  else if(!G.me.length&&!G.bag.length){G.sMe+=va;G.sAi-=va}
   else if(!G.ai.length&&!G.bag.length){G.sAi+=vm;G.sMe-=vm}
   else{G.sMe-=vm;G.sAi-=va}
   G.over=true;G.turn='';
-  const res=G.sMe>G.sAi?0:G.sMe<G.sAi?1:2;
+  const res=result();
   if(two()){ // two-player games keep their own head-to-head record, separate from your stats vs the computer
     const [a,b]=G.names,key=[a,b].map(x=>x.toLowerCase()).sort().join('|');ST.duo=ST.duo||{};
     const r=ST.duo[key]||{w:{},t:0,n:0,best:[0,'',''],names:[a,b]};r.n++;r.names=[a,b];
@@ -733,10 +734,18 @@ function moreSheet(){
     ${mi('mHow','book','#3b82c4','How to play','The rules in one page')}
     ${mi('mStats','stats','#2f9a5a','Stats','Wins, best words and records')}
     ${mi('mBag','bag','#8a5cc4','Tiles left','Letters you haven\'t seen yet')}
+    ${G&&!G.over&&human()&&!busy?mi('mRes','flag','#c0453a','Resign',two()?`${escN(nameOf(G.turn))} gives up — counts as a loss`:'Give up this game — counts as a loss'):''}
     <button class="ghostbtn" id="mX">Close</button>`);
   ov.querySelector('#mNew').onclick=()=>{if(G&&!G.over&&(G.sMe||G.sAi)){const o=sheet(`<h3>Start a new game?</h3><p>This game will end and won't count.</p><button class="big danger" id="yes">Yes, new game</button><button class="ghostbtn" id="no">Keep playing</button>`);
       o.querySelector('#yes').onclick=()=>newGameSheet(false);o.querySelector('#no').onclick=closeSheet}else newGameSheet(!!(G&&!G.over))};
-  ov.querySelector('#mHow').onclick=()=>howSheet();ov.querySelector('#mStats').onclick=()=>statsSheet();ov.querySelector('#mBag').onclick=bagSheet;ov.querySelector('#mX').onclick=closeSheet}
+  ov.querySelector('#mHow').onclick=()=>howSheet();ov.querySelector('#mStats').onclick=()=>statsSheet();ov.querySelector('#mBag').onclick=bagSheet;ov.querySelector('#mX').onclick=closeSheet;
+  const mr=ov.querySelector('#mRes');if(mr)mr.onclick=resignSheet}
+function resignSheet(){
+  const who=two()?escN(nameOf(G.turn)):'You',other=two()?escN(nameOf(G.turn==='me'?'ai':'me')):OPP[G.lv].name;
+  const o=sheet(`<h3>Resign this game?</h3><p>${other} gets the win${two()?'':', and it counts as a loss in your stats'}.</p><button class="big danger" id="yes">Yes, resign</button><button class="ghostbtn" id="no">Keep playing</button>`);
+  o.querySelector('#yes').onclick=()=>{closeSheet();recall();G.resigned=G.turn;G.log=`${who} resigned`;finish()};o.querySelector('#no').onclick=closeSheet}
+// who won: a resignation beats the scoreboard (0 = me / P1, 1 = computer / P2, 2 = tie)
+const result=()=>G.resigned?(G.resigned==='me'?1:0):G.sMe>G.sAi?0:G.sMe<G.sAi?1:2;
 function bagSheet(){
   // unseen tiles = everything not on the board and not in your rack (includes the computer's rack)
   const left={...DIST};for(const t of G.board)if(t)left[t.b?'?':t.l]--;for(const l of (two()&&G.turn==='ai'?G.ai:G.me))left[l]--;
@@ -768,27 +777,32 @@ function hint(){
     ms.sort((a,b)=>b.score-a.score);const m=ms[Math.min(ms.length-1,Math.random()*Math.min(3,ms.length)|0)];
     const used=new Set();
     for(const p of m.pl){const want=p.b?'?':p.l;const r=R().findIndex((l,k)=>l===want&&!used.has(k));used.add(r);pend.push({i:p.i,r,l:p.l,b:p.b})}
-    G.hints++;save();render();benjiSay(`Woof! I sniffed out <b>${m.word.toUpperCase()}</b> — tap Play, or Recall to try your own`,3400);
+    G.hints++;if(two()){G.hb=G.hb||[0,0];G.hb[G.turn==='me'?0:1]++}save();render();benjiSay(`Woof! I sniffed out <b>${m.word.toUpperCase()}</b> — tap Play, or Recall to try your own`,3400);
   },60)}
 function endCard(){
   if(two())return endCard2();
-  const o=OPP[G.lv];const res=G.sMe>G.sAi?'win':G.sMe<G.sAi?'lose':'tie';
+  const o=OPP[G.lv];const res=['win','lose','tie'][result()];
+  const hn=G.hints|0,tag=[G.resigned==='me'?'You resigned':G.resigned?`${o.name} resigned`:'',hn?`${hn} hint${hn>1?'s':''}`:'No hints'].filter(Boolean).join(' · ');
   const ov=sheet(`<div class="end"><div class="em">${res==='win'?`<span class="winrow">${trophy}${benjiSVG('wag hop')}</span>`:avatar(G.lv)}</div>
     <h3>${res==='win'?'You win!':res==='tie'?"It's a tie!":`${o.name} wins this one`}</h3>
     <div class="fs">${G.sMe} – ${G.sAi}</div>
+    <div class="sub">${tag}</div>
     <div class="sub">${G.bestWordStr?`Your best word: ${G.bestWordStr.toUpperCase()} (${G.bestWord})`:''}</div>
     <div class="sub">Record vs ${o.name}: ${(ST.sc[G.lv]||[0,0])[0]}–${(ST.sc[G.lv]||[0,0])[1]}</div></div>
     <button class="big" id="xAgain">Play again</button>${mi('xNew','plus','#e8822e','Pick a different opponent','')}<div class="mrow">${mi('xSt','stats','#2f9a5a','Stats','')}${mi('xLook','eye','#3b82c4','See board','')}</div>`);
   ov.querySelector('#xAgain').onclick=()=>{closeSheet();newGame(G.lv)};ov.querySelector('#xNew').onclick=()=>newGameSheet(false);ov.querySelector('#xSt').onclick=()=>statsSheet(endCard);ov.querySelector('#xLook').onclick=()=>{closeSheet();status(`Final: ${G.sMe} – ${G.sAi} · menu for a new game`)}}
 
 function endCard2(){
-  const [a,b]=G.names,res=G.sMe>G.sAi?0:G.sMe<G.sAi?1:2,win=res===2?'':G.names[res];
+  const [a,b]=G.names,res=result(),win=res===2?'':G.names[res];
+  const hb=G.hb||[0,0],hs=k=>`${escN(G.names[k])} ${hb[k]?`${hb[k]} hint${hb[k]>1?'s':''}`:'no hints'}`;
+  const tag=[G.resigned?`${escN(nameOf(G.resigned))} resigned`:'',`${hs(0)} · ${hs(1)}`].filter(Boolean).join(' · ');
   const key=[a,b].map(x=>x.toLowerCase()).sort().join('|'),r=(ST.duo||{})[key]||{w:{},t:0};
   const ws=n=>r.w[n.toLowerCase()]|0;
   const bw=k=>G.bw[k][1]?`${escN(G.names[k])}'s best word: ${G.bw[k][1].toUpperCase()} (${G.bw[k][0]})`:'';
   const ov=sheet(`<div class="end"><div class="em"><span class="winrow">${res===2?`<span class="duo" style="width:84px;height:84px">${badge(a)}${badge(b,true)}</span>`:trophy}${benjiSVG('wag hop')}</span></div>
     <h3>${res===2?"It's a tie!":`${escN(win)} wins!`}</h3>
     <div class="fs" style="font-size:28px">${escN(a)} ${G.sMe} – ${G.sAi} ${escN(b)}</div>
+    <div class="sub">${tag}</div>
     <div class="sub">${bw(0)}</div><div class="sub">${bw(1)}</div>
     <div class="sub">All-time: ${escN(a)} ${ws(a)} · ${escN(b)} ${ws(b)}${r.t?` · ${r.t} tie${r.t>1?'s':''}`:''}</div></div>
     <button class="big" id="xAgain">Rematch</button>${mi('xNew','plus','#e8822e','New game','Change names or play the computer')}<div class="mrow">${mi('xSt','stats','#2f9a5a','Stats','')}${mi('xLook','eye','#3b82c4','See board','')}</div>`);
