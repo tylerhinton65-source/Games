@@ -922,8 +922,15 @@ function undoLast(back){
 // hand-fix the win–loss tally (for games from before "Don't count" existed)
 function fixSheet(back){
   const lvs=['easy','medium','hard'];
-  const ov=sheet(`<h3>Fix records</h3><p>Take a win or loss off if one shouldn't count</p>${lvs.map(lv=>{const s=ST.sc[lv]||[0,0,0];return `<div class="srow"><span class="av">${avatar(lv)}</span><span class="nm">${OPP[lv].name}<small>${s[0]}–${s[1]}${s[2]?`–${s[2]}`:''}</small></span><span class="rc" style="display:flex;gap:6px"><button class="ghostbtn" style="margin:0;padding:6px 9px;white-space:nowrap;font-size:13px" data-lv="${lv}" data-k="0" ${s[0]?'':'disabled'}>−1 win</button><button class="ghostbtn" style="margin:0;padding:6px 9px;white-space:nowrap;font-size:13px" data-lv="${lv}" data-k="1" ${s[1]?'':'disabled'}>−1 loss</button></span></div>`}).join('')}<button class="big" id="xOk">Done</button>`,back);
+  const ov=sheet(`<h3>Fix records</h3><p>Take a win or loss off, or reset one opponent</p>${lvs.map(lv=>{const s=ST.sc[lv]||[0,0,0];return `<div class="srow"><span class="av">${avatar(lv)}</span><span class="nm">${OPP[lv].name}<small>${s[0]}–${s[1]}${s[2]?`–${s[2]}`:''}</small></span><span class="rc" style="display:flex;gap:6px"><button class="ghostbtn" style="margin:0;padding:6px 9px;white-space:nowrap;font-size:13px" data-lv="${lv}" data-k="0" ${s[0]?'':'disabled'}>−1 win</button><button class="ghostbtn" style="margin:0;padding:6px 9px;white-space:nowrap;font-size:13px" data-lv="${lv}" data-k="1" ${s[1]?'':'disabled'}>−1 loss</button><button class="ghostbtn" style="margin:0;padding:6px 9px;white-space:nowrap;font-size:13px;color:#ff9d8a" data-rs="${lv}" ${s[0]||s[1]||s[2]?'':'disabled'}>Reset</button></span></div>`}).join('')}<button class="big" id="xOk">Done</button>`,back);
   ov.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const s=ST.sc[b.dataset.lv];s[+b.dataset.k]=Math.max(0,s[+b.dataset.k]-1);delete ST.undo;sv('tg_fw_stats',ST);fixSheet(back)});
+  ov.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const lv=b.dataset.rs,n=OPP[lv].name;
+    const o=sheet(`<h3>Reset ${n}?</h3><p>Your record, average and best score vs ${n} go back to zero. Other opponents aren't touched.</p><button class="big danger" id="yes">Reset ${n}</button><button class="ghostbtn" id="no">Cancel</button>`);
+    o.querySelector('#yes').onclick=()=>{ST.sc[lv]=[0,0,0];ST.pts[lv]=0;ST.hi[lv]=0;
+      ST.bestGame=Math.max(0,...['easy','medium','hard'].map(l=>ST.hi[l]|0));   // highest game = best left among the others
+      if(ST.aiBestWho===lv){ST.aiBest=0;ST.aiBestWord='';ST.aiBestWho=''}
+      delete ST.undo;sv('tg_fw_stats',ST);fixSheet(back)};
+    o.querySelector('#no').onclick=()=>fixSheet(back)});
   ov.querySelector('#xOk').onclick=back}
 
 // ---------- buttons ----------
