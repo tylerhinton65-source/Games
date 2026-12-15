@@ -141,6 +141,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 .sgrid div{background:rgba(255,255,255,.08);border-radius:14px;padding:8px 4px;text-align:center}
 .sgrid b{display:block;font-size:20px;font-weight:900}
 .sgrid small{display:block;font-size:11px;font-weight:800;opacity:.65}
+.ghostbtn:disabled{opacity:.35}
 .srow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:14px;padding:9px 12px;margin-bottom:7px}
 .srow .av{width:40px;height:40px;flex:none}
 .srow .nm{flex:1;font-weight:900;font-size:15px}.srow .nm small{display:block;font-size:12px;font-weight:700;opacity:.65}
@@ -408,7 +409,7 @@ let G=null;          // saved game
 let pend=[];         // tiles you've put on the board this turn: {i, r (rack slot), l (letter), b (blank)}
 let sel=-1;          // selected rack slot
 let busy=false;
-const ST=Object.assign({sc:{},best:0,bestWord:'',bestGame:0,pts:{},hi:{},bingos:0,longest:'',words:0,aiBest:0,aiBestWord:'',aiBestWho:''},ld('tg_fw_stats',{}));
+let ST=Object.assign({sc:{},best:0,bestWord:'',bestGame:0,pts:{},hi:{},bingos:0,longest:'',words:0,aiBest:0,aiBestWord:'',aiBestWho:''},ld('tg_fw_stats',{}));
 const two=()=>!!(G&&G.mode==='2p');
 const human=()=>!!G&&!G.over&&(G.turn==='me'||(two()&&G.turn==='ai'));   // a person at the phone is on turn
 const R=()=>two()&&G.turn==='ai'?G.ai:G.me;                                   // the rack of whoever is playing
@@ -705,6 +706,7 @@ function finish(){
     if(res===2)r.t++;else{const wn=res===0?a:b;r.w[wn.toLowerCase()]=(r.w[wn.toLowerCase()]|0)+1}
     G.bw.forEach((x,k)=>{if(x[0]>r.best[0])r.best=[x[0],x[1],G.names[k]]});ST.duo[key]=r;
     sv('tg_fw_stats',ST);save();render();endCard();return}
+  {const u=JSON.parse(JSON.stringify(ST));delete u.undo;ST.undo={st:u,lv:G.lv,res,score:`${G.sMe}–${G.sAi}`}}
   const sc=ST.sc[G.lv]||[0,0,0];sc[res]++;ST.sc[G.lv]=sc;
   if(G.sMe>ST.bestGame)ST.bestGame=G.sMe;if(G.bestWord>ST.best){ST.best=G.bestWord;ST.bestWord=G.bestWordStr}
   ST.pts[G.lv]=(ST.pts[G.lv]|0)+Math.max(0,G.sMe);if(G.sMe>(ST.hi[G.lv]|0))ST.hi[G.lv]=G.sMe;
@@ -810,7 +812,9 @@ function endCard(){
     <div class="sub">${tag}</div>
     <div class="sub">${G.bestWordStr?`Your best word: ${G.bestWordStr.toUpperCase()} (${G.bestWord})`:''}</div>
     <div class="sub">Record vs ${o.name}: ${(ST.sc[G.lv]||[0,0])[0]}–${(ST.sc[G.lv]||[0,0])[1]}</div></div>
-    <button class="big" id="xAgain">Play again</button>${mi('xNew','plus','#e8822e','Pick a different opponent','')}<div class="mrow">${mi('xSt','stats','#2f9a5a','Stats','')}${mi('xLook','eye','#3b82c4','See board','')}</div>`);
+    <button class="big" id="xAgain">Play again</button>${mi('xNew','plus','#e8822e','Pick a different opponent','')}<div class="mrow">${mi('xSt','stats','#2f9a5a','Stats','')}${mi('xLook','eye','#3b82c4','See board','')}</div>
+    ${ST.undo?`<button class="ghostbtn" id="xUndo">Don't count this game</button>`:''}`);
+  const xu=ov.querySelector('#xUndo');if(xu)xu.onclick=()=>undoLast(endCard);
   ov.querySelector('#xAgain').onclick=()=>{closeSheet();newGame(G.lv)};ov.querySelector('#xNew').onclick=()=>newGameSheet(false);ov.querySelector('#xSt').onclick=()=>statsSheet(endCard);ov.querySelector('#xLook').onclick=()=>{closeSheet();status(`Final: ${G.sMe} – ${G.sAi} · menu for a new game`)}}
 
 function endCard2(){
@@ -903,9 +907,24 @@ function statsSheet(back){
     ${b('Bingos (all 7 tiles)',ST.bingos|0)}
     ${b('Best word against you',ST.aiBestWord?`${ST.aiBestWord.toUpperCase()} · ${ST.aiBest} (${OPP[ST.aiBestWho]?OPP[ST.aiBestWho].name:'?'})`:'—')}
     ${duoRows()}
-    <button class="big" id="xOk">Close</button>`,back||undefined);
+    <button class="big" id="xOk">Close</button>
+    ${ST.undo?`<button class="ghostbtn" id="xUndo">Don't count last game (${OPP[ST.undo.lv].name} ${ST.undo.score})</button>`:''}
+    <button class="ghostbtn" id="xFix">Fix win–loss records</button>`,back||undefined);
+  const xu=ov.querySelector('#xUndo');if(xu)xu.onclick=()=>undoLast(()=>statsSheet(back));
+  ov.querySelector('#xFix').onclick=()=>fixSheet(()=>statsSheet(back));
   ov.querySelector('#xOk').onclick=()=>{closeSheet();back&&back()};
   ov.querySelectorAll('.brow b').forEach(el=>{const t=el.textContent;const w=t.split(' · ')[0];if(/^[A-Z]{2,}$/.test(w)){el.style.cursor='pointer';el.onclick=()=>meaningSheet([w.toLowerCase()],()=>statsSheet(back))}})}
+
+// take the last vs-computer game back out of the stats (wins, points, bests — everything it changed)
+function undoLast(back){
+  const u=ST.undo;if(!u)return;const o=sheet(`<h3>Don't count this game?</h3><p>Your ${u.res===0?'win':u.res===1?'loss':'tie'} vs ${OPP[u.lv].name} (${u.score}) comes out of your stats, along with any bests it set.</p><button class="big danger" id="yes">Remove it</button><button class="ghostbtn" id="no">Keep it</button>`);
+  o.querySelector('#yes').onclick=()=>{ST=u.st;sv('tg_fw_stats',ST);statsSheet(back)};o.querySelector('#no').onclick=back}
+// hand-fix the win–loss tally (for games from before "Don't count" existed)
+function fixSheet(back){
+  const lvs=['easy','medium','hard'];
+  const ov=sheet(`<h3>Fix records</h3><p>Take a win or loss off if one shouldn't count</p>${lvs.map(lv=>{const s=ST.sc[lv]||[0,0,0];return `<div class="srow"><span class="av">${avatar(lv)}</span><span class="nm">${OPP[lv].name}<small>${s[0]}–${s[1]}${s[2]?`–${s[2]}`:''}</small></span><span class="rc" style="display:flex;gap:6px"><button class="ghostbtn" style="margin:0;padding:6px 9px;white-space:nowrap;font-size:13px" data-lv="${lv}" data-k="0" ${s[0]?'':'disabled'}>−1 win</button><button class="ghostbtn" style="margin:0;padding:6px 9px;white-space:nowrap;font-size:13px" data-lv="${lv}" data-k="1" ${s[1]?'':'disabled'}>−1 loss</button></span></div>`}).join('')}<button class="big" id="xOk">Done</button>`,back);
+  ov.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{const s=ST.sc[b.dataset.lv];s[+b.dataset.k]=Math.max(0,s[+b.dataset.k]-1);delete ST.undo;sv('tg_fw_stats',ST);fixSheet(back)});
+  ov.querySelector('#xOk').onclick=back}
 
 // ---------- buttons ----------
 $('#bPlay').onclick=playMine;
