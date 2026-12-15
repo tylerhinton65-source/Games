@@ -209,6 +209,16 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
   box-shadow:0 6px 20px rgba(0,0,0,.4);animation:fade .2s;max-width:90%;text-align:center}
 .think{display:inline-block;vertical-align:-6px;width:24px;height:24px;animation:bob 1s ease-in-out infinite}.think svg{width:24px;height:24px}
 @keyframes bob{50%{transform:translateY(-3px)}}
+/* phone turned sideways: board fills the left side, everything else stacks on the right */
+@media (orientation:landscape) and (max-height:560px){
+  #app{display:grid;grid-template-columns:minmax(0,min(56vw,100dvh)) minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+    grid-template-areas:"board bar" "board score" "board ." "board stat" "board rack" "board btns"}
+  #bwrap{grid-area:board;padding:6px 4px}
+  .bar{grid-area:bar}.score{grid-area:score}.stat{grid-area:stat}#rack{grid-area:rack}.btns{grid-area:btns;padding-bottom:8px}
+  .rt{width:min(44px,5.1vw);height:min(44px,5.1vw);--cs:min(44px,5.1vw)}#rack{gap:4px;padding:6px 4px 4px}
+  .tb{white-space:nowrap;padding:8px 10px}.hud{font-size:15px}.btns{gap:5px;padding-left:6px;padding-right:6px}
+}
 </style>
 </head><body>
 <div id="app">
