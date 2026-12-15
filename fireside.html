@@ -255,6 +255,16 @@ const DICT=new Set();const TIER=[[],[],[],[]];
   while(i<n){const p=s.charCodeAt(i)-65;i++;let t=0;const c=s.charCodeAt(i);if(c>=49&&c<=51){t=c-48;i++}
     let j=i;while(j<n){const d=s.charCodeAt(j);if(d<97)break;j++}
     const w=prev.slice(0,p)+s.slice(i,j);i=j;prev=w;DICT.add(w);if(t)TIER[t].push(w)}})();
+// newer words ENABLE (2000) is missing — the 2-letter staples plus modern words, sorted into the computer's tiers
+// (1 = everyday, Bandit can use; 2 = Gator and up; 3 = rare, Owl only) so difficulty stays the same.
+[['ok app apps email emails emailed emailing online website websites inbox selfie selfies emoji emojis jello blog blogs '+
+  'texted texting smartphone smartphones wifi podcast podcasts',1],
+ ['qi za ew ze zen zens jellos inboxes blogged blogger bloggers blogging texter texters hashtag hashtags bestie besties '+
+  'onesie onesies wiki wikis webcam webcams ringtone ringtones sudoku sudokus hotspot hotspots unfriend unfriends unfriended '+
+  'unfriending emoticon emoticons podcasted podcaster podcasters vlog vlogs pho phos frenemy frenemies bromance bromances',2],
+ ['da fe gi ki oi po te zas qis cuz vlogged vlogger vloggers vlogging chillax twerk twerks twerked twerking facepalm facepalms '+
+  'sheeple yowza bizjet bizjets qapik qapiks muggle muggles ginormous bae baes yeet yeets adorkable zonkey zonkeys zedonk zedonks',3]
+].forEach(([ws,t])=>ws.split(' ').forEach(w=>{if(!DICT.has(w)){DICT.add(w);TIER[t].push(w)}}));
 // compact trie (first-child / next-sibling in typed arrays), built per computer level on demand
 function buildTrie(words){
   let cap=1;for(const w of words)cap+=w.length;
@@ -268,6 +278,7 @@ function buildTrie(words){
   return{ch,fc,nx,end}}
 const TRIES={};
 function trieFor(lv){if(TRIES[lv])return TRIES[lv];
+  if(lv==='all')return TRIES.all=buildTrie([...DICT].sort());   // every playable word (hint fallback, stuck check)
   const ws=lv==='easy'?TIER[1]:lv==='medium'?TIER[1].concat(TIER[2]):TIER[1].concat(TIER[2],TIER[3]);
   ws.sort();return TRIES[lv]=buildTrie(ws)}
 
@@ -529,7 +540,7 @@ function render(){
   const pb=$('#bPlay');pb.disabled=!myTurn||!ev||!ev.ok;pb.classList.toggle('ready',!!(myTurn&&ev&&ev.ok));
   pb.innerHTML=ev&&ev.ok?`Play ✓<small>${ev.score} points</small>`:`Play<small>${pend.length?'not yet':'place tiles'}</small>`;
   $('#bMix').innerHTML=pend.length?ico('recall')+'Recall':ico('shuffle')+'Shuffle';
-  $('#bSwap').disabled=!myTurn;$('#bHint').disabled=!myTurn;$('#bMix').disabled=G.over;
+  $('#bSwap').disabled=!myTurn;$('#bSwap').innerHTML=ico('swap')+(G.bag.length>=7?'Swap':'Pass');$('#bHint').disabled=!myTurn;$('#bMix').disabled=G.over;
   if(myTurn){if(ev){if(ev.ok)status(`<span class="ok">${ev.words.map(s=>s.toUpperCase()).join(' + ')} · ${ev.score} pts</span>`);else if(ev.msg)status(`<span class="no">${ev.msg}</span>`)}else status(G.log||(two()?`${escN(nameOf(G.turn))}'s turn`:'Your turn'))}
 }
 function status(h){$('#stat').innerHTML=h}
@@ -630,6 +641,7 @@ function playMine(){
 // hand the turn over: the computer plays, or the phone gets passed to the other person
 function nextTurn(ms){
   G.turn=G.turn==='me'?'ai':'me';save();
+  if(two()&&stuckEnd())return;
   if(two())showPass(false);   // cover the board first so the next player's tiles never flash
   render();status(G.log);if(!two())setTimeout(aiTurn,ms)}
 function showPass(start){
@@ -657,8 +669,8 @@ function aiTurn(){
       G.lastWord=mv.word;if(mv.score>(G.aiBest|0)){G.aiBest=mv.score;G.aiBestStr=mv.word}
       G.log=`<span class="ai">${o.name} played <b>${mv.word.toUpperCase()}</b> for ${mv.score}${mv.pl.length===7?' — bingo!':''}</span><span class="mq">meaning?</span>`}
     busy=false;
-    if(G.zero>=6||(!G.ai.length&&!G.bag.length)){finish();return}
-    G.turn='me';save();render();status(G.log);
+    if(G.zero>=passLimit()||(!G.ai.length&&!G.bag.length)){finish();return}
+    G.turn='me';save();if(stuckEnd())return;render();status(G.log);
     if(mv)mv.pl.forEach(p=>{const t=cells[p.i].firstChild;if(t)t.classList.add('pop')});
   },450)}
 function shuffleBag(){const b=G.bag;for(let i=b.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]]}}
@@ -711,7 +723,7 @@ function howSheet(back){
     <ul class="how"><li><span>${ico('flame')}</span><div>Use all 7 tiles in one turn for a +35 bonus.</div></li>
     <li><span>${ico('pinch')}</span><div>Pinch the board to zoom in, drag to move around, and tap Fit to see it all.</div></li>
     <li><span>${ico('book')}</span><div>Tap any word on the board to see what it means.</div></li>
-    <li><span>${ico('swap')}</span><div>Stuck? Swap tiles for new ones, pass, or tap Hint.</div></li>
+    <li><span>${ico('swap')}</span><div>Stuck? Swap tiles for new ones, pass, or tap Hint. Once the bag is empty, a pass from each player in a row ends the game — and if you have no move after the other player passes, it ends on its own.</div></li>
     <li><span>${ico('flag')}</span><div>When the bag is empty and someone uses their last tile, the game ends. Leftover tiles count against you.</div></li></ul>
     <button class="big" id="xOk">Got it</button>`,back||undefined);
   ov.querySelector('#xOk').onclick=()=>{closeSheet();back&&back()}}
@@ -740,12 +752,19 @@ function swapSheet(){
   ov.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;pick.has(k)?pick.delete(k):pick.add(k);b.classList.toggle('on');const x=ov.querySelector('#xSw');x.disabled=!pick.size;x.textContent=pick.size?`Swap ${pick.size} tile${pick.size>1?'s':''}`:'Swap tiles'});
   const sw=ov.querySelector('#xSw');if(sw)sw.onclick=()=>{const rk=R();const out=rk.filter((_,k)=>pick.has(k));const keep=rk.filter((_,k)=>!pick.has(k));rk.length=0;rk.push(...keep);draw(rk);G.bag.push(...out);shuffleBag();closeSheet();endMyTurn(`${two()?escN(nameOf(G.turn)):'You'} swapped ${out.length} tile${out.length>1?'s':''}`)};
   ov.querySelector('#xPass').onclick=()=>{closeSheet();endMyTurn(`${two()?escN(nameOf(G.turn)):'You'} passed`)};ov.querySelector('#xNo').onclick=closeSheet}
-function endMyTurn(msg){G.zero++;G.last=[];G.lastWord='';G.log=msg;if(G.zero>=6){finish();return}nextTurn(600)}
+const passLimit=()=>G.bag.length?6:2;   // bag empty: a pass from each side in a row ends the game
+function endMyTurn(msg){G.zero++;G.last=[];G.lastWord='';G.log=msg;if(G.zero>=passLimit()){finish();return}nextTurn(600)}
+// your turn, bag empty, the other side just passed, and nothing on your rack fits anywhere → the game is over
+function stuckEnd(){
+  if(!G||G.over||G.bag.length||!G.zero||!human())return false;
+  let ms=[];try{ms=findMoves(R(),G.board,trieFor('all'))}catch(e){console.error(e);return false}
+  if(ms.length)return false;
+  G.log+=` · no moves left`;finish();return true}
 function hint(){
   if(!human()||busy)return;recall();status('Benji is sniffing around…');
   setTimeout(()=>{
-    let ms=[];try{ms=findMoves(R(),G.board,trieFor('medium'))}catch(e){console.error(e)}
-    if(!ms.length){status(G.log||'');render();benjiSay("I sniffed everywhere but couldn't find a word. Try a swap!");return}
+    let ms=[];try{ms=findMoves(R(),G.board,trieFor('medium'));if(!ms.length)ms=findMoves(R(),G.board,trieFor('all'))}catch(e){console.error(e)}
+    if(!ms.length){status(G.log||'');render();benjiSay(G.bag.length?"I sniffed everywhere but couldn't find a word. Try a swap!":"No spot for your tiles anywhere — tap Pass to finish the game.");return}
     ms.sort((a,b)=>b.score-a.score);const m=ms[Math.min(ms.length-1,Math.random()*Math.min(3,ms.length)|0)];
     const used=new Set();
     for(const p of m.pl){const want=p.b?'?':p.l;const r=R().findIndex((l,k)=>l===want&&!used.has(k));used.add(r);pend.push({i:p.i,r,l:p.l,b:p.b})}
