@@ -214,12 +214,14 @@ function layout(){
   const rbS=rb*Z,sw=W/2-rbS;
   const toW=(xs,ys)=>({x:camPrep.x+(xs-W/2)/Z,y:camPrep.y+(ys-H/2)/Z});
   const tubs=[];
+  // label pills sit under each tub; rows leave room for them so nothing overlaps
+  const top0=50,lab=18,availH=H-top0-6;
   // left: dough / sauce / cheese
-  const lx0=SL+48,lsw=Math.max(60,sw-lx0),lr=Math.min(40,lsw/2.4,(H-60)/7.2);
-  ['dough','sauce','cheese'].forEach((k,i)=>{const p=toW(lx0+lsw/2,52+(H-58)*(i+.5)/3);tubs.push({k,x:p.x,y:p.y,r:lr/Z})});
+  const lx0=SL+48,lsw=Math.max(60,sw-lx0),lsp=availH/3,lr=Math.min(38,lsw/2.6,(lsp-lab-8)/2);
+  ['dough','sauce','cheese'].forEach((k,i)=>{const p=toW(lx0+lsw/2,top0+lsp*i+(lsp-lab)/2);tubs.push({k,x:p.x,y:p.y,r:lr/Z})});
   // right: 8 toppings, 2 cols x 4 rows
-  const rx0=W/2+rbS,rsw=W-SR-6-rx0,rr=Math.min(36,(H-58)/4*.42,rsw/4.6);
-  TOPS.forEach((t,i)=>{const col=i%2,row=i>>1;const p=toW(rx0+rsw*(col?.74:.28),52+(H-58)*(row+.5)/4);tubs.push({k:t.id,x:p.x,y:p.y,r:rr/Z})});
+  const rx0=W/2+rbS+4,rsw=W-SR-6-rx0,rsp=availH/4,rr=Math.min(32,(rsp-lab-6)/2,rsw/5);
+  TOPS.forEach((t,i)=>{const col=i%2,row=i>>1;const p=toW(rx0+rsw*(col?.75:.27),top0+rsp*row+(rsp-lab)/2);tubs.push({k:t.id,x:p.x,y:p.y,r:rr/Z})});
   const hw=W/(2*Z);
   const leftEdge=Math.min(...tubs.filter(t=>!TOPMAP[t.k]).map(t=>t.x-t.r));
   const ov={x0:W*.012,x1:Math.min(W*.255,leftEdge-10)};ov.cx=(ov.x0+ov.x1)/2;ov.w=ov.x1-ov.x0;
@@ -619,8 +621,8 @@ function drawTubs(c,t){
     if(want.has(tb.k)){c.fillStyle='#6bbf59';c.beginPath();c.arc(tb.x+tb.r*.78,tb.y-tb.r*.78,tb.r*.2,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=tb.r*.05;c.stroke()}
     if(zoomed){const name=tb.k==='dough'?'Dough':tb.k==='sauce'?'Sauce':tb.k==='cheese'?'Cheese':TOPMAP[tb.k].name;
       const fs=11/S.cam.z;c.font=`800 ${fs}px system-ui`;c.textAlign='center';
-      const tw=c.measureText(name).width+fs*.9;c.fillStyle=on?'rgba(242,145,59,.95)':'rgba(30,16,10,.7)';c.beginPath();c.roundRect(tb.x-tw/2,tb.y+tb.r*1.05,tw,fs*1.45,fs*.7);c.fill();
-      c.fillStyle='#fff';c.fillText(name,tb.x,tb.y+tb.r*1.05+fs*1.07)}
+      const tw=c.measureText(name).width+fs*.9,ly=tb.y+tb.r+3/S.cam.z;c.fillStyle=on?'rgba(242,145,59,.95)':'rgba(30,16,10,.72)';c.beginPath();c.roundRect(tb.x-tw/2,ly,tw,fs*1.45,fs*.7);c.fill();
+      c.fillStyle='#fff';c.fillText(name,tb.x,ly+fs*1.07)}
   }
 }
 function drawPrepBoard(c,t){
@@ -806,8 +808,16 @@ const inside=(p,r)=>p.x*p.x+p.y*p.y<=r*r;
 const tubAt=(w)=>L.tubs.find(t=>Math.hypot(w.wx-t.x,w.wy-t.y)<t.r*1.2);
 function setMode(m){S.mode=m;if(m!=='prep')S.tool=S.tool;renderHUD()}
 function snapCut(p,a){a=((a%PI)+PI)%PI;for(const g of[...cutGuides(p),PI])if(Math.abs(a-g)<.21)return g%PI;const sn=PI/12;return Math.round(a/sn)*sn%PI}
+const PTRS=new Map();let pinch=null;
+function pdist(){const a=[...PTRS.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}
+cv.addEventListener('pointerdown',e=>{PTRS.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(PTRS.size===2&&S.mode!=='room'){pinch={d0:pdist()};S.drag=null}},true);
+cv.addEventListener('pointermove',e=>{if(!PTRS.has(e.pointerId))return;PTRS.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&PTRS.size===2&&pdist()<pinch.d0*.72){pinch=null;S.drag=null;setMode('room');buzz(10)}},true);
+const pEnd=e=>{PTRS.delete(e.pointerId);if(PTRS.size<2)pinch=null};
+cv.addEventListener('pointerup',pEnd,true);cv.addEventListener('pointercancel',pEnd,true);
 cv.addEventListener('pointerdown',e=>{
-  touched=true;const w=toWorld(e);
+  touched=true;if(pinch||PTRS.size>1)return;const w=toWorld(e);
   const tg=camTarget();if(Math.abs(S.cam.z-tg.z)>.15)return;
   if(S.mode==='room'){
     // customers / bubbles
@@ -836,7 +846,7 @@ cv.addEventListener('pointerdown',e=>{
   if(TOPMAP[S.tool]){pz.strokeId++;placeTop(p,true)}
 });
 cv.addEventListener('pointermove',e=>{
-  const d=S.drag;if(!d)return;const w=toWorld(e);
+  const d=S.drag;if(!d||pinch)return;const w=toWorld(e);
   const cx=S.mode==='prep'?L.bx:L.cut.x,cy=S.mode==='prep'?L.by:L.cut.y,p={x:(w.wx-cx)/L.R,y:(w.wy-cy)/L.R};
   if(S.mode==='prep'&&S.board){
     const pz=S.board,rr=RIN(pz)*1.1;
