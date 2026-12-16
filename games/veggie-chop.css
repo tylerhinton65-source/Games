@@ -1,0 +1,97 @@
+/* ---------- Veggie Chop (games/veggie-chop.js, module Vc): every class/id starts with vc ---------- */
+#vc{background:#1d1730;overflow:hidden}
+.vc-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.vc-pausebtn{position:absolute;z-index:3;left:12px;top:calc(env(safe-area-inset-top) + 9px);width:44px;height:44px;border:0;border-radius:14px;
+  background:rgba(20,14,34,.55);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.vc-pausebtn svg{width:20px;height:20px}
+.vc-pausebtn:active{transform:scale(.94)}
+
+/* title: the live scene shows through; only the buttons catch taps, so you can slice the veggies that float by */
+.vc-title{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;pointer-events:none;
+  padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 12px)}
+.vc-title button,.vc-panel{pointer-events:auto}
+.vc-tbar{display:flex;justify-content:space-between;align-items:center}
+.vc-btn{border:0;border-radius:12px;min-height:40px;padding:8px 13px;font-weight:900;font-size:15px;background:rgba(20,14,34,.55);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.vc-btn:active{transform:scale(.96)}
+.vc-ic{width:44px;padding:0;display:flex;align-items:center;justify-content:center}
+.vc-ic svg{width:21px;height:21px}
+.vc-logo{text-align:center;margin-top:min(3vh,26px);line-height:.86;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.vc-l1,.vc-l2{font-weight:900;letter-spacing:.02em;-webkit-text-stroke:2px #2a1606;paint-order:stroke fill}
+.vc-l1{font-size:min(15vw,60px);background:linear-gradient(180deg,#d9ff9a,#5cc43a 60%,#2f8a22);-webkit-background-clip:text;background-clip:text;color:transparent}
+.vc-l2{font-size:min(20vw,80px);position:relative;display:inline-block;background:linear-gradient(180deg,#fff2a0,#ffa23a 55%,#e2541c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.vc-l2::after{content:'';position:absolute;left:-6%;right:-6%;top:48%;height:5px;border-radius:5px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 30%,#fff 70%,rgba(255,255,255,0));transform:rotate(-8deg);box-shadow:0 0 12px rgba(255,255,255,.9)}
+.vc-tag{margin-top:10px;font-size:14px;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);letter-spacing:.02em}
+.vc-grow{flex:1}
+.vc-panel{background:rgba(18,12,30,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.vc-modes{display:flex;gap:10px}
+.vc-mode{flex:1;border:0;border-radius:16px;padding:11px 8px 10px;color:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 6px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.25)}
+.vc-mode:active{transform:scale(.97)}
+.vc-chill{background:linear-gradient(170deg,#1fb89e,#0b6457)}
+.vc-arc{background:linear-gradient(170deg,#f07650,#b53a25)}
+.vc-mi svg{width:26px;height:26px;display:block}
+.vc-mode b{font-size:21px;font-weight:900;line-height:1.1}
+.vc-mode small{font-size:12px;font-weight:700;opacity:.85}
+.vc-mode i{font-style:normal;font-size:12px;font-weight:900;margin-top:4px;background:rgba(0,0,0,.22);border-radius:99px;padding:2px 10px}
+.vc-row{display:flex;gap:10px;margin-top:10px}
+.vc-chip{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:6px 8px;background:rgba(255,255,255,.1);color:#fff;text-align:left}
+.vc-chip:active{background:rgba(255,255,255,.2)}
+.vc-chip canvas{width:40px;height:40px;flex:none;border-radius:9px;background:rgba(0,0,0,.18)}
+.vc-chip span{min-width:0;line-height:1.15}
+.vc-chip small{display:block;font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;opacity:.65}
+.vc-chip b{display:block;font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:11px;font-weight:700;color:rgba(255,255,255,.7)}
+.vc-foot span{text-align:right}
+.vc-link{border:0;background:none;color:#ffd166;font-weight:900;font-size:13px;padding:6px 2px;flex:none}
+
+/* overlays */
+.vc-ov{position:absolute;inset:0;z-index:5;background:rgba(10,6,22,.55);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 10px)}
+.vc-card{width:min(88vw,350px);max-height:100%;overflow:auto;background:linear-gradient(180deg,#2c2050,#1c1438);border:1px solid rgba(255,255,255,.15);border-radius:26px;padding:20px 18px;text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,.5);animation:vcpop .32s cubic-bezier(.2,1.4,.4,1)}
+@keyframes vcpop{from{transform:scale(.6);opacity:0}}
+.vc-card h2{margin:2px 0 4px;font-size:26px;font-weight:900}
+.vc-sub{font-size:14px;font-weight:700;opacity:.75;margin-bottom:12px}
+.vc-big{display:block;width:100%;border:0;border-radius:15px;padding:13px;margin:8px 0;font-weight:900;font-size:17px;color:#fff;box-shadow:0 5px 14px rgba(0,0,0,.3)}
+.vc-big:active{transform:scale(.98)}
+.vc-go{background:linear-gradient(170deg,#ffd166,#f0a020);color:#3a2200}
+.vc-alt{background:rgba(255,255,255,.12);box-shadow:none}
+.vc-row2{display:flex;gap:8px;margin-top:8px}
+.vc-small{flex:1;border:0;border-radius:12px;min-height:40px;padding:8px 10px;font-weight:900;font-size:14px;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px}
+.vc-small svg{width:18px;height:18px}
+.vc-endsvg{width:96px;height:96px;display:block;margin:0 auto 2px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.4))}
+.vc-score{font-size:46px;font-weight:900;line-height:1;margin:4px 0 6px;font-variant-numeric:tabular-nums;color:#fff}
+.vc-hi{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:14px;color:#ffd166;background:rgba(255,209,102,.12);border-radius:99px;padding:5px 12px}
+.vc-hi svg{width:16px;height:16px}
+.vc-stats{display:flex;justify-content:space-around;margin:14px 0 6px;font-variant-numeric:tabular-nums}
+.vc-stats b{display:block;font-size:20px;font-weight:900}
+.vc-stats small{display:block;font-size:10.5px;font-weight:800;opacity:.65;text-transform:uppercase;letter-spacing:.04em}
+.vc-unl{margin:8px 0 2px;padding:9px;border-radius:14px;background:linear-gradient(170deg,rgba(31,184,158,.35),rgba(11,100,87,.35));font-weight:700;font-size:14px}
+.vc-unl b{color:#bff5d8}
+
+/* bottom sheets (blade / scene picker, how to play) */
+.vc-sheetov{align-items:flex-end;padding:0}
+.vc-sheet{width:100%;max-width:480px;max-height:88%;overflow:auto;background:#22183f;border-radius:24px 24px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));animation:vcup .28s ease}
+@keyframes vcup{from{transform:translateY(40%);opacity:.4}}
+.vc-sh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vc-sh h3{margin:0;font-size:21px;font-weight:900}
+.vc-sh .vc-small{flex:none;padding:8px 16px;background:linear-gradient(170deg,#ffd166,#f0a020);color:#3a2200}
+.vc-pp{margin:6px 0 10px;font-size:13px;font-weight:600;opacity:.75}
+.vc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vc-grid3{grid-template-columns:1fr 1fr 1fr}
+.vc-it{position:relative;border:2px solid transparent;border-radius:16px;background:rgba(255,255,255,.08);color:#fff;padding:8px 8px 10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}
+.vc-it canvas{width:64px;height:64px}
+.vc-grid3 .vc-it canvas{width:100%;height:auto;aspect-ratio:150/210;border-radius:12px}
+.vc-it b{font-size:14px;font-weight:900;line-height:1.15}
+.vc-it small{font-size:11px;font-weight:600;opacity:.75;line-height:1.25}
+.vc-it.vc-on{border-color:#ffd166;background:rgba(255,209,102,.14)}
+.vc-it.vc-locked canvas{filter:grayscale(.85) brightness(.55)}
+.vc-it.vc-locked b{opacity:.75}
+.vc-use{margin-top:3px;font-size:12px;font-weight:900;color:#ffd166}
+.vc-use.vc-pickme{color:#fff;background:rgba(255,255,255,.14);border-radius:99px;padding:2px 12px}
+.vc-lk{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-size:12px;font-weight:900;color:rgba(255,255,255,.8)}
+.vc-lk svg{width:13px;height:13px}
+.vc-bar{display:block;width:80%;height:5px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:3px}
+.vc-bar i{display:block;height:100%;background:linear-gradient(90deg,#1fb89e,#7cd992)}
+.vc-how{margin:10px 0 2px;padding-left:20px;font-size:15px;line-height:1.4}
+.vc-how li{margin:0 0 9px}
+.vc-how b{color:#ffd166}
+@media (max-height:700px){.vc-logo{margin-top:0}.vc-l1{font-size:min(13vw,50px)}.vc-l2{font-size:min(17vw,66px)}.vc-mode{padding:9px 8px 8px}.vc-tag{margin-top:6px}}

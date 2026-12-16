@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="games/sudoku.css">
+<link rel="stylesheet" href="games/veggie-chop.css">
 <style>
 :root{--font:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
@@ -1190,6 +1191,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
     <button class="opt ghost" id="moMenu">Back to menu</button>
   </div>
 </div>
+<!-- VEGGIE CHOP (games/veggie-chop.js + games/veggie-chop-art.js + games/veggie-chop.css, module Vc); the JS builds everything inside the section -->
+<section id="vc" class="screen"></section>
 <!-- SUDOKU (games/sudoku.js + games/sudoku.css, module Sdk) -->
 <section id="sdk" class="screen">
   <div class="shade"></div>
@@ -1395,6 +1398,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 </div>
 
 <script src="games/sudoku.js"></script>
+<script src="games/veggie-chop-art.js"></script>
+<script src="games/veggie-chop.js"></script>
 <script>
 (function(){
 'use strict';
@@ -1682,6 +1687,8 @@ function setBack(id){const b=BACKS.find(x=>x.id===id)||BACKS[0];document.documen
 
 /* Sudoku lives in games/sudoku.js; hand it the per-player store and go() */
 Sdk.init({store,go});
+/* Veggie Chop lives in games/veggie-chop.js (+ -art.js); saves tg_veg per player */
+Vc.init({store,go});
 
 /* ================= MENU / GAME REGISTRY ================= */
 // To add a game later: add an entry here with an open() function and a screen.
@@ -1788,7 +1795,11 @@ const GAMES=[
   {id:'climb',name:'Benji\'s Climb',desc:'Bounce Benji from the Moon to the stars — tilt to steer, tap to throw',
    style:'background:linear-gradient(160deg,rgba(70,48,160,.93),rgba(12,10,42,.95))',
    beta:1,icon:()=>Climb.icon(),
-   stats(){return Climb.stats()}}
+   stats(){return Climb.stats()}},
+  {id:'veggie',name:'Veggie Chop',desc:'Swipe to slice veggies, skip the bombs — Chill or Arcade',
+   style:'background:linear-gradient(160deg,rgba(120,196,72,.93),rgba(206,92,40,.94))',
+   beta:1,icon:()=>Vc.icon(),
+   stats(){return Vc.stats()}}
 ];
 const TAGS=['Offline arcade · Benji approved','No Wi-Fi? No problem.','Airplane-mode friendly','Campfire certified 🔥','Good boy edition 🐾'];
 function showMenu(){
@@ -1807,7 +1818,7 @@ const icoOf=g=>typeof g.icon==='function'?g.icon():g.icon;
 const CATS=[
   {id:'main',name:'Main Attractions',chip:'🎪 Main',order:['swamp','patch','cabin','ranch']},
   {id:'puzzle',name:'Puzzles',chip:'🧩 Puzzles',order:['sort','blocks','2048','words','fireside','xword','jigsaw','mines','sudoku']},
-  {id:'arcade',name:'Arcade',chip:'🕹️ Arcade',order:['snake','bounce','gate','copter','climb','hockey','land']},
+  {id:'arcade',name:'Arcade',chip:'🕹️ Arcade',order:['snake','bounce','gate','copter','climb','veggie','hockey','land']},
   {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','chess','checkers','c4','pool','ttt']}];
 // a game can also set cat:'puzzle' etc. in GAMES; anything unlisted lands in Arcade
 const catOf=g=>g.cat||(CATS.find(c=>c.order.includes(g.id))||CATS[2]).id;
@@ -1877,8 +1888,8 @@ function go(id){
 function route(id){
   if(id===undefined)id=location.hash.slice(1);
   if(id)noteRecent(id);
-  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();Copter.close();Pool.close();HockeyM.close();Land.close();Sdk.close();Climb.close();FwM.close();JgM.close();XwM.close();
-  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='fireside')FwM.open();else if(id==='jigsaw')JgM.open();else if(id==='xword')XwM.open();else if(id==='scores')HS.open();else showMenu();
+  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();Copter.close();Pool.close();HockeyM.close();Land.close();Sdk.close();Climb.close();FwM.close();JgM.close();XwM.close();Vc.close();
+  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='fireside')FwM.open();else if(id==='jigsaw')JgM.open();else if(id==='xword')XwM.open();else if(id==='veggie')Vc.open();else if(id==='scores')HS.open();else showMenu();
 }
 window.addEventListener('hashchange',()=>{if(!ANDROID)route()});
 window.addEventListener('popstate',()=>{
@@ -5240,6 +5251,7 @@ const HS=(()=>{
     fireside:g=>FwM.row(g),
     jigsaw:g=>JgM.row(g),
     xword:g=>XwM.row(g),
+    veggie:g=>Vc.row(g),
     ttt:g=>{const t=g('tg_ttt',null);if(!t||!t.sc)return null;const w=['easy','medium','hard'].reduce((a,k)=>a+((t.sc[k]||[0])[0]|0),0);
       const h=t.sc.hard||[0,0,0];if(!w&&!h[1])return null;return{v:w*1000+(h[1]|0),t:`${w} win${w===1?'':'s'}`,s:h[1]?`${h[1]} tie${h[1]>1?'s':''} vs Hard`:''}}
   };
