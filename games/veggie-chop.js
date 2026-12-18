@@ -215,7 +215,8 @@ function vcAddToGrp(o,x,y){
     vcBanner={t:0,life:1.8,a:R.recipe.name+'!',b:'Recipe bonus +'+b};R.recipe=null;R.recipeAt=vcClock+1.6;
     for(let i=0;i<24;i++){const a=Math.random()*VC_TAU,sp=vcRnd(100,300);vcPart({x:vcW/2,y:vcH*.4,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-80,col:vcPick(['#ffd166','#7cd992','#ff8a6a','#7cc4ff']),sz:vcRnd(3,5),kind:'sq',rot:Math.random()*6,vr:vcRnd(-9,9),life:1.2,max:1.2,g:vcGrav*.5})}}
 }
-function vcMatch(items,seq){let k=0;for(const id of items){if(k<seq.length&&id===seq[k])k++}return k}
+// how much of the recipe the latest cuts spell out. The cuts must be back to back: a wrong veggie in between starts it over
+function vcMatch(items,seq){for(let k=Math.min(items.length,seq.length);k>0;k--){const at=items.length-k;let ok=true;for(let i=0;i<k&&ok;i++)ok=items[at+i]===seq[i];if(ok)return k}return 0}
 function vcEndGrp(){
   const G=vcGrp;vcGrp=null;if(!G)return;const n=G.items.length;if(n<2)return;
   const b=Math.round((VC_KB[n]||(330+(n-8)*90))*(vcBlade().kabob||1));
@@ -411,9 +412,14 @@ function vcSeg(p){
   vcTrail.push({x:p.x,y:p.y,t:vcClock});if(vcTrail.length>40)vcTrail.shift();
   const ang=Math.atan2(dy,dx),hm=.92*(vcBlade().hit||1);
   if(vcBlade().parts==='paw'){vcPawD+=len;if(vcPawD>34){vcPawD=0;vcPart({x:p.x,y:p.y,vx:0,vy:0,g:0,col:'rgba(255,224,160,.9)',sz:6,kind:'paw',rot:ang,life:.7,max:.7})}}
-  if(!vcRun||!vcRun.over)for(const o of vcObjs){if(o.dead)continue;const hit=vcSegDist(o.x,o.y,a.x,a.y,p.x,p.y)<o.r*hm;
-    if(o.k==='giant'){if(hit&&!o.prevTouch)vcHitObj(o,ang,p.x,p.y);o.prevTouch=hit}
-    else if(hit)vcHitObj(o,ang,p.x,p.y)}
+  if(!vcRun||!vcRun.over){
+    // a fast swipe can cross several veggies at once: cut them in the order the blade reached them, not the order they were tossed
+    const hits=[];
+    for(const o of vcObjs){if(o.dead)continue;const hit=vcSegDist(o.x,o.y,a.x,a.y,p.x,p.y)<o.r*hm;
+      if(hit&&!(o.k==='giant'&&o.prevTouch))hits.push(o);
+      if(o.k==='giant')o.prevTouch=hit}
+    if(hits.length>1){const at=o=>(o.x-a.x)*dx+(o.y-a.y)*dy;hits.sort((m,n)=>at(m)-at(n))}
+    for(const o of hits)if(!o.dead)vcHitObj(o,ang,p.x,p.y)}
   vcLastPt=p;
 }
 function vcUpH(e){if(!vcDown)return;vcDown=false;vcLastPt=null;vcEndGrp()}
@@ -461,9 +467,9 @@ function vcBuildDOM(){
   <div class="vc-ov" id="vcPauseOv" hidden><div class="vc-card">
     <h2>Paused</h2><div class="vc-sub" id="vcPauseSub"></div>
     <button class="vc-big vc-go" id="vcResume">Resume</button>
-    <button class="vc-big vc-alt" id="vcRestart">Start over</button>
-    <button class="vc-big vc-alt" id="vcEnd">End run</button>
-    <div class="vc-row2"><button class="vc-small" id="vcSnd2"></button><button class="vc-small" id="vcGames">‹ Games</button></div>
+    <button class="vc-big vc-coral" id="vcRestart">Start over</button>
+    <button class="vc-big vc-teal" id="vcEnd">End run</button>
+    <div class="vc-row2"><button class="vc-small vc-plum" id="vcSnd2"></button><button class="vc-small vc-blue" id="vcGames">‹ Games</button></div>
   </div></div>
   <div class="vc-ov" id="vcOver" hidden><div class="vc-card">
     <div class="vc-endico" id="vcEndIco"></div>
@@ -473,7 +479,7 @@ function vcBuildDOM(){
     <div class="vc-stats" id="vcOverSt"></div>
     <div class="vc-unl" id="vcOverU" hidden></div>
     <button class="vc-big vc-go" id="vcAgain">Play again</button>
-    <div class="vc-row2"><button class="vc-small" id="vcOverBlades">Blades</button><button class="vc-small" id="vcOverMenu">Title</button><button class="vc-small" id="vcOverGames">‹ Games</button></div>
+    <div class="vc-row2"><button class="vc-small vc-coral" id="vcOverBlades">Blades</button><button class="vc-small vc-teal" id="vcOverMenu">Title</button><button class="vc-small vc-blue" id="vcOverGames">‹ Games</button></div>
   </div></div>
   <div class="vc-ov vc-sheetov" id="vcPick" hidden><div class="vc-sheet"><div class="vc-sh"><h3 id="vcPickH">Blades</h3><button class="vc-small" id="vcPickX">Done</button></div><p class="vc-pp" id="vcPickP"></p><div class="vc-grid" id="vcPickG"></div></div></div>
   <div class="vc-ov vc-sheetov" id="vcHow" hidden><div class="vc-sheet"><div class="vc-sh"><h3>How to play</h3><button class="vc-small" id="vcHowX">Got it</button></div>
@@ -481,7 +487,7 @@ function vcBuildDOM(){
       <li><b>Swipe</b> through veggies to slice them. 10 points each.</li>
       <li><b>Skip the bombs.</b> In Chill a bomb costs a few points. In Arcade it costs a life.</li>
       <li><b>Kabobs:</b> cut 2 or more veggies in one swipe for a combo bonus.</li>
-      <li><b>Recipes:</b> cut the veggies shown at the top, in that order, in one swipe. Big bonus! They often fly up side by side: sweep left to right.</li>
+      <li><b>Recipes:</b> cut the veggies shown at the top, in that order, in one swipe, with nothing else in between. Big bonus! They often fly up side by side: sweep left to right.</li>
       <li><b>Giant veggies</b> take a few swipes. Then slice the pieces for extra points.</li>
       <li><b>Arcade:</b> 3 lives. A veggie that falls back down costs a life. Every 500 points gives one back.</li>
       <li><b>Blades and scenes</b> unlock as your lifetime points add up. Every run counts, Chill too.</li>
@@ -551,7 +557,7 @@ function vcSetPause(on){
 }
 function vcShowOver(R,res){
   const o=vcEl.over;o.dataset.mode=R.mode;o.hidden=false;vcEl.pause.hidden=true;
-  document.getElementById('vcEndIco').innerHTML=vcIcon().replace('class="ico"','class="vc-endsvg"');
+  document.getElementById('vcEndIco').innerHTML=vcIcon().replace('class="ico"','class="vc-endsvg"').replace(/vcI([gabc])/g,'vcE$1');
   document.getElementById('vcOverH').textContent=R.mode==='arcade'?vcPick(['Nicely played!','Great chopping!','What a run!']):vcPick(['Nicely chopped!','Nice and chill.','Good slicing!']);
   document.getElementById('vcOverS').textContent=vcFmt(R.score);
   const hi=document.getElementById('vcOverHi');hi.hidden=!res.hi;if(res.hi)hi.querySelector('span').textContent='New high score!';else if(res.rank){hi.hidden=false;hi.querySelector('span').textContent='#'+res.rank+' in your top 5 · best '+vcFmt(vcSave.best[R.mode])}

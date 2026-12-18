@@ -53,10 +53,16 @@
 .vc-big{display:block;width:100%;border:0;border-radius:15px;padding:13px;margin:8px 0;font-weight:900;font-size:17px;color:#fff;box-shadow:0 5px 14px rgba(0,0,0,.3)}
 .vc-big:active{transform:scale(.98)}
 .vc-go{background:linear-gradient(170deg,#ffd166,#f0a020);color:#3a2200}
-.vc-alt{background:rgba(255,255,255,.12);box-shadow:none}
 .vc-row2{display:flex;gap:8px;margin-top:8px}
 .vc-small{flex:1;border:0;border-radius:12px;min-height:40px;padding:8px 10px;font-weight:900;font-size:14px;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px}
 .vc-small svg{width:18px;height:18px}
+.vc-small:active{transform:scale(.97)}
+/* menu button colors (pause + end card) */
+.vc-teal{background:linear-gradient(170deg,#1fb89e,#0b6457)}
+.vc-coral{background:linear-gradient(170deg,#f07650,#b53a25)}
+.vc-blue{background:linear-gradient(170deg,#4f9be8,#2458a8)}
+.vc-plum{background:linear-gradient(170deg,#a678e8,#6238a8)}
+.vc-card .vc-small{min-height:44px;box-shadow:0 4px 12px rgba(0,0,0,.28)}
 .vc-endsvg{width:96px;height:96px;display:block;margin:0 auto 2px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.4))}
 .vc-score{font-size:46px;font-weight:900;line-height:1;margin:4px 0 6px;font-variant-numeric:tabular-nums;color:#fff}
 .vc-hi{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:14px;color:#ffd166;background:rgba(255,209,102,.12);border-radius:99px;padding:5px 12px}
