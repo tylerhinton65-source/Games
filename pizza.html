@@ -49,7 +49,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .dp small{font-size:12px;color:#bfe6b0}
 #card{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,20,.55);z-index:5}
 #card.show{display:flex}
-.cbox{width:min(440px,84%);max-height:92%;overflow:auto;border-radius:24px;padding:18px 22px 18px;background:linear-gradient(#372b74,#231a50);box-shadow:0 10px 40px rgba(0,0,0,.5);text-align:center}
+.cbox{width:min(520px,88%);max-height:92%;overflow:auto;border-radius:24px;padding:18px 22px 18px;background:linear-gradient(#372b74,#231a50);box-shadow:0 10px 40px rgba(0,0,0,.5);text-align:center}
 .cbox h2{margin:0 0 2px;font-size:26px}.cbox .sub{font-size:13px;font-weight:700;color:#cfc6f2;margin-bottom:10px}
 .cbox .new{background:rgba(255,210,122,.15);border:1px solid rgba(255,210,122,.4);color:#ffe2a8;border-radius:12px;padding:8px 10px;font-size:14px;font-weight:700;margin:8px 0}
 .cbox .row2{display:flex;justify-content:space-between;padding:6px 4px;border-top:1px solid rgba(255,255,255,.08);font-size:15px;font-weight:600}
@@ -57,7 +57,14 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .cbox .bigst{font-size:40px;letter-spacing:6px;color:#ffd27a;margin:2px 0 4px}.cbox .bigst i{font-style:normal;color:rgba(255,255,255,.2)}
 .cbox ul{text-align:left;margin:6px 0 8px;padding-left:20px;font-size:14px;line-height:1.5;color:#e8e2ff}
 .cbox .btns{display:flex;gap:10px;justify-content:center;margin-top:12px}
-@media (max-height:440px){.cbox{padding:12px 18px 12px}.cbox h2{font-size:21px}.cbox .sub{margin-bottom:4px}.cbox .bigst{font-size:28px;margin:0}.cbox .row2{padding:3px 4px;font-size:13.5px}.cbox .new{padding:5px 8px;font-size:12.5px;margin:5px 0}.cbox ul{font-size:12.5px;line-height:1.35;margin:4px 0}.cbox .btns{margin-top:8px}}
+@media (max-height:440px){.up{padding:6px}.up img{width:30px;height:30px}.up small{font-size:10.5px;line-height:1.2}.up b{font-size:13.5px}.up .tb,.up .own{height:30px;line-height:30px}.cbox{padding:12px 18px 12px}.cbox h2{font-size:21px}.cbox .sub{margin-bottom:4px}.cbox .bigst{font-size:28px;margin:0}.cbox .row2{padding:3px 4px;font-size:13.5px}.cbox .new{padding:5px 8px;font-size:12.5px;margin:5px 0}.cbox ul{font-size:12.5px;line-height:1.35;margin:4px 0}.cbox .btns{margin-top:8px}}
+.uhead{display:flex;align-items:center;gap:12px;margin-bottom:6px}.uhead h2{margin:0}.uhead .sp{flex:1}
+.ugrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.up{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px;border-radius:14px;background:rgba(255,255,255,.06);text-align:left}
+.up img{width:38px;height:38px;flex:none}.up .ut{flex:1;min-width:0}.up b{display:block;font-size:15px}.up small{display:block;font-size:12px;color:#cfc6f2;line-height:1.3}
+.up .tb{flex:1 1 100%;height:34px;display:flex;align-items:center;gap:5px;justify-content:center}.up .own{flex:1 1 100%;text-align:center;font-weight:800;color:#8fe07a;font-size:13px;line-height:34px}
+.ci{display:inline-block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a8,#e6a93a 70%,#b97a1d);vertical-align:-2px}
+.coinline{font-weight:800;color:#ffd27a;font-size:17px}
 #toast{position:absolute;left:50%;top:40%;transform:translateX(-50%);background:rgba(0,0,0,.78);padding:8px 14px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 </style>
 </head>
@@ -84,7 +91,7 @@ let touched=false;
 const buzz=ms=>{if(!touched)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,1500)}
 const BRUSH={S:.08,M:.125,L:.19};
-const BAKE_T=12,HOLD_T=8,BURN_T=12;
+let BAKE_T=12;const HOLD_T=8,BURN_T=12;
 // seconds in the oven -> bake level (.85-.92 perfect, 1.4 burnt)
 function bakeAt(tt){if(tt<BAKE_T)return .85*tt/BAKE_T;if(tt<BAKE_T+HOLD_T)return .85+.07*(tt-BAKE_T)/HOLD_T;return Math.min(1.45,.92+.53*(tt-BAKE_T-HOLD_T)/BURN_T)}
 function ovenState(sl){const tt=sl.tt;return tt<BAKE_T?'baking':tt<BAKE_T+HOLD_T?'perfect':tt<BAKE_T+HOLD_T+BURN_T?'over':'burnt'}
@@ -226,34 +233,61 @@ function freshGame(){
 /* ---------- days (levels build themselves) + save ---------- */
 const PID=new URLSearchParams(location.search).get('p');
 const SAVEK=(PID?'p'+PID+':':'')+'tg_pizza';
-function loadSave(){try{const v=JSON.parse(localStorage.getItem(SAVEK)||'null');if(v&&v.day)return v}catch(e){}return {day:1,coins:0,best:{}}}
+function loadSave(){try{const v=JSON.parse(localStorage.getItem(SAVEK)||'null');if(v&&v.day){v.up=v.up||{};return v}}catch(e){}return {day:1,coins:0,best:{},up:{}}}
 function writeSave(){try{localStorage.setItem(SAVEK,JSON.stringify(SAVE))}catch(e){}}
 const SAVE=loadSave();
+const UPGRADES=[
+  {id:'soda',name:'Soda Fountain',price:50,desc:'Drink orders (Cola, Root Beer, Lemonade) for extra pay.'},
+  {id:'cushion',name:'Comfy Cushions',price:40,desc:'Plaid chair cushions. Customers wait 20% longer.'},
+  {id:'tipjar',name:'Big Tip Jar',price:60,desc:'A bigger jar. Every order pays 15% more.'},
+  {id:'oven',name:'Copper Oven Door',price:80,desc:'Holds the heat. Bakes in 9 seconds, not 12.'}];
+const owns=id=>!!(SAVE.up&&SAVE.up[id]);
 const NEWS={2:'A third table, and two new pizzas: Classic and Margherita.',3:'Doodle Sticks! Some orders come with a side. Pizzas can be cut in 6 or 4 now too.',
-  4:'The soda fountain is open. Some orders come with a drink. Supreme joins the menu.',5:'A fourth table, and new pizzas: Veggie and Hawaiian.',6:'Sausage joins the menu. Customers get a little less patient each day from here on.'};
+  4:'Supreme joins the menu. Tip: buy upgrades between shifts with your coins.',5:'A fourth table, and new pizzas: Veggie and Hawaiian.',6:'Sausage joins the menu. Customers get a little less patient each day from here on.'};
 function dayConfig(n){
   const menu=['Cheese','Pepperoni'];
   if(n>=2)menu.push('Classic','Margherita');if(n>=4)menu.push('Supreme');if(n>=5)menu.push('Veggie','Hawaiian');if(n>=6)menu.push('Sausage');
-  const shift=Math.min(240,140+n*12),gap=Math.max(12,24-n*1.5),sticks=n>=3?Math.min(.45,.25+(n-3)*.05):0,drinks=n>=4?Math.min(.5,.3+(n-4)*.05):0;
+  const shift=Math.min(240,140+n*12),gap=Math.max(12,24-n*1.5),sticks=n>=3?Math.min(.45,.25+(n-3)*.05):0,drinks=owns('soda')?Math.min(.5,.3+(n-1)*.02):0;
   const count=1+shift/gap,avg=9+sticks*5+drinks*3;
   return {n,menu,shift,gap,sticks,drinks,tables:n<=1?[1,2]:n<=4?[0,1,2]:[0,1,2,3],slices:n<=2?[8]:[8,8,6,4],
-    patK:Math.max(.7,1-Math.max(0,n-5)*.04),goal:Math.max(20,Math.round(count*avg*.55/5)*5)};
+    patK:Math.max(.7,1-Math.max(0,n-5)*.04)*(owns('cushion')?1.2:1),goal:Math.max(20,Math.round(count*avg*.55/5)*5)};
 }
 const clockText=()=>{const m=Math.round(11*60+180*clamp(S.clock/S.cfg.shift)),h=Math.floor(m/60),mm=m%60;return `${h>12?h-12:h}:${String(mm).padStart(2,'0')} ${h>=12?'PM':'AM'}`};
 function startDay(n){
+  BAKE_T=owns('oven')?9:12;
   freshGame();S.day=n;S.cfg=dayConfig(n);S.phase='intro';
   if(L)S.cam={x:W/2,y:H/2,z:1};
   const c=S.cfg,news=NEWS[n];
   $('#cbox').innerHTML=`<div class="sub">PIZZA LODGE</div><h2>Day ${n}</h2>
     ${news?`<div class="new">New today: ${news}</div>`:''}
-    ${n===1?`<ul><li>Tap the prep board, grab a dough ball and stretch it.</li><li>Sauce, cheese, then toppings on the outlines.</li><li>Oven › then tap the oven when the ring turns green.</li><li>Tap the pizza on the ledge, slice on the lines, Serve.</li><li>Tap the money customers leave on the counter.</li></ul>`:''}
+    ${n===1?`<ul><li>Tap the prep board, grab a dough ball and stretch it.</li><li>Sauce, cheese, then toppings on the outlines.</li><li>Hold the crust and drag it into the oven (or tap Oven ›). Tap the oven when the ring turns green.</li><li>Tap the pizza on the ledge, slice on the lines, Serve.</li><li>Tap the money customers leave on the counter.</li></ul>`:''}
     <div class="row2"><span>Shift</span><em>11:00 AM – 2:00 PM</em></div>
     <div class="row2"><span>Goal</span><em>${c.goal} coins</em></div>
     <div class="row2"><span>Tables</span><em>${c.tables.length}</em></div>
-    <div class="btns"><button class="tb go" id="openShop">Open the shop ›</button></div>`;
+    <div class="btns"><button class="tb" id="upBtn">Upgrades${affordable()?' •':''}</button><button class="tb go" id="openShop">Open the shop ›</button></div>`;
   $('#card').classList.add('show');
   $('#openShop').onclick=()=>{$('#card').classList.remove('show');S.phase='open';touched=true;renderHUD()};
+  $('#upBtn').onclick=()=>showUpgrades(()=>startDay(n));
   renderHUD();
+}
+const affordable=()=>UPGRADES.some(u=>!owns(u.id)&&SAVE.coins>=u.price);
+function upIcon(id){
+  const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.scale(2,2);
+  if(id==='soda'){x.save();const k=40/(H*.15);x.translate(24,46);x.scale(k,k);drawSodaMachine(x,0,0);x.restore()}
+  else if(id==='cushion'){x.fillStyle='#8a5a36';x.fillRect(10,8,4,34);x.fillRect(34,8,4,34);x.fillStyle='#8f2f24';x.beginPath();x.roundRect(8,20,32,16,6);x.fill();x.strokeStyle='rgba(30,60,40,.7)';x.lineWidth=2;for(let i=0;i<4;i++){x.beginPath();x.moveTo(12+i*8,20);x.lineTo(12+i*8,36);x.stroke()}x.beginPath();x.moveTo(8,28);x.lineTo(40,28);x.stroke()}
+  else if(id==='tipjar'){x.save();const k=40/(H*.06*1.4);x.translate(24,46);x.scale(k,k);drawTipJar(x,0,0,1.4);x.restore()}
+  else{x.fillStyle='#a8705a';x.beginPath();x.moveTo(4,40);x.bezierCurveTo(4,0,44,0,44,40);x.fill();x.fillStyle='#2a120a';x.beginPath();x.moveTo(14,40);x.lineTo(14,30);x.ellipse(24,30,10,10,0,PI,0);x.lineTo(34,40);x.fill();x.strokeStyle='#d98a3a';x.lineWidth=3;x.beginPath();x.moveTo(14,40);x.lineTo(14,30);x.ellipse(24,30,10,10,0,PI,0);x.lineTo(34,40);x.stroke();x.fillStyle='#ffb04a';x.beginPath();x.ellipse(24,36,7,3,0,0,7);x.fill()}
+  return c.toDataURL();
+}
+function showUpgrades(back){
+  const row=u=>{const own=owns(u.id),can=SAVE.coins>=u.price;
+    return `<div class="up"><img src="${upIcon(u.id)}" alt=""><div class="ut"><b>${u.name}</b><small>${u.desc}</small></div>${own?'<span class="own">Owned</span>':`<button class="tb ${can?'go':''}" data-u="${u.id}" ${can?'':'disabled'}>${u.price} <i class="ci"></i></button>`}</div>`};
+  $('#cbox').innerHTML=`<div class="uhead"><h2>Upgrades</h2><span class="coinline"><i class="ci"></i> ${SAVE.coins}</span><span class="sp"></span><button class="tb go" id="upBack">Done</button></div>
+    <div class="ugrid">${UPGRADES.map(row).join('')}</div>`;
+  $('#card').classList.add('show');
+  $('#cbox').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const u=UPGRADES.find(x=>x.id===b.dataset.u);if(SAVE.coins<u.price)return;
+    SAVE.coins-=u.price;S.coins=SAVE.coins;SAVE.up[u.id]=1;writeSave();buzz(25);toast(u.name+' installed!');renderHUD();showUpgrades(back)});
+  $('#upBack').onclick=back;
 }
 function endDay(){
   S.phase='summary';
@@ -269,10 +303,11 @@ function endDay(){
     <div class="row2"><span>Average rating</span><em>${avg?avg.toFixed(1)+' ★':'–'}</em></div>
     <div class="row2"><span>Walked out</span><em>${st.walk}</em></div>
     ${stars?'':'<div class="new">Earn '+c.goal+' coins in one shift to unlock the next day. Your coins are saved either way.</div>'}
-    <div class="btns">${stars?`<button class="tb" id="again">Replay Day ${S.day}</button><button class="tb go" id="next">Day ${S.day+1} ›</button>`:`<button class="tb go" id="again">Try Day ${S.day} again</button>`}</div>`;
+    <div class="btns"><button class="tb" id="upBtn">Upgrades${affordable()?' •':''}</button>${stars?`<button class="tb" id="again">Replay Day ${S.day}</button><button class="tb go" id="next">Day ${S.day+1} ›</button>`:`<button class="tb go" id="again">Try Day ${S.day} again</button>`}</div>`;
   $('#card').classList.add('show');
   $('#again').onclick=()=>startDay(S.day);
   const nx=$('#next');if(nx)nx.onclick=()=>startDay(S.day+1);
+  const d0=S.day,pass=stars>0;$('#upBtn').onclick=()=>showUpgrades(()=>startDay(pass?d0+1:d0));
   S.benji={mood:stars?'excited':'sad',until:S.t+6};
 }
 function updateDay(dt){
@@ -619,6 +654,9 @@ function drawTable(c,i,cu,t){
   c.fillStyle='#7a4e2e';c.beginPath();c.arc(tb.x-cw/2+cw*.05,top,cw*.07,0,7);c.arc(tb.x+cw/2-cw*.05,top,cw*.07,0,7);c.fill();
   c.fillStyle=wg;for(let k=0;k<3;k++){c.beginPath();c.roundRect(tb.x-cw/2+cw*.08,top+ch*(.08+k*.2),cw*.84,ch*.09,3);c.fill()}
   c.fillStyle='rgba(255,230,190,.15)';for(let k=0;k<3;k++)c.fillRect(tb.x-cw/2+cw*.1,top+ch*(.08+k*.2),cw*.8,1);
+  if(owns('cushion')){c.fillStyle='#8f2f24';c.beginPath();c.roundRect(tb.x-cw*.42,top+ch*.06,cw*.84,ch*.36,cw*.12);c.fill();
+    c.strokeStyle='rgba(30,60,40,.6)';c.lineWidth=1.5;for(let k=1;k<4;k++){c.beginPath();c.moveTo(tb.x-cw*.42+k*cw*.21,top+ch*.06);c.lineTo(tb.x-cw*.42+k*cw*.21,top+ch*.42);c.stroke()}
+    c.beginPath();c.moveTo(tb.x-cw*.42,top+ch*.24);c.lineTo(tb.x+cw*.42,top+ch*.24);c.stroke()}
   // a second chair, side-on, to the left of the table
   const sx=tb.x-rx*1.12,sy=tb.y-H*.005;
   c.fillStyle='#5a3820';c.beginPath();c.roundRect(sx-rx*.08,sy-H*.12,rx*.09,H*.12,2);c.fill();
@@ -726,7 +764,7 @@ function drawPass(c,t){
   // brass foot rail
   c.fillStyle='#b8913f';c.fillRect(0,y1-H*.017,W,H*.006);c.fillStyle='rgba(255,245,200,.55)';c.fillRect(0,y1-H*.017,W,1);
   const by=y0+th*.72;
-  drawBell(c,W*.5,by);drawRegister(c,W*.6,by);drawTipJar(c,W*.69,by);drawSodaMachine(c,W*.795,by);
+  drawBell(c,W*.5,by);drawRegister(c,W*.6,by);drawTipJar(c,W*.69,by,owns('tipjar')?1.4:1);if(owns('soda'))drawSodaMachine(c,W*.795,by);else drawBoxes(c,W*.795,by);
   for(const m of S.cash)drawCash(c,m,t);
 }
 function drawRegister(c,x,y){
@@ -744,8 +782,8 @@ function drawRegister(c,x,y){
   c.fillStyle='#2a2a2a';c.beginPath();c.roundRect(x-w*.22,y-h*1.12,w*.44,h*.24,3);c.fill();
   c.fillStyle='#8ff07a';c.font=`800 ${h*.17}px ui-monospace,monospace`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(S.coins).padStart(4,'0'),x,y-h);c.textBaseline='alphabetic';
 }
-function drawTipJar(c,x,y){
-  const w=H*.045,h=H*.06;
+function drawTipJar(c,x,y,k=1){
+  const w=H*.045*k,h=H*.06*k;
   c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(x,y+1,w*.6,h*.1,0,0,7);c.fill();
   const n=Math.min(9,Math.floor(S.coins/8));
   for(let i=0;i<n;i++){c.fillStyle=i%3?'#e6b23a':'#f2cf6a';c.beginPath();c.ellipse(x+((i*7)%5-2)*w*.12,y-h*.1-Math.floor(i/3)*h*.09,w*.18,w*.08,0,0,7);c.fill()}
@@ -862,6 +900,7 @@ function drawOven(c,t){
   S.oven.forEach((sl,i)=>{if(!sl)return;const s=o.slots[i];drawPizza(c,sl.p,s.x,s.y,o.mw*.2,true)});
   c.restore();
   c.strokeStyle='#5a2a1e';c.lineWidth=H*.016;c.beginPath();c.moveTo(cx-mw/2,mb);c.lineTo(cx-mw/2,mb-mh*.45);c.ellipse(cx,mb-mh*.45,mw/2,mh*.55,0,PI,0);c.lineTo(cx+mw/2,mb);c.stroke();
+  if(owns('oven')){c.strokeStyle='#d98a3a';c.lineWidth=H*.007;c.beginPath();c.moveTo(cx-mw/2-H*.012,mb);c.lineTo(cx-mw/2-H*.012,mb-mh*.45);c.ellipse(cx,mb-mh*.45,mw/2+H*.012,mh*.55+H*.012,0,PI,0);c.lineTo(cx+mw/2+H*.012,mb);c.stroke()}
   // keystone
   c.fillStyle='#d9c2a8';c.beginPath();c.moveTo(cx-mw*.08,mb-mh-H*.012);c.lineTo(cx+mw*.08,mb-mh-H*.012);c.lineTo(cx+mw*.05,mb-mh+H*.012);c.lineTo(cx-mw*.05,mb-mh+H*.012);c.closePath();c.fill();
   // hearth ledge (counter height, faces the cook)
@@ -1004,6 +1043,7 @@ function hintText(){
     if(S.hearth.some(Boolean)&&!S.cutP)return 'A pizza is ready. Tap it on the oven ledge';
     if(S.cutP)return 'Tap the cut board to slice #'+(S.cutP.order?S.cutP.order.n:'');
     if(!S.orders.length)return 'Waiting for customers…';
+    if(p&&p.dr>=.8&&(p.cheeseAmt||isSticks(p)))return 'Drag it onto the oven, or tap to keep working';
     return p?'Tap the board to keep making #'+(p.order?p.order.n:''):'Tap the prep board to make #'+(S.sel?S.sel.n:'');
   }
   if(S.mode==='cut'){const q=S.cutP;if(!q)return 'Bringing it to the cut board…';return q.cuts.length*2>=q.order.slices?'All sliced. Tap Serve':`Roll the cutter along the lines · ${q.cuts.length*2}/${q.order.slices} slices`}
@@ -1011,6 +1051,7 @@ function hintText(){
   if(isSticks(p))return `Brush garlic butter on the sticks · ${Math.round(butterCov(p)*100)}%`;
   if(S.tool==='dough')return hasStuff(p)?'Pick sauce, cheese or a topping':p.dr<.95?`Drag outward to stretch the dough · ${Math.round(p.dr*100)}%`:'Nice size! Grab the sauce';
   if(S.tool==='sauce'||S.tool==='cheese'){const s=S.tool==='sauce',cv=coverage(p,s?p.sg:p.cg),u=s?p.use.s:p.use.c;return `${s?'Spread sauce':'Sprinkle cheese'} · ${Math.round(cv*100)}% covered${u.u?' · '+Math.round(effOf(u)*100)+'% efficient':''}`}
+  if(TOPMAP[S.tool]&&p.cheeseAmt&&S.t%12<4)return 'Hold the crust to carry it to the oven';
   if(TOPMAP[S.tool]){const sp=guideSpots(p);const ok=sp.filter(s=>{const o=occupant(p,s);return o&&o.id===s.id}).length;return sp.length?`Tap or drag over the outlines · ${ok}/${sp.length}`:'This one has no toppings. Send it to the oven'}
   return 'Pick an ingredient';
 }
@@ -1055,6 +1096,7 @@ function frameInner(now){
   drawPrepBoard(ctx,t);
   drawCutBoard(ctx,t);
   drawFly(ctx,t);
+  drawCarry(ctx);
   drawPops(ctx);
   ctx.setTransform(DPR,0,0,DPR,0,0);
   if(S.mode==='soda')drawSodaPanel(ctx,t);
@@ -1088,6 +1130,26 @@ function pullBest(){
   let best=-1,bt=-1;S.oven.forEach((sl,i)=>{if(sl&&sl.tt>bt){bt=sl.tt;best=i}});
   if(best<0){toast('The oven is hot and ready');return}
   pullOven(best);
+}
+function toOvenFrom(p,x,y,R){
+  const i=S.oven.findIndex((q,j)=>!q&&!S.fly.some(f=>f.oven===j));if(i<0){toast('The oven is full');return false}
+  const s=L.ov.slots[i];
+  S.fly.push({p,oven:i,t0:S.t,dur:.4,a:{x,y,R},b:{x:s.x,y:s.y,R:L.ov.mw*.2,sq:.42},done:()=>{S.oven[i]={p,prog:0,tt:0,st:'baking'}}});
+  buzz(15);return true;
+}
+const overOven=(x,y)=>x<L.ov.x1+H*.1&&y>L.ov.domeTop-H*.05&&y<L.ov.ledgeBot+H*.05;
+function dropCarry(){
+  const c=S.carry;if(!c)return;S.carry=null;
+  if(overOven(c.wx,c.wy)&&toOvenFrom(c.p,c.wx,c.wy,L.R*c.k)){S.tool=null;toast('In it goes!')}
+  else{S.fly.push({p:c.p,t0:S.t,dur:.3,a:{x:c.wx,y:c.wy,R:L.R*c.k},b:{x:L.bx,y:L.by,R:L.R},done:()=>{S.board=c.p}})}
+  renderHUD();
+}
+function startCarry(p,wx,wy){S.carry={p,wx,wy,k:.62};S.board=null;S.drag=null;liftTop=null;buzz(12);if(S.mode!=='room')setMode('room')}
+function drawCarry(c){
+  const k=S.carry;if(!k)return;const R=L.R*k.k,hot=overOven(k.wx,k.wy);
+  if(hot){const o=L.ov,g=c.createRadialGradient(o.cx,o.mouthBot-o.mh*.4,4,o.cx,o.mouthBot-o.mh*.4,o.w*.6);g.addColorStop(0,'rgba(255,220,120,.55)');g.addColorStop(1,'rgba(255,220,120,0)');c.fillStyle=g;c.fillRect(o.x0-20,o.domeTop-20,o.w+40,o.ledgeBot-o.domeTop+40)}
+  c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(k.wx+R*.15,k.wy+R*.3,R*1.05,R*.95,0,0,7);c.fill();
+  drawPizza(c,k.p,k.wx,k.wy-R*.1,R,true);
 }
 function toOven(){
   const p=S.board;if(!p||p.dr<.8)return;
@@ -1173,9 +1235,9 @@ cv.addEventListener('pointerdown',e=>{
       if((w.wx>b.x&&w.wx<b.x+b.w&&w.wy>b.y&&w.wy<b.y+b.h+H*.02)||(Math.abs(w.wx-cu.x)<H*.07&&w.wy>cu.y-H*.27&&w.wy<cu.y)){selOrder(cu.o);buzz(8);return}}
     for(let i=0;i<2;i++){const h=L.ov.hearth[i];if(S.hearth[i]&&Math.hypot(w.wx-h.x,w.wy-h.y)<L.ov.hr*1.3){takeToCut(i);return}}
     if(S.cutP&&Math.abs(w.wx-L.cut.x)<L.rb*1.1&&Math.abs(w.wy-L.cut.y)<L.rb*1.1){setMode('cut');return}
-    {const sx=W*.795,sy=L.passTop+H*.026;if(Math.abs(w.wx-sx)<H*.09&&w.wy>sy-H*.15&&w.wy<sy+H*.03){if(!S.cfg.drinks){toast('The soda fountain opens on Day 4');return}setMode('soda');return}}
+    {const sx=W*.795,sy=L.passTop+H*.026;if(owns('soda')&&Math.abs(w.wx-sx)<H*.09&&w.wy>sy-H*.15&&w.wy<sy+H*.03){setMode('soda');return}}
     const tb=tubAt(w);if(tb){setMode('prep');pickTool(tb.k);return}
-    if(Math.hypot(w.wx-L.bx,w.wy-L.by)<L.rb*1.1){setMode('prep');if(!S.board)pickTool('dough');return}
+    if(Math.hypot(w.wx-L.bx,w.wy-L.by)<L.rb*1.1){if(S.board&&S.board.dr>=.8){S.pend={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);return}setMode('prep');if(!S.board)pickTool('dough');return}
     if(w.wx<L.ov.x1+6&&w.wy<L.ov.mouthBot+H*.02&&w.wy>L.ov.domeTop-H*.05){pullBest();return}
     return;
   }
@@ -1188,6 +1250,8 @@ cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);
   S.drag={...w,sx:p.x,sy:p.y,lx:p.x,ly:p.y,prev:null};strokeSeq++;
   if(S.mode!=='prep'||!pz)return;
+  {const r=Math.hypot(p.x,p.y),rim=isSticks(pz)?(Math.abs(p.x)<.97&&Math.abs(p.y)<.75&&(Math.abs(p.x)>.87||Math.abs(p.y)>.66)):(r>RIN(pz)*1.0&&r<pz.dr*1.15);
+    if(rim&&pz.dr>=.8&&(S.tool!=='dough'||hasStuff(pz))){S.drag.hold=setTimeout(()=>{if(S.drag&&!S.drag.moved){const w2=S.drag;startCarry(pz,w2.wx,w2.wy)}},300);S.drag.rim=1;return}}
   if(!S.tool){toast('Pick an ingredient');return}
   if(isSticks(pz)){if(S.tool==='butter')stampButter(pz,p.x,p.y);return}
   if(S.tool==='sauce'&&inside(p,RIN(pz)*1.1)){stampSauce(pz,p.x,p.y)}
@@ -1198,7 +1262,10 @@ cv.addEventListener('pointerdown',e=>{
     pz.strokeId++;placeTop(p,true)}
 });
 cv.addEventListener('pointermove',e=>{
+  if(S.pend&&Math.hypot(e.clientX-S.pend.x,e.clientY-S.pend.y)>10&&S.board){S.pend=null;const w0=toWorld(e);startCarry(S.board,w0.wx,w0.wy)}
+  if(S.carry){const w0=toWorld(e);S.carry.wx=w0.wx;S.carry.wy=w0.wy;return}
   const d=S.drag;if(!d||pinch)return;const w=toWorld(e);
+  if(d.rim){if(Math.hypot(w.wx-d.wx,w.wy-d.wy)>L.R*.06){d.moved=1;clearTimeout(d.hold);if(S.board){startCarry(S.board,w.wx,w.wy)}}return}
   const cx=S.mode==='prep'?L.bx:L.cut.x,cy=S.mode==='prep'?L.by:L.cut.y,p={x:(w.wx-cx)/L.R,y:(w.wy-cy)/L.R};
   if(S.mode==='prep'&&S.board&&isSticks(S.board)){if(S.tool==='butter')along(d.lx,d.ly,p.x,p.y,.04,(x,y)=>stampButter(S.board,x,y))}
   else if(S.mode==='prep'&&S.board){
@@ -1217,6 +1284,9 @@ cv.addEventListener('pointermove',e=>{
 });
 const endDrag=()=>{
   S.soda.pour=null;
+  if(S.drag&&S.drag.hold)clearTimeout(S.drag.hold);
+  if(S.carry){dropCarry();S.drag=null;return}
+  if(S.pend){S.pend=null;setMode('prep');return}
   const d=S.drag;if(!d)return;
   if(d.move&&S.board){const pz=S.board,t=d.move;liftTop=null;
     let best=null,bd=TOPMAP[t.id].r*1.7;
@@ -1426,7 +1496,7 @@ function drawSodaMachine(c,x,y){
     c.fillStyle='#7f8a93';c.fillRect(px-w*.03,y-h*.44,w*.06,h*.1)});
   c.fillStyle='#4a5057';c.fillRect(x-w*.46,y-h*.16,w*.92,h*.12);
   c.strokeStyle='#8f98a0';c.lineWidth=1;for(let i=0;i<8;i++){c.beginPath();c.moveTo(x-w*.42+i*w*.12,y-h*.15);c.lineTo(x-w*.42+i*w*.12,y-h*.05);c.stroke()}
-  if(S.cfg&&!S.cfg.drinks){c.fillStyle='rgba(30,16,10,.55)';c.beginPath();c.roundRect(x-w/2,y-h,w,h,H*.012);c.fill();c.fillStyle='#fff';c.font=`800 ${h*.12}px system-ui`;c.textAlign='center';c.fillText('Day 4',x,y-h*.4)}
+  if(false){c.fillStyle='rgba(30,16,10,.55)';c.beginPath();c.roundRect(x-w/2,y-h,w,h,H*.012);c.fill();c.fillStyle='#fff';c.font=`800 ${h*.12}px system-ui`;c.textAlign='center';c.fillText('Day 4',x,y-h*.4)}
 }
 function sodaGeo(){
   const pw=Math.min(W*.6,H*1.25),ph=H*.74,px=(W-pw)/2,py=H*.16;
@@ -1510,7 +1580,7 @@ function checkDone(cu){
   if(!(o.pizzaDone&&(!o.sticks||o.sticksDone)&&(!o.drink||o.drinkDone)))return;
   const sc=[o.pizzaScore];if(o.sticks)sc.push(o.sticksScore);if(o.drink)sc.push(o.drinkScore);
   const avg=sc.reduce((a,b)=>a+b,0)/sc.length,stars=Math.max(1,Math.round(avg*5));
-  cu.pay=(o.pizzaPay|0)+(o.sidePay|0)+(o.drinkPay|0);cu.mood=Art.moodFor(stars);cu.state='eat';cu.t0=S.t;
+  cu.pay=Math.round(((o.pizzaPay|0)+(o.sidePay|0)+(o.drinkPay|0))*(owns('tipjar')?1.15:1));cu.mood=Art.moodFor(stars);cu.state='eat';cu.t0=S.t;
   S.stats.served++;S.stats.stars+=stars;
   S.orders=S.orders.filter(x=>x!==o);
   S.benji={mood:stars>=5?'excited':stars>=4?'happy':stars<=2?'sad':'idle',until:S.t+4};
