@@ -582,7 +582,7 @@ function drop(cancel){
   hud();saveAll();req()}
 
 // ---------- tools ----------
-$('#cEdge').innerHTML=`<i>${IC.edge}</i>Edges`;$('#cGhost').innerHTML=`<i>${IC.ghost}</i>Ghost`;$('#cPeek').innerHTML=`<i>${IC.eye}</i>Peek`;
+$('#cEdge').innerHTML=`<i>${IC.edge}</i>Edges`;$('#cGhost').innerHTML=`<i>${IC.ghost}</i>Guide`;$('#cPeek').innerHTML=`<i>${IC.eye}</i>Peek`;
 $('#fit').innerHTML=IC.fit+'Fit';
 $('#cEdge').onclick=()=>{if(!ready)return;const st=P.state;trayGoal=null;
   if(!st.edges&&!st.order.some(i=>st.st[i]===0&&P.pieces[i].edge)){toastTip('All the edge pieces are out');return}
@@ -618,7 +618,7 @@ function howTo(){const o=sheet(`<h3>How to play</h3><ul class="how" style="margi
   <li><span class="k3">${IC.up.replace('#ffd36b','#fff')}</span><div>Drag a piece <b>up</b> out of the tray and drop it near its spot. Close is good enough: it clicks right in.</div></li>
   <li><span class="k6">${IC.piece}</span><div>Not sure where it goes? Drop it anywhere on the board and come back to it. Drag it back to the tray to put it away.</div></li>
   <li><span class="k5">${IC.edge}</span><div><b>Edges</b> shows only the border pieces, a good way to start.</div></li>
-  <li><span class="k2">${IC.ghost}</span><div><b>Ghost</b> shows a faint copy of the picture on the board. <b>Peek</b> shows just the finished picture for a moment, like the front of the box.</div></li>
+  <li><span class="k2">${IC.ghost}</span><div><b>Guide</b> shows a faint copy of the picture on the board. <b>Peek</b> shows just the finished picture for a moment, like the front of the box.</div></li>
   <li><span class="k1">${IC.pinch}</span><div>On big puzzles, pinch with two fingers to zoom in. Drag the board to look around, and tap <b>Fit</b> to zoom back out.</div></li>
   <li><span class="k4">${IC.photo}</span><div><b>Your photos:</b> on the pictures screen, tap <b>Add a photo</b> to turn one of your own pictures into a puzzle. It's saved only on this phone, under your player.</div></li>
   <li><span class="k5">${IC.save}</span><div>Your puzzle saves as you go. Each picture keeps its own puzzle, so you can have a few going at once.</div></li></ul>
