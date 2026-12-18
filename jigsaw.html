@@ -456,6 +456,14 @@ function drawPieceAt(p,px,py,k,shadow){ // px,py = screen position of the piece 
   ctx.drawImage(p.bm,px-m*k,py-m*k,p.bm.width*k,p.bm.height*k);
   if(shadow)ctx.restore()}
 
+// Peek = the picture on the puzzle box: its own card on a plain backdrop, never lined up with the board, so it can't be matched spot for spot
+function drawPeek(){
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,regH);ctx.clip();
+  ctx.fillStyle='#14302d';ctx.fillRect(0,0,W,regH);
+  const top=54,s=Math.min(W*.66/P.SW,(regH-top-26)/P.SH),w=P.SW*s,h=P.SH*s,x=(W-w)/2,y=top+(regH-top-16-h)/2;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=20;ctx.shadowOffsetY=7;rr(ctx,x-7,y-7,w+14,h+14,9);ctx.fillStyle='#f5ecd7';ctx.fill();ctx.restore();
+  ctx.imageSmoothingQuality='high';ctx.drawImage(P.src,x,y,w,h);ctx.restore()}
+
 function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   if(!P||!P.pieces){syncArrows();return}
@@ -478,8 +486,8 @@ function draw(){
   for(const id of P.stack){if(dragging&&dragging.p.id===id)continue;const p=P.pieces[id];if(p.anim)continue;const lp=st.lp[id];drawPieceAt(p,bx+lp[0]*P.SW*k,by+lp[1]*P.SW*k,k,7)}
   // snap rings
   for(const r of rings){const a=(performance.now()-r.t0)/520,cx=bx+r.x*k,cy=by+r.y*k;ctx.beginPath();ctx.arc(cx,cy,(10+a*P.L*.7*k),0,7);ctx.strokeStyle=`rgba(255,226,140,${(1-a)*.9})`;ctx.lineWidth=3*(1-a)+1;ctx.stroke()}
-  if(peek){ctx.drawImage(P.src,bx,by,bw,bh)}
   ctx.restore();
+  if(peek)drawPeek();
   // tray panel
   ctx.save();rr(ctx,0,trayTop,W,H-trayTop+30,22);ctx.fillStyle='rgba(6,18,17,.55)';ctx.fill();
   ctx.beginPath();ctx.moveTo(22,trayTop+.5);ctx.lineTo(W-22,trayTop+.5);ctx.strokeStyle='rgba(255,255,255,.12)';ctx.stroke();
@@ -581,8 +589,8 @@ $('#cEdge').onclick=()=>{if(!ready)return;const st=P.state;trayGoal=null;
   st.edges=!st.edges;trayScroll=0;syncChips();saveAll();req()};
 $('#cGhost').onclick=()=>{if(!ready)return;P.state.ghost=!P.state.ghost;syncChips();saveAll();req()};
 $('#cPeek').onclick=()=>{if(!ready||done)return;peek?hidePeek():showPeek()};
-function showPeek(){peek=true;$('#peekLbl').hidden=false;$('#cPeek').classList.add('on');clearTimeout(peekT);peekT=setTimeout(hidePeek,3500);req()}
-function hidePeek(){peek=false;$('#peekLbl').hidden=true;$('#cPeek').classList.remove('on');clearTimeout(peekT);req()}
+function showPeek(){peek=true;$('#tip').style.visibility='hidden';$('#peekLbl').hidden=false;$('#cPeek').classList.add('on');clearTimeout(peekT);peekT=setTimeout(hidePeek,3500);req()}
+function hidePeek(){peek=false;$('#tip').style.visibility='';$('#peekLbl').hidden=true;$('#cPeek').classList.remove('on');clearTimeout(peekT);req()}
 $('#tL').innerHTML=IC.left;$('#tR').innerHTML=IC.right;
 let trayGoal=null;
 const trayPage=d=>{trayV=0;trayGoal=clamp((trayGoal??trayScroll)+d*Math.max(CELL*2,W-90),0,trayMax());req()};
@@ -610,7 +618,7 @@ function howTo(){const o=sheet(`<h3>How to play</h3><ul class="how" style="margi
   <li><span class="k3">${IC.up.replace('#ffd36b','#fff')}</span><div>Drag a piece <b>up</b> out of the tray and drop it near its spot. Close is good enough: it clicks right in.</div></li>
   <li><span class="k6">${IC.piece}</span><div>Not sure where it goes? Drop it anywhere on the board and come back to it. Drag it back to the tray to put it away.</div></li>
   <li><span class="k5">${IC.edge}</span><div><b>Edges</b> shows only the border pieces, a good way to start.</div></li>
-  <li><span class="k2">${IC.ghost}</span><div><b>Ghost</b> shows a faint copy of the picture on the board. <b>Peek</b> shows the whole picture for a moment.</div></li>
+  <li><span class="k2">${IC.ghost}</span><div><b>Ghost</b> shows a faint copy of the picture on the board. <b>Peek</b> shows just the finished picture for a moment, like the front of the box.</div></li>
   <li><span class="k1">${IC.pinch}</span><div>On big puzzles, pinch with two fingers to zoom in. Drag the board to look around, and tap <b>Fit</b> to zoom back out.</div></li>
   <li><span class="k4">${IC.photo}</span><div><b>Your photos:</b> on the pictures screen, tap <b>Add a photo</b> to turn one of your own pictures into a puzzle. It's saved only on this phone, under your player.</div></li>
   <li><span class="k5">${IC.save}</span><div>Your puzzle saves as you go. Each picture keeps its own puzzle, so you can have a few going at once.</div></li></ul>
