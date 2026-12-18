@@ -720,6 +720,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <section id="climb" class="screen" style="background:#1a1238"><iframe id="climbFrame" title="Benji's Climb" allow="accelerometer; gyroscope; magnetometer" style="flex:1;width:100%;border:0;display:block;background:#1a1238"></iframe></section>
 <section id="chess" class="screen" style="background:#1d2433"><iframe id="chessFrame" title="Chess" style="flex:1;width:100%;border:0;display:block;background:#1d2433"></iframe></section>
 <section id="uno" class="screen" style="background:#1c1446"><iframe id="unoFrame" title="Uno" style="flex:1;width:100%;border:0;display:block;background:#1c1446"></iframe></section>
+<section id="gofish" class="screen" style="background:#0c4a80"><iframe id="gofishFrame" title="Reef Fish" style="flex:1;width:100%;border:0;display:block;background:#0c4a80"></iframe></section>
 <section id="checkers" class="screen" style="background:#14251c"><iframe id="ckFrame" title="Checkers" style="flex:1;width:100%;border:0;display:block;background:#14251c"></iframe></section>
 <section id="hs" class="screen">
   <div class="shade"></div>
@@ -1752,6 +1753,10 @@ const GAMES=[
    style:'background:linear-gradient(135deg,rgba(228,59,47,.95) 0%,rgba(243,150,21,.92) 34%,rgba(47,140,72,.92) 66%,rgba(31,96,210,.95) 100%);text-shadow:0 1px 3px rgba(0,0,0,.55)',
    icon:()=>UnoM.icon(),
    stats(){return UnoM.stats()}},
+  {id:'gofish',name:'Reef Fish',desc:'Go Fish with sea creatures — vs Benji, Gator, Owl and Otter, or 2 players',
+   style:'background:linear-gradient(160deg,rgba(63,192,214,.95),rgba(19,92,160,.95));text-shadow:0 1px 3px rgba(0,30,60,.55)',
+   beta:1,icon:()=>GfM.icon(),
+   stats(){return GfM.stats()}},
   {id:'gate',name:'Gate Dash',desc:'Dash through the airport and make your flight',
    style:'background:linear-gradient(160deg,rgba(52,64,86,.92),rgba(14,18,28,.94))',
    icon:()=>Gate.icon(),
@@ -1819,7 +1824,7 @@ const CATS=[
   {id:'main',name:'Main Attractions',chip:'🎪 Main',order:['swamp','patch','cabin','ranch']},
   {id:'puzzle',name:'Puzzles',chip:'🧩 Puzzles',order:['sort','blocks','2048','words','fireside','xword','jigsaw','mines','sudoku']},
   {id:'arcade',name:'Arcade',chip:'🕹️ Arcade',order:['snake','bounce','gate','copter','climb','veggie','hockey','land']},
-  {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','chess','checkers','c4','pool','ttt']}];
+  {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','gofish','chess','checkers','c4','pool','ttt']}];
 // a game can also set cat:'puzzle' etc. in GAMES; anything unlisted lands in Arcade
 const catOf=g=>g.cat||(CATS.find(c=>c.order.includes(g.id))||CATS[2]).id;
 let menuCat=null;const SHOW_CHIPS=false;
@@ -1888,8 +1893,8 @@ function go(id){
 function route(id){
   if(id===undefined)id=location.hash.slice(1);
   if(id)noteRecent(id);
-  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();Chess.close();Ck.close();Copter.close();Pool.close();HockeyM.close();Land.close();Sdk.close();Climb.close();FwM.close();JgM.close();XwM.close();Vc.close();
-  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='fireside')FwM.open();else if(id==='jigsaw')JgM.open();else if(id==='xword')XwM.open();else if(id==='veggie')Vc.open();else if(id==='scores')HS.open();else showMenu();
+  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();GfM.close();Chess.close();Ck.close();Copter.close();Pool.close();HockeyM.close();Land.close();Sdk.close();Climb.close();FwM.close();JgM.close();XwM.close();Vc.close();
+  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='gofish')GfM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='fireside')FwM.open();else if(id==='jigsaw')JgM.open();else if(id==='xword')XwM.open();else if(id==='veggie')Vc.open();else if(id==='scores')HS.open();else showMenu();
 }
 window.addEventListener('hashchange',()=>{if(!ANDROID)route()});
 window.addEventListener('popstate',()=>{
@@ -5188,6 +5193,20 @@ const UnoM=(()=>{
   };
 })();
 
+/* Reef Fish (Go Fish with sea creatures) lives in gofish.html (runs in a frame, like Uno); saves tg_gofish per player */
+const GfM=(()=>{
+  const scr=$('#gofish'),fr=$('#gofishFrame');let open=false;
+  const tot=d=>d&&d.sc?['easy','medium','hard'].reduce((a,k)=>[a[0]+((d.sc[k]||[0,0])[0]|0),a[1]+((d.sc[k]||[0,0])[1]|0)],[0,0]):[0,0];
+  return{
+    icon:()=>`<svg class="ico" viewBox="0 0 84 84"><defs><linearGradient id="gfiW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86c0ff"/><stop offset="1" stop-color="#2f62cf"/></linearGradient><linearGradient id="gfiC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb357"/><stop offset="1" stop-color="#ec5512"/></linearGradient></defs><g transform="rotate(-15 42 66)"><rect x="13" y="12" width="36" height="50" rx="6" fill="#fff"/><rect x="15.5" y="14.5" width="31" height="45" rx="4" fill="#6fdbe0"/><g transform="translate(14.5,25) scale(.33)"><path d="M22,50 L8,36 C5,34 3,37 4,40 L9,50 L4,60 C3,63 5,66 8,64Z" fill="url(#gfiC)" stroke="#1b1b25" stroke-width="3"/><ellipse cx="52" cy="50" rx="32" ry="21" fill="url(#gfiC)" stroke="#1b1b25" stroke-width="3"/><path d="M68,30 C63,42 63,58 68,70" stroke="#fff" stroke-width="9" fill="none"/><path d="M47,29 C52,42 52,58 47,71" stroke="#fff" stroke-width="10" fill="none"/><circle cx="78" cy="45" r="5" fill="#fff" stroke="#1b1b25" stroke-width="1.5"/><circle cx="79" cy="46" r="3" fill="#1b2130"/></g></g><g transform="rotate(13 42 66)"><rect x="35" y="14" width="36" height="50" rx="6" fill="#fff"/><rect x="37.5" y="16.5" width="31" height="45" rx="4" fill="#ffdc6a"/><g transform="translate(36,26) scale(.33)"><path d="M8,38 C6,36 3,38 5,41 L11,50 L5,60 C3,63 6,65 8,63 L18,55 C28,63 42,72 60,72 C80,72 92,64 92,52 C92,34 74,26 54,27 C36,28 25,38 18,45 Z" fill="url(#gfiW)" stroke="#1f4598" stroke-width="3"/><path d="M92,55 C90,66 78,72 60,72 C44,72 32,66 22,58 C44,64 74,64 92,55Z" fill="#eaf4ff"/><circle cx="76" cy="49" r="5.5" fill="#fff" stroke="#1d2a3a" stroke-width="1.5"/><circle cx="77" cy="50" r="3.4" fill="#1b2130"/><path d="M74,22 C72,14 66,12 61,14 M74,22 C76,14 82,12 87,14" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></g></g><circle cx="20" cy="70" r="4" fill="none" stroke="#fff" stroke-width="2" opacity=".85"/><circle cx="13" cy="62" r="2.5" fill="none" stroke="#fff" stroke-width="1.8" opacity=".85"/><circle cx="70" cy="74" r="3" fill="none" stroke="#fff" stroke-width="1.8" opacity=".85"/></svg>`,
+    stats(){const [w,p]=tot(store.get('tg_gofish',null));return w?`${w} win${w>1?'s':''}`:p?`${p} played`:'New!'},
+    row(g){const d=g('tg_gofish',null),[w,p]=tot(d);if(!w)return null;const h=d.sc.hard&&d.sc.hard[0]|0;return{v:w*1000+h,t:`${w} win${w>1?'s':''}`,s:h?`${h} vs Hard`:`${p} played`}},
+    open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
+      frSet(fr,'gofish.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
+  };
+})();
+
 const Chess=(()=>{
   const scr=$('#chess'),fr=$('#chessFrame');let open=false;
   const rec=g=>{const r=g('tg_chess_rec',null);if(!r)return null;const w=['easy','medium','hard'].reduce((a,k)=>a+((r[k]||[0])[0]|0),0);
@@ -5241,6 +5260,7 @@ const HS=(()=>{
     c4:g=>C4M.row(g),
     pool:g=>Pool.row(g),
     uno:g=>UnoM.row(g),
+    gofish:g=>GfM.row(g),
     chess:g=>Chess.row(g),
     checkers:g=>Ck.row(g),
     copter:g=>Copter.row(g),
