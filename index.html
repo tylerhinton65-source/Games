@@ -721,6 +721,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <section id="chess" class="screen" style="background:#1d2433"><iframe id="chessFrame" title="Chess" style="flex:1;width:100%;border:0;display:block;background:#1d2433"></iframe></section>
 <section id="uno" class="screen" style="background:#1c1446"><iframe id="unoFrame" title="Uno" style="flex:1;width:100%;border:0;display:block;background:#1c1446"></iframe></section>
 <section id="gofish" class="screen" style="background:#0c4a80"><iframe id="gofishFrame" title="Go Fish" style="flex:1;width:100%;border:0;display:block;background:#0c4a80"></iframe></section>
+<section id="mancala" class="screen" style="background:#17324a"><iframe id="mancalaFrame" title="Mancala" style="flex:1;width:100%;border:0;display:block;background:#17324a"></iframe></section>
 <section id="pizza" class="screen" style="background:#2a1a12"><iframe id="pizzaFrame" title="Pizza Lodge" style="flex:1;width:100%;border:0;display:block;background:#2a1a12"></iframe></section>
 <section id="checkers" class="screen" style="background:#14251c"><iframe id="ckFrame" title="Checkers" style="flex:1;width:100%;border:0;display:block;background:#14251c"></iframe></section>
 <section id="hs" class="screen">
@@ -1762,6 +1763,10 @@ const GAMES=[
    style:'background:linear-gradient(160deg,rgba(63,192,214,.95),rgba(19,92,160,.95));text-shadow:0 1px 3px rgba(0,30,60,.55)',
    beta:1,icon:()=>GfM.icon(),
    stats(){return GfM.stats()}},
+  {id:'mancala',name:'Mancala',desc:'Scoop, drop and steal stones — vs Benji, Gator or Owl, or 2 players',
+   style:'background:linear-gradient(160deg,rgba(37,184,174,.95),rgba(176,96,40,.95));text-shadow:0 1px 3px rgba(50,20,0,.55)',
+   beta:1,icon:()=>McM.icon(),
+   stats(){return McM.stats()}},
   {id:'gate',name:'Gate Dash',desc:'Dash through the airport and make your flight',
    style:'background:linear-gradient(160deg,rgba(52,64,86,.92),rgba(14,18,28,.94))',
    icon:()=>Gate.icon(),
@@ -1829,7 +1834,7 @@ const CATS=[
   {id:'main',name:'Main Attractions',chip:'🎪 Main',order:['swamp','patch','cabin','ranch','pizza']},
   {id:'puzzle',name:'Puzzles',chip:'🧩 Puzzles',order:['sort','blocks','2048','words','fireside','xword','jigsaw','mines','sudoku']},
   {id:'arcade',name:'Arcade',chip:'🕹️ Arcade',order:['snake','bounce','gate','copter','climb','veggie','hockey','land']},
-  {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','gofish','chess','checkers','c4','pool','ttt']}];
+  {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','gofish','chess','checkers','mancala','c4','pool','ttt']}];
 // a game can also set cat:'puzzle' etc. in GAMES; anything unlisted lands in Arcade
 const catOf=g=>g.cat||(CATS.find(c=>c.order.includes(g.id))||CATS[2]).id;
 let menuCat=null;const SHOW_CHIPS=false;
@@ -1898,8 +1903,8 @@ function go(id){
 function route(id){
   if(id===undefined)id=location.hash.slice(1);
   if(id)noteRecent(id);
-  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();GfM.close();PzM.close();Chess.close();Ck.close();Copter.close();Pool.close();HockeyM.close();Land.close();Sdk.close();Climb.close();FwM.close();JgM.close();XwM.close();Vc.close();
-  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='gofish')GfM.open();else if(id==='pizza')PzM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='fireside')FwM.open();else if(id==='jigsaw')JgM.open();else if(id==='xword')XwM.open();else if(id==='veggie')Vc.open();else if(id==='scores')HS.open();else showMenu();
+  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();GfM.close();McM.close();PzM.close();Chess.close();Ck.close();Copter.close();Pool.close();HockeyM.close();Land.close();Sdk.close();Climb.close();FwM.close();JgM.close();XwM.close();Vc.close();
+  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='gofish')GfM.open();else if(id==='mancala')McM.open();else if(id==='pizza')PzM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='fireside')FwM.open();else if(id==='jigsaw')JgM.open();else if(id==='xword')XwM.open();else if(id==='veggie')Vc.open();else if(id==='scores')HS.open();else showMenu();
 }
 window.addEventListener('hashchange',()=>{if(!ANDROID)route()});
 window.addEventListener('popstate',()=>{
@@ -5226,6 +5231,20 @@ const PzM=(()=>{
   };
 })();
 
+/* Mancala lives in mancala.html + mancala-art.js (runs in a frame, like Uno); saves tg_mancala per player */
+const McM=(()=>{
+  const scr=$('#mancala'),fr=$('#mancalaFrame');let open=false;
+  const tot=d=>{const r=d&&d.sc?['easy','medium','hard'].reduce((a,k)=>[a[0]+((d.sc[k]||[0,0])[0]|0),a[1]+((d.sc[k]||[0,0])[1]|0)],[0,0]):[0,0];r[1]+=d&&d.pp|0;return r};
+  return{
+    icon:()=>`<svg class="ico" viewBox="0 0 84 84"><defs><radialGradient id="mcIR" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffa3b0"/><stop offset=".55" stop-color="#ee2f52"/></radialGradient><radialGradient id="mcIB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ace0ff"/><stop offset=".55" stop-color="#2c8cf5"/></radialGradient><radialGradient id="mcIG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#aef7c4"/><stop offset=".55" stop-color="#1fc46c"/></radialGradient><radialGradient id="mcIO" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe09a"/><stop offset=".55" stop-color="#ff9a1f"/></radialGradient><radialGradient id="mcIP" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e0bcff"/><stop offset=".55" stop-color="#a052f2"/></radialGradient><linearGradient id="mcIw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6cb88"/><stop offset="1" stop-color="#c27a34"/></linearGradient></defs><g transform="rotate(-9 42 42)"><rect x="3" y="24" width="78" height="42" rx="13" fill="#6a3812"/><rect x="3" y="20" width="78" height="42" rx="13" fill="url(#mcIw)" stroke="#ffe9c0" stroke-width="1.6"/><rect x="7" y="27" width="11.5" height="29" rx="5.7" fill="#5a2e10" stroke="#ff9a78" stroke-width="1.5"/><rect x="65.5" y="27" width="11.5" height="29" rx="5.7" fill="#5a2e10" stroke="#4fe0d4" stroke-width="1.5"/><ellipse cx="27" cy="33" rx="6.6" ry="7.2" fill="#5a2e10" stroke="#ff9a78" stroke-width="1.5"/><ellipse cx="42" cy="33" rx="6.6" ry="7.2" fill="#5a2e10" stroke="#ff9a78" stroke-width="1.5"/><ellipse cx="57" cy="33" rx="6.6" ry="7.2" fill="#5a2e10" stroke="#ff9a78" stroke-width="1.5"/><ellipse cx="27" cy="52" rx="6.6" ry="7.2" fill="#5a2e10" stroke="#4fe0d4" stroke-width="1.5"/><ellipse cx="42" cy="52" rx="6.6" ry="7.2" fill="#5a2e10" stroke="#4fe0d4" stroke-width="1.5"/><ellipse cx="57" cy="52" rx="6.6" ry="7.2" fill="#5a2e10" stroke="#4fe0d4" stroke-width="1.5"/><circle cx="25" cy="31" r="3.7" fill="url(#mcIR)"/><circle cx="23.8" cy="29.6" r="1" fill="#fff" opacity=".9"/><circle cx="29.5" cy="35" r="3.7" fill="url(#mcIB)"/><circle cx="28.3" cy="33.6" r="1" fill="#fff" opacity=".9"/><circle cx="42" cy="33" r="3.7" fill="url(#mcIG)"/><circle cx="40.8" cy="31.6" r="1" fill="#fff" opacity=".9"/><circle cx="55" cy="31" r="3.7" fill="url(#mcIO)"/><circle cx="53.8" cy="29.6" r="1" fill="#fff" opacity=".9"/><circle cx="59" cy="35" r="3.7" fill="url(#mcIP)"/><circle cx="57.8" cy="33.6" r="1" fill="#fff" opacity=".9"/><circle cx="57" cy="30.5" r="3.7" fill="url(#mcIG)"/><circle cx="55.8" cy="29.1" r="1" fill="#fff" opacity=".9"/><circle cx="25.5" cy="54" r="3.7" fill="url(#mcIO)"/><circle cx="24.3" cy="52.6" r="1" fill="#fff" opacity=".9"/><circle cx="29.5" cy="50" r="3.7" fill="url(#mcIP)"/><circle cx="28.3" cy="48.6" r="1" fill="#fff" opacity=".9"/><circle cx="40" cy="50" r="3.7" fill="url(#mcIR)"/><circle cx="38.8" cy="48.6" r="1" fill="#fff" opacity=".9"/><circle cx="44.5" cy="52" r="3.7" fill="url(#mcIB)"/><circle cx="43.3" cy="50.6" r="1" fill="#fff" opacity=".9"/><circle cx="41" cy="55" r="3.7" fill="url(#mcIG)"/><circle cx="39.8" cy="53.6" r="1" fill="#fff" opacity=".9"/><circle cx="57" cy="52" r="3.7" fill="url(#mcIR)"/><circle cx="55.8" cy="50.6" r="1" fill="#fff" opacity=".9"/><circle cx="12.5" cy="34" r="3.7" fill="url(#mcIP)"/><circle cx="11.3" cy="32.6" r="1" fill="#fff" opacity=".9"/><circle cx="13" cy="42" r="3.7" fill="url(#mcIG)"/><circle cx="11.8" cy="40.6" r="1" fill="#fff" opacity=".9"/><circle cx="12.5" cy="50" r="3.7" fill="url(#mcIB)"/><circle cx="11.3" cy="48.6" r="1" fill="#fff" opacity=".9"/><circle cx="71.5" cy="36" r="3.7" fill="url(#mcIO)"/><circle cx="70.3" cy="34.6" r="1" fill="#fff" opacity=".9"/><circle cx="71.5" cy="44" r="3.7" fill="url(#mcIR)"/><circle cx="70.3" cy="42.6" r="1" fill="#fff" opacity=".9"/><circle cx="71" cy="51" r="3.7" fill="url(#mcIB)"/><circle cx="69.8" cy="49.6" r="1" fill="#fff" opacity=".9"/></g></svg>`,
+    stats(){const d=store.get('tg_mancala',null),[w,p]=tot(d);return d&&d.g?'Keep playing':w?`${w} win${w>1?'s':''}`:p?`${p} played`:'New!'},
+    row(g){const d=g('tg_mancala',null),[w,p]=tot(d);if(!w)return null;const h=d.sc.hard&&d.sc.hard[0]|0;return{v:w*1000+h,t:`${w} win${w>1?'s':''}`,s:h?`${h} vs Owl`:`${p} played`}},
+    open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
+      frSet(fr,'mancala.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
+  };
+})();
+
 const Chess=(()=>{
   const scr=$('#chess'),fr=$('#chessFrame');let open=false;
   const rec=g=>{const r=g('tg_chess_rec',null);if(!r)return null;const w=['easy','medium','hard'].reduce((a,k)=>a+((r[k]||[0])[0]|0),0);
@@ -5280,6 +5299,7 @@ const HS=(()=>{
     pool:g=>Pool.row(g),
     uno:g=>UnoM.row(g),
     gofish:g=>GfM.row(g),
+    mancala:g=>McM.row(g),
     pizza:g=>PzM.row(g),
     chess:g=>Chess.row(g),
     checkers:g=>Ck.row(g),
