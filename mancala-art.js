@@ -1,4 +1,5 @@
 'use strict';
+var MC_ART_V='6'; // must match MC_V in mancala.html: bump both on every change
 /* Mancala art: scenes, carved boards, stones and friends. Everything is drawn in code (no image files). Names start with mc. */
 const MC_TAU=Math.PI*2;
 function mcRnd(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}

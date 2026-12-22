@@ -722,7 +722,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <section id="uno" class="screen" style="background:#1c1446"><iframe id="unoFrame" title="Uno" style="flex:1;width:100%;border:0;display:block;background:#1c1446"></iframe></section>
 <section id="gofish" class="screen" style="background:#0c4a80"><iframe id="gofishFrame" title="Go Fish" style="flex:1;width:100%;border:0;display:block;background:#0c4a80"></iframe></section>
 <section id="gems" class="screen" style="background:#070a26"><iframe id="gemsFrame" title="Gem Drop" style="flex:1;width:100%;border:0;display:block;background:#070a26"></iframe></section>
-<section id="mancala" class="screen" style="background:#17324a"><iframe id="mancalaFrame" title="Mancala" style="flex:1;width:100%;border:0;display:block;background:#17324a"></iframe></section>
+<section id="mancala" class="screen" style="background:#2a160c"><iframe id="mancalaFrame" title="Mancala" style="flex:1;width:100%;border:0;display:block;background:#2a160c"></iframe></section>
 <section id="pizza" class="screen" style="background:#2a1a12"><iframe id="pizzaFrame" title="Pizza Lodge" style="flex:1;width:100%;border:0;display:block;background:#2a1a12"></iframe></section>
 <section id="checkers" class="screen" style="background:#14251c"><iframe id="ckFrame" title="Checkers" style="flex:1;width:100%;border:0;display:block;background:#14251c"></iframe></section>
 <section id="hs" class="screen">
@@ -5259,7 +5259,7 @@ const McM=(()=>{
     stats(){const d=store.get('tg_mancala',null),[w,p]=tot(d);return d&&d.g?'Keep playing':w?`${w} win${w>1?'s':''}`:p?`${p} played`:'New!'},
     row(g){const d=g('tg_mancala',null),[w,p]=tot(d);if(!w)return null;const h=d.sc.hard&&d.sc.hard[0]|0;return{v:w*1000+h,t:`${w} win${w>1?'s':''}`,s:h?`${h} vs Owl`:`${p} played`}},
     open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
-      frSet(fr,'mancala.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+      frSet(fr,'mancala.html?v=6'+(curPid?'&p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
     close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
   };
 })();
