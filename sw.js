@@ -1,9 +1,19 @@
 // Tyler's Games offline cache. Bump VERSION whenever you upload new files.
 const VERSION = 'tylers-games-v163';
+<<<<<<< Updated upstream
 const FILES = ['./', './index.html', './gatedash.html', './swamp.html', './chess.html', './checkers.html', './connect4.html', './uno.html', './gofish.html', './mancala.html', './mancala-art.js', './gems.html', './gems-art.js', './pizza.html', './pizza-art.js', './copter.html', './pool.html', './hockey.html', './clearland.html', './climb.html', './fireside.html', './fireside-words.js', './fireside-defs.js', './jigsaw.html', './jigsaw-scenes.js', './crossword.html', './crossword-puzzles.js', './swamp-music.js', './swamp-beach.js', './swamp-jungle.js', './swamp-volcano.js', './games/sudoku.js', './games/sudoku.css', './games/veggie-chop.js', './games/veggie-chop-art.js', './games/veggie-chop.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+=======
+const FILES = ['./', './index.html', './gatedash.html', './swamp.html', './chess.html', './checkers.html', './connect4.html', './uno.html', './gofish.html', './mancala.html', './mancala-art.js', './pizza.html', './pizza-art.js', './copter.html', './pool.html', './hockey.html', './clearland.html', './climb.html', './fireside.html', './fireside-words.js', './fireside-defs.js', './jigsaw.html', './jigsaw-scenes.js', './crossword.html', './crossword-puzzles.js', './swamp-music.js', './swamp-beach.js', './swamp-jungle.js', './swamp-volcano.js', './games/sudoku.js', './games/sudoku.css', './games/veggie-chop.js', './games/veggie-chop-art.js', './games/veggie-chop.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+>>>>>>> Stashed changes
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // save each file on its own, so one missing or slow file can't block the whole update
+  e.waitUntil(caches.open(VERSION).then(c => Promise.all(FILES.map(f => c.add(new Request(f, { cache: 'no-cache' })).catch(() => {})))).then(() => self.skipWaiting()));
+});
+
+// the app asks which version is running (for the Updates button)
+self.addEventListener('message', e => {
+  if (e.data && e.data.q === 'v' && e.ports && e.ports[0]) e.ports[0].postMessage({ v: VERSION });
 });
 
 self.addEventListener('activate', e => {
