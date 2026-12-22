@@ -721,6 +721,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <section id="chess" class="screen" style="background:#1d2433"><iframe id="chessFrame" title="Chess" style="flex:1;width:100%;border:0;display:block;background:#1d2433"></iframe></section>
 <section id="uno" class="screen" style="background:#1c1446"><iframe id="unoFrame" title="Uno" style="flex:1;width:100%;border:0;display:block;background:#1c1446"></iframe></section>
 <section id="gofish" class="screen" style="background:#0c4a80"><iframe id="gofishFrame" title="Go Fish" style="flex:1;width:100%;border:0;display:block;background:#0c4a80"></iframe></section>
+<section id="gems" class="screen" style="background:#070a26"><iframe id="gemsFrame" title="Gem Drop" style="flex:1;width:100%;border:0;display:block;background:#070a26"></iframe></section>
 <section id="mancala" class="screen" style="background:#17324a"><iframe id="mancalaFrame" title="Mancala" style="flex:1;width:100%;border:0;display:block;background:#17324a"></iframe></section>
 <section id="pizza" class="screen" style="background:#2a1a12"><iframe id="pizzaFrame" title="Pizza Lodge" style="flex:1;width:100%;border:0;display:block;background:#2a1a12"></iframe></section>
 <section id="checkers" class="screen" style="background:#14251c"><iframe id="ckFrame" title="Checkers" style="flex:1;width:100%;border:0;display:block;background:#14251c"></iframe></section>
@@ -1763,6 +1764,10 @@ const GAMES=[
    style:'background:linear-gradient(160deg,rgba(63,192,214,.95),rgba(19,92,160,.95));text-shadow:0 1px 3px rgba(0,30,60,.55)',
    beta:1,icon:()=>GfM.icon(),
    stats(){return GfM.stats()}},
+  {id:'gems',name:'Gem Drop',desc:'Swap and match sparkling gems: Chill, Rush or Dig for treasure',
+   style:'background:linear-gradient(160deg,rgba(64,120,255,.95),rgba(196,38,120,.95));text-shadow:0 1px 3px rgba(10,0,50,.55)',
+   beta:1,icon:()=>GmM.icon(),
+   stats(){return GmM.stats()}},
   {id:'mancala',name:'Mancala',desc:'Scoop, drop and steal stones — vs Otter, Gator or Owl, or 2 players',
    style:'background:linear-gradient(160deg,rgba(37,184,174,.95),rgba(176,96,40,.95));text-shadow:0 1px 3px rgba(50,20,0,.55)',
    beta:1,icon:()=>McM.icon(),
@@ -1832,7 +1837,7 @@ function noteRecent(id){if(!GAMES.some(g=>g.id===id))return;store.set('tg_recent
 const icoOf=g=>typeof g.icon==='function'?g.icon():g.icon;
 const CATS=[
   {id:'main',name:'Main Attractions',chip:'🎪 Main',order:['swamp','patch','cabin','ranch','pizza']},
-  {id:'puzzle',name:'Puzzles',chip:'🧩 Puzzles',order:['sort','blocks','2048','words','fireside','xword','jigsaw','mines','sudoku']},
+  {id:'puzzle',name:'Puzzles',chip:'🧩 Puzzles',order:['gems','sort','blocks','2048','words','fireside','xword','jigsaw','mines','sudoku']},
   {id:'arcade',name:'Arcade',chip:'🕹️ Arcade',order:['snake','bounce','gate','copter','climb','veggie','hockey','land']},
   {id:'board',name:'Board & Cards',chip:'♟️ Board & Cards',order:['solitaire','uno','gofish','chess','checkers','mancala','c4','pool','ttt']}];
 // a game can also set cat:'puzzle' etc. in GAMES; anything unlisted lands in Arcade
@@ -1903,8 +1908,8 @@ function go(id){
 function route(id){
   if(id===undefined)id=location.hash.slice(1);
   if(id)noteRecent(id);
-  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();GfM.close();McM.close();PzM.close();Chess.close();Ck.close();Copter.close();Pool.close();HockeyM.close();Land.close();Sdk.close();Climb.close();FwM.close();JgM.close();XwM.close();Vc.close();
-  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='gofish')GfM.open();else if(id==='mancala')McM.open();else if(id==='pizza')PzM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='fireside')FwM.open();else if(id==='jigsaw')JgM.open();else if(id==='xword')XwM.open();else if(id==='veggie')Vc.open();else if(id==='scores')HS.open();else showMenu();
+  Sol.close();Patch.close();Snake.close();Blocks.close();G48.close();Mines.close();Cabin.close();Sand.close();Bz.close();TTT.close();HS.close();Gate.close();Wd.close();Swamp.close();C4M.close();UnoM.close();GfM.close();McM.close();GmM.close();PzM.close();Chess.close();Ck.close();Copter.close();Pool.close();HockeyM.close();Land.close();Sdk.close();Climb.close();FwM.close();JgM.close();XwM.close();Vc.close();
+  if(id==='solitaire')Sol.open();else if(id==='patch')Patch.open();else if(id==='snake')Snake.open();else if(id==='blocks')Blocks.open();else if(id==='2048')G48.open();else if(id==='mines')Mines.open();else if(id==='cabin')Cabin.open();else if(id==='sort')Sand.open();else if(id==='bounce')Bz.open();else if(id==='ttt')TTT.open();else if(id==='gate')Gate.open();else if(id==='words')Wd.open();else if(id==='swamp')Swamp.open();else if(id==='c4')C4M.open();else if(id==='uno')UnoM.open();else if(id==='gofish')GfM.open();else if(id==='mancala')McM.open();else if(id==='gems')GmM.open();else if(id==='pizza')PzM.open();else if(id==='chess')Chess.open();else if(id==='checkers')Ck.open();else if(id==='copter')Copter.open();else if(id==='land')Land.open();else if(id==='pool')Pool.open();else if(id==='hockey')HockeyM.open();else if(id==='sudoku')Sdk.open();else if(id==='climb')Climb.open();else if(id==='fireside')FwM.open();else if(id==='jigsaw')JgM.open();else if(id==='xword')XwM.open();else if(id==='veggie')Vc.open();else if(id==='scores')HS.open();else showMenu();
 }
 window.addEventListener('hashchange',()=>{if(!ANDROID)route()});
 window.addEventListener('popstate',()=>{
@@ -5231,6 +5236,20 @@ const PzM=(()=>{
   };
 })();
 
+/* Gem Drop lives in gems.html + gems-art.js (runs in a frame, like Mancala); saves tg_gems per player */
+const GmM=(()=>{
+  const scr=$('#gems'),fr=$('#gemsFrame');let open=false;const f=n=>(n|0).toLocaleString('en-US');
+  const best=d=>d&&d.best?Math.max(d.best.chill|0,d.best.rush|0,d.best.dig|0):0;
+  return{
+    icon:()=>`<svg class="ico" viewBox="0 0 84 84"><polygon points="4.6,25.0 15.9,13.6 32.0,13.6 43.4,24.9 43.4,41.0 32.1,52.4 16.0,52.4 4.6,41.1" fill="#c50f30" stroke="#4a0414" stroke-width="4.5" stroke-linejoin="round"/><polygon points="4.6,25.0 15.9,13.6 19.6,22.3 13.3,28.6" fill="#ff5a72"/><polygon points="15.9,13.6 32.0,13.6 28.4,22.3 19.6,22.3" fill="#e01b3c"/><polygon points="32.0,13.6 43.4,24.9 34.7,28.6 28.4,22.3" fill="#a90a28"/><polygon points="43.4,24.9 43.4,41.0 34.7,37.4 34.7,28.6" fill="#c9122f"/><polygon points="43.4,41.0 32.1,52.4 28.4,43.7 34.7,37.4" fill="#ff5a72"/><polygon points="32.1,52.4 16.0,52.4 19.6,43.7 28.4,43.7" fill="#e01b3c"/><polygon points="16.0,52.4 4.6,41.1 13.3,37.4 19.6,43.7" fill="#a90a28"/><polygon points="4.6,41.1 4.6,25.0 13.3,28.6 13.3,37.4" fill="#c9122f"/><polygon points="13.3,28.6 19.6,22.3 28.4,22.3 34.7,28.6 34.7,37.4 28.4,43.7 19.6,43.7 13.3,37.4" fill="#ff3b58"/><polygon points="13.3,28.6 19.6,22.3 20.225,29.225" fill="#fff" opacity=".55"/><polygon points="60.0,12.0 78.2,22.5 78.2,43.5 60.0,54.0 41.8,43.5 41.8,22.5" fill="#1746d8" stroke="#071a5c" stroke-width="4.5" stroke-linejoin="round"/><polygon points="60.0,12.0 78.2,22.5 70.0,27.2 60.0,21.4" fill="#6fb0ff"/><polygon points="78.2,22.5 78.2,43.5 70.0,38.8 70.0,27.2" fill="#2f7bff"/><polygon points="78.2,43.5 60.0,54.0 60.0,44.5 70.0,38.8" fill="#1238b4"/><polygon points="60.0,54.0 41.8,43.5 50.0,38.8 60.0,44.5" fill="#1c53e0"/><polygon points="41.8,43.5 41.8,22.5 50.0,27.2 50.0,38.8" fill="#6fb0ff"/><polygon points="41.8,22.5 60.0,12.0 60.0,21.4 50.0,27.2" fill="#2f7bff"/><polygon points="60.0,21.4 70.0,27.2 70.0,38.8 60.0,44.5 50.0,38.8 50.0,27.2" fill="#3f8dff"/><polygon points="60.0,21.4 70.0,27.2 62.5,28.65" fill="#fff" opacity=".55"/><polygon points="20.3,39.5 42.0,27.0 63.7,39.5 63.7,64.5 42.0,77.0 20.3,64.5" fill="#e29a08" stroke="#5b2f05" stroke-width="4.5" stroke-linejoin="round"/><polygon points="20.3,39.5 42.0,27.0 42.0,38.2 30.1,45.1" fill="#fff0a0"/><polygon points="42.0,27.0 63.7,39.5 53.9,45.1 42.0,38.2" fill="#ffd447"/><polygon points="63.7,39.5 63.7,64.5 53.9,58.9 53.9,45.1" fill="#e39a10"/><polygon points="63.7,64.5 42.0,77.0 42.0,65.8 53.9,58.9" fill="#b86a04"/><polygon points="42.0,77.0 20.3,64.5 30.1,58.9 42.0,65.8" fill="#fff0a0"/><polygon points="20.3,64.5 20.3,39.5 30.1,45.1 30.1,58.9" fill="#ffd447"/><polygon points="30.1,45.1 42.0,38.2 53.9,45.1 53.9,58.9 42.0,65.8 30.1,58.9" fill="#ffc32b"/><polygon points="30.1,45.1 42.0,38.2 39.025,46.825" fill="#fff" opacity=".55"/><path d="M67 8l2.300 6.700L76 17l-6.700 2.300L67 26l-2.300-6.700L58 17l6.700-2.300z" fill="#fff"/></svg>`,
+    stats(){const d=store.get('tg_gems',null),b=best(d);return d&&(d.g||d.dg)?'Keep playing':b?'Best '+f(b):'New!'},
+    row(g){const d=g('tg_gems',null),b=best(d);if(!b)return null;const q=d.best;return{v:b,t:f(b),s:[['Chill',q.chill],['Rush',q.rush],['Dig',q.dig]].filter(x=>x[1]).map(x=>x[0]+' '+f(x[1])).join(' · ')}},
+    open(){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));scr.classList.add('on');open=true;
+      frSet(fr,'gems.html'+(curPid?'?p='+curPid:''));setTimeout(()=>{try{fr.focus()}catch(e){}},60)},
+    close(){if(!open)return;open=false;scr.classList.remove('on');frSet(fr,'about:blank')}
+  };
+})();
+
 /* Mancala lives in mancala.html + mancala-art.js (runs in a frame, like Uno); saves tg_mancala per player */
 const McM=(()=>{
   const scr=$('#mancala'),fr=$('#mancalaFrame');let open=false;
@@ -5300,6 +5319,7 @@ const HS=(()=>{
     uno:g=>UnoM.row(g),
     gofish:g=>GfM.row(g),
     mancala:g=>McM.row(g),
+    gems:g=>GmM.row(g),
     pizza:g=>PzM.row(g),
     chess:g=>Chess.row(g),
     checkers:g=>Ck.row(g),
