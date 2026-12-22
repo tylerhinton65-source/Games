@@ -720,7 +720,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <section id="climb" class="screen" style="background:#1a1238"><iframe id="climbFrame" title="Benji's Climb" allow="accelerometer; gyroscope; magnetometer" style="flex:1;width:100%;border:0;display:block;background:#1a1238"></iframe></section>
 <section id="chess" class="screen" style="background:#1d2433"><iframe id="chessFrame" title="Chess" style="flex:1;width:100%;border:0;display:block;background:#1d2433"></iframe></section>
 <section id="uno" class="screen" style="background:#1c1446"><iframe id="unoFrame" title="Uno" style="flex:1;width:100%;border:0;display:block;background:#1c1446"></iframe></section>
-<section id="gofish" class="screen" style="background:#0c4a80"><iframe id="gofishFrame" title="Reef Fish" style="flex:1;width:100%;border:0;display:block;background:#0c4a80"></iframe></section>
+<section id="gofish" class="screen" style="background:#0c4a80"><iframe id="gofishFrame" title="Go Fish" style="flex:1;width:100%;border:0;display:block;background:#0c4a80"></iframe></section>
 <section id="pizza" class="screen" style="background:#2a1a12"><iframe id="pizzaFrame" title="Pizza Lodge" style="flex:1;width:100%;border:0;display:block;background:#2a1a12"></iframe></section>
 <section id="checkers" class="screen" style="background:#14251c"><iframe id="ckFrame" title="Checkers" style="flex:1;width:100%;border:0;display:block;background:#14251c"></iframe></section>
 <section id="hs" class="screen">
@@ -1758,7 +1758,7 @@ const GAMES=[
    style:'background:linear-gradient(160deg,rgba(242,145,59,.96),rgba(158,48,30,.96));text-shadow:0 1px 3px rgba(60,20,5,.55)',
    beta:1,icon:()=>PzM.icon(),
    stats(){return PzM.stats()}},
-  {id:'gofish',name:'Reef Fish',desc:'Go Fish with sea creatures — vs Benji, Gator, Owl and Otter, or 2 players',
+  {id:'gofish',name:'Go Fish',desc:'Collect sea creatures, pairs or 4 of a kind — vs Benji, Gator, Owl and Otter, or 2 players',
    style:'background:linear-gradient(160deg,rgba(63,192,214,.95),rgba(19,92,160,.95));text-shadow:0 1px 3px rgba(0,30,60,.55)',
    beta:1,icon:()=>GfM.icon(),
    stats(){return GfM.stats()}},
@@ -5198,7 +5198,7 @@ const UnoM=(()=>{
   };
 })();
 
-/* Reef Fish (Go Fish with sea creatures) lives in gofish.html (runs in a frame, like Uno); saves tg_gofish per player */
+/* Go Fish (with sea creatures) lives in gofish.html (runs in a frame, like Uno); saves tg_gofish per player */
 const GfM=(()=>{
   const scr=$('#gofish'),fr=$('#gofishFrame');let open=false;
   const tot=d=>d&&d.sc?['easy','medium','hard'].reduce((a,k)=>[a[0]+((d.sc[k]||[0,0])[0]|0),a[1]+((d.sc[k]||[0,0])[1]|0)],[0,0]):[0,0];
