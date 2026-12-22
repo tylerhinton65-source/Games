@@ -67,7 +67,9 @@ svg{display:block}
 .card h2{margin:2px 0 6px;font-size:27px;font-weight:900;line-height:1.1}
 .big{display:block;width:100%;border-radius:15px;min-height:50px;padding:12px;margin:9px 0 0;font-weight:900;font-size:17px;box-shadow:0 5px 14px rgba(0,0,0,.3)}
 .r2{display:flex;gap:9px;margin-top:9px}
-.small{flex:1;border-radius:13px;min-height:46px;padding:8px;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 4px 12px rgba(0,0,0,.28)}
+.small{flex:1;border-radius:13px;min-height:46px;padding:8px;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);box-shadow:0 3px 10px rgba(0,0,0,.22)}
+.small.gold{border:0;font-weight:900;background:linear-gradient(170deg,#ffd166,#f0a020);color:#3a2200}.small{white-space:nowrap}.small:active{background:rgba(255,255,255,.18)}
+.small svg{opacity:.9}
 .small svg{width:19px;height:19px}
 .vs{display:flex;align-items:center;justify-content:center;gap:16px;margin:10px 0 4px}
 .vs>div{flex:1;min-width:0}.vs .av{width:74px;height:74px;margin:0 auto 6px;font-size:34px}
@@ -139,11 +141,12 @@ $('#defs').innerHTML=MC_DEFS;
 // Saves follow Tyler's Games players: player 0 uses plain keys, others get a "p<id>:" prefix (?p=<id>).
 const PID=(()=>{try{return new URLSearchParams(location.search).get('p')}catch(e){return null}})();
 const KEY=(PID&&PID!=='0'?'p'+PID+':':'')+'tg_mancala';
-const S=Object.assign({sc:{},pp:0,best:0,stones:'glass',scene:'lake',mute:0,how:0,g:null},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}})());
+const S=Object.assign({sc:{},pp:0,best:0,stones:'glass',scene:'den',mute:0,how:0,g:null},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}})());
+if((S.v|0)<2){if(S.scene==='lake')S.scene='den';S.v=2}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const PL=(()=>{try{const o=JSON.parse(localStorage.getItem('tg_players'));return o&&Array.isArray(o.list)?o.list:[]}catch(e){return[]}})();
 const ME=(()=>{const p=PL.find(p=>String(p.id)===String(PID||0));return p&&p.name||'You'})();
-const FOES={easy:{n:'Benji',l:'Easy',a:'benji',c:'green'},medium:{n:'Gator',l:'Medium',a:'gator',c:'amber'},hard:{n:'Owl',l:'Hard',a:'owl',c:'coral'}};
+const FOES={easy:{n:'Otter',l:'Easy',a:'otter',c:'green'},medium:{n:'Gator',l:'Medium',a:'gator',c:'amber'},hard:{n:'Owl',l:'Hard',a:'owl',c:'coral'}};
 const wins=()=>['easy','medium','hard'].reduce((a,k)=>a+((S.sc[k]||[0])[0]|0),0)+(S.pp|0);
 const ICON={on:'<svg viewBox="0 0 24 24"><path d="M3 9.5v5h4l5.5 4.5V5L7 9.5z" fill="#fff"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',off:'<svg viewBox="0 0 24 24"><path d="M3 9.5v5h4l5.5 4.5V5L7 9.5z" fill="#fff"/><path d="m16 9.5 5 5m0-5-5 5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>'};
 
@@ -158,8 +161,7 @@ const chime=()=>{tone(784,0,.45,.2);tone(1175,.05,.5,.14)},again=()=>[659,880,11
 /* ---------- canvas world ---------- */
 const cv=$('#cv'),cx=cv.getContext('2d');
 let W=0,H=0,D=1,mode='title',SC=null,sceneBg=null,sceneFr=null,sceneSt=null,GE=null,bd=null,BX=0,BY=0,spr=[],stones=[],fx=[],txt=[],T=0,press=null,hop=[],speed=1,baked=null,tBack=null,tFront=null;
-const A={};for(const k of ['benji','gator','owl'])A[k]=svgImg(MC_ART[k](),300);
-A.sit=svgImg(`<svg viewBox="-45 -122 90 126">${MC_ART.benjiSit()}</svg>`,420);
+const A={};for(const k of ['otter','gator','owl'])A[k]=svgImg(MC_ART[k](),300);
 function svgImg(s,px){const vb=s.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number),im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${px*vb[2]/vb[3]}" height="${px}" `).replace('>','><defs>'+MC_DEFS+'</defs>'));im.k=vb[2]/vb[3];return im}
 function makeScene(){SC=MC_SCENES.find(s=>s.id===S.scene)||MC_SCENES[0];sceneBg=mcCv(W*D,H*D);const c=sceneBg.getContext('2d');c.scale(D,D);const I=SC.draw(c,W,H,D);sceneFr=null;if(SC.front){sceneFr=mcCv(W*D,H*D);const f=sceneFr.getContext('2d');f.scale(D,D);SC.front(f,W,H)}sceneSt=SC.init(W,H,D,I)}
 const app=$('#app');let ROT=0,SA={},VW=0,VH=0,LK='';
@@ -217,15 +219,16 @@ function drawTitle(c){const pb=box($('.panel')),lo=box($('.tag')).b,x0=SA.l+16,x
   const nu=key!==tKey;if(nu){tKey=key;const G=mcGeom(720,250);tBoard={G,cv:mcBoard(G,SC.wood,D,'#25b8ae','#f0704a')};tStones=mcStoneSet(S.stones,G.r*1.1,D)}
   const G=tBoard.G,s=bw/G.bw,bh=G.bh*s*k,th=13,cxx=(x0+x1)/2,cy=H-SA.b-bh/2-th-20,ch=Math.min(cy-bh*.3-lo-4,150,bw*.31);
   const full=c;if(nu){tBack=mcCv(W*D,H*D);c=tBack.getContext('2d');c.scale(D,D);
-  // blanket
+  // blanket (outdoor scenes only)
+  if(!SC.table){
   const q=[[cxx-bw*.5,cy-bh*.68],[cxx+bw*.5,cy-bh*.68],[cxx+bw*.57,cy+bh*.5+th+14],[cxx-bw*.57,cy+bh*.5+th+14]];c.save();c.beginPath();q.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=10*D;c.shadowOffsetY=4*D;c.fillStyle='#fdf3e2';c.fill();c.shadowColor='transparent';c.clip();
   const L=(a,b,t)=>a+(b-a)*t,y0=q[0][1],y1=q[2][1];for(let i=0;i<14;i+=2){c.fillStyle='rgba(214,48,60,.62)';c.beginPath();c.moveTo(L(q[0][0],q[1][0],i/14),y0);c.lineTo(L(q[0][0],q[1][0],(i+1)/14),y0);c.lineTo(L(q[3][0],q[2][0],(i+1)/14),y1);c.lineTo(L(q[3][0],q[2][0],i/14),y1);c.fill()}
-  for(let i=0;i<8;i+=2){const a=Math.pow(i/8,1.15),b=Math.pow((i+1)/8,1.15);c.fillRect(0,L(y0,y1,a),W,L(y0,y1,b)-L(y0,y1,a))}c.restore();c=full}
+  for(let i=0;i<8;i+=2){const a=Math.pow(i/8,1.15),b=Math.pow((i+1)/8,1.15);c.fillRect(0,L(y0,y1,a),W,L(y0,y1,b)-L(y0,y1,a))}c.restore();}c=full}
   c.drawImage(tBack,0,0,W,H);
   // friends
   const bob=p=>Math.sin(T*1.6+p)*2.2,base=cy-bh*.4,im=(a,x,y,h,flip)=>{if(!a.complete||!a.naturalWidth)return;const w=h*a.k;c.save();c.translate(x,y);if(flip)c.scale(-1,1);c.drawImage(a,-w/2,-h,w,h);c.restore()};
   c.fillStyle='rgba(0,0,0,.22)';for(const d of [-.3,0,.3]){mcEll(c,cxx+d*bw,base+2,ch*.34,7);c.fill()}
-  im(A.owl,cxx-bw*.29,base+ch*.1+bob(2),ch*.8);im(A.gator,cxx+bw*.3,base+ch*.12+bob(4),ch*.84,true);im(A.sit,cxx,base+ch*.12+bob(0)*.6,ch*1.12);
+  im(A.owl,cxx-bw*.29,base+ch*.1+bob(2),ch*.8);im(A.gator,cxx+bw*.3,base+ch*.12+bob(4),ch*.84,true);im(A.otter,cxx,base+ch*.14+bob(0),ch*.9);
   // board, tipped back
   if(nu){tFront=mcCv(W*D,H*D);c=tFront.getContext('2d');c.scale(D,D);
   const w=MC_WOOD[SC.wood],R=Math.min(G.u*.62,G.bh*.2)*s;c.save();c.translate(cxx,cy);const slab=(o,f)=>{c.save();c.translate(0,o);c.scale(1,k);c.fillStyle=f;mcRR(c,-bw/2,-G.bh*s/2,bw,G.bh*s,R);c.fill();c.restore()};
@@ -252,7 +255,7 @@ function turnUI(){$('#p0').classList.toggle('on',!g.over&&g.t===0);$('#p1').clas
 function shown(){for(const s of [0,1]){const e=$(`#p${s} em`);if(e)e.textContent=cnt(ENG.store(s))}}
 let sayT=0;function say(t){const e=$('#p1 .say');if(!e||g.m==='pp')return;e.textContent=t;e.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>e.classList.remove('on'),1500)}
 const pick=a=>a[(Math.random()*a.length)|0];
-const LINE={cap:{benji:['Fetch!','Mine! Woof!'],gator:['Chomp!','Snapped ’em up!'],owl:['Hoo-ray!','Planned that.']},hit:{benji:['Hey! Woof!','Aw, my stones!'],gator:['Well, dang.','Oh, snap!'],owl:['Hoo did that?!','Clever.']},go:{benji:['Again, again!'],gator:['Still hungry!'],owl:['One more.']}};
+const LINE={cap:{otter:['Splash! Mine!','Ooh, shiny!'],gator:['Chomp!','Snapped ’em up!'],owl:['Hoo-ray!','Planned that.']},hit:{otter:['Hey! My pebbles!','Aw, nuts.'],gator:['Well, dang.','Oh, snap!'],owl:['Hoo did that?!','Clever.']},go:{otter:['Again, again!'],gator:['Still hungry!'],owl:['One more.']}};
 function start(m,n2){run++;busy=false;const first=m==='pp'&&S.lastFirst===0&&S.lastM==='pp'?1:0;S.lastFirst=first;S.lastM=m;g=S.g={m,n2,b:ENG.fresh(),t:first,h:[]};save();enter();if(!S.how){S.how=1;save();openHow(true)}}
 function enter(){mode='game';$('#title').hidden=true;$('#hud').hidden=false;$('#ov').innerHTML='';press=null;fx=[];txt=[];plates();makeBoard();setup(g.b);go2()}
 function go2(){turnUI();if(g.over){finish(true);return}if(g.m!=='pp'&&g.t===1)foe()}
@@ -284,7 +287,7 @@ function finish(again2){turnUI();const a=g.b[6],b=g.b[13],n=names(),vs=g.m!=='pp
   const h=w<0?'It’s a tie!':vs?(w?`${n[1]} wins this one`:'You win!'):`${esc(n[w])} wins!`;
   ov(`<div class="card end"><div><h2>${h}</h2><div class="vs">${[0,1].map(s=>`<div class="${w===s?'w':''}">${face(s)}<em>${g.b[ENG.store(s)]}</em><span>${esc(n[s])}</span></div>`).join('')}</div></div><div>
    ${un.map(u=>`<div class="unl"><canvas data-th="${u.t}:${u.id}" width="126" height="126"></canvas><span><b>Unlocked!</b><br>${esc(u.name)} ${u.t==='st'?'stones':'scene'}</span></div>`).join('')}
-   <button class="big gold" data-a="re">Play again</button><div class="r2"><button class="small teal" data-a="title">Change game</button><button class="small blue" data-a="home">‹ Games</button></div></div></div>`);
+   <button class="big gold" data-a="re">Play again</button><div class="r2"><button class="small" data-a="title">${ICN.title}Change game</button><button class="small" data-a="home">${ICN.home}Games</button></div></div></div>`);
   const m=g.m,n2=g.n2;acts({re:()=>start(m,n2),title:toTitle,home:goHome})}
 
 /* ---------- menus ---------- */
@@ -294,7 +297,7 @@ function acts(m){$('#ov').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>
 function thumbs(root){root.querySelectorAll('canvas[data-th]').forEach(c=>{const [t,id]=c.dataset.th.split(':'),x=c.getContext('2d'),w=c.width,h=c.height;
   if(t==='st'){x.fillStyle=mcRG(x,w/2,h*.6,4,w/2,h/2,w*.62,[[0,'#c98f50'],[.7,'#7a4a20'],[1,'#4a2810']]);x.fillRect(0,0,w,h);const s=mcStoneSet(id,w*.17,1);[[.3,.3,0],[.7,.31,1],[.5,.52,2],[.28,.72,3],[.72,.72,4]].forEach(([a,b,k])=>{x.fillStyle='rgba(0,0,0,.35)';mcEll(x,w*a+2,h*b+w*.09,w*.16,w*.11);x.fill();x.drawImage(s[k],w*a-s[k].width/2,h*b-s[k].height/2)})}
   else{const q=MC_SCENES.find(s=>s.id===id),W2=640,H2=300,o=mcCv(W2,H2),y=o.getContext('2d'),I=q.draw(y,W2,H2,1),st=q.init(W2,H2,1,I);if(q.back)q.back(y,W2,H2,2,0,st);if(q.front)q.front(y,W2,H2);const sw=Math.min(W2,H2*w/h),sh=sw*h/w;x.drawImage(o,w===h?(id==='desert'?20:170):(W2-sw)/2,(H2-sh)/2,sw,sh,0,0,w,h)}})}
-const COL=[['#ff9a9f','#e02848'],['#ffd27a','#f07a10'],['#fff08a','#f2b90c'],['#a6f08c','#28a848'],['#8cf4ea','#0f9fa6'],['#a0d4ff','#2a74e4'],['#dcb4ff','#8a3ee0']];
+const COL=[['#e07a82','#9a2232'],['#e8ac6a','#a85a1c'],['#f0d080','#b8862a'],['#86c49c','#2a7a4e'],['#7cc6bc','#1a7a72'],['#86a8dc','#2a5298'],['#b496cc','#68348c']];
 $('#logo').innerHTML=[...'MANCALA'].map((l,i)=>`<span style="color:${COL[i][1]};background:none"><svg width="0" height="0"></svg>${l}</span>`).join('');
 // letters are colored like the stones: a light top and a deep bottom
 $('#logo').querySelectorAll('span').forEach((e,i)=>{e.style.cssText=`position:relative;color:${COL[i][1]}`;e.insertAdjacentHTML('beforeend',`<i style="position:absolute;inset:0;font-style:normal;-webkit-text-stroke:0;background:linear-gradient(180deg,${COL[i][0]} 18%,${COL[i][1]} 80%);-webkit-background-clip:text;background-clip:text;color:transparent">${'MANCALA'[i]}</i>`)});
@@ -314,16 +317,17 @@ function openPick(t){const L=t==='st'?MC_STONES:MC_SCENES,w=wins(),cur=t==='st'?
   $('#ov').querySelectorAll('.it').forEach(b=>b.onclick=()=>{if(t==='st')S.stones=b.dataset.id;else S.scene=b.dataset.id;save();if(t==='sc')makeScene();makeBoard();if(mode==='title')title();clack(4);openPick(t)});acts({ok:()=>{shut();if(mode==='game')pauseM()}})}
 function openHow(first){const P=(x,f,s)=>`<ellipse cx="${x}" cy="32" rx="11" ry="9" fill="#5c3216" stroke="${f}" stroke-width="2"/>${s}`,st=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="3.6" fill="${c}" stroke="#fff" stroke-opacity=".6" stroke-width=".8"/>`,T1='#25b8ae',T2='#f0704a';
   ov(`<div class="sheet"><div class="sh"><h3>How to play</h3><button class="small gold" data-a="ok">${first?'Got it!':'Done'}</button></div><div class="how">
-  <div><svg viewBox="0 0 74 54">${P(13,T1,'')}${P(37,T1,st(37,32,'#ff9a1f'))}${P(61,T1,st(61,32,'#2c8cf5'))}<path d="M13 20C20 4 30 6 35 18M39 18C44 6 54 6 60 18" stroke="#ffd166" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-dasharray="4 4"/></svg><span><b>Tap a bowl on your side</b> (the bottom row, teal). Its stones drop one by one, around to the right.</span></div>
-  <div><svg viewBox="0 0 74 54"><rect x="12" y="14" width="50" height="28" rx="14" fill="#5c3216" stroke="${T1}" stroke-width="2.4"/>${st(28,26,'#ee2f52')+st(38,32,'#1fc46c')+st(47,25,'#a052f2')+st(33,34,'#ff9a1f')}</svg><span>Most stones in your <b>store</b> wins. Yours is the big one on the right.</span></div>
+  <div><svg viewBox="0 0 74 54">${P(13,T1,'')}${P(37,T1,st(37,32,'#94501a'))}${P(61,T1,st(61,32,'#1f4488'))}<path d="M13 20C20 4 30 6 35 18M39 18C44 6 54 6 60 18" stroke="#ffd166" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-dasharray="4 4"/></svg><span><b>Tap a bowl on your side</b> (the bottom row, teal). Its stones drop one by one, around to the right.</span></div>
+  <div><svg viewBox="0 0 74 54"><rect x="12" y="14" width="50" height="28" rx="14" fill="#5c3216" stroke="${T1}" stroke-width="2.4"/>${st(28,26,'#8a1a2a')+st(38,32,'#1e6642')+st(47,25,'#5a2878')+st(33,34,'#94501a')}</svg><span>Most stones in your <b>store</b> wins. Yours is the big one on the right.</span></div>
   <div><svg viewBox="0 0 74 54"><rect x="12" y="20" width="50" height="26" rx="13" fill="#5c3216" stroke="${T1}" stroke-width="2.4"/>${st(37,33,'#ffd166')}<path d="M26 12a12 8 0 0 1 22 0" stroke="#ffd166" stroke-width="3" fill="none" stroke-linecap="round"/><path d="m43 11 6 3 1-7z" fill="#ffd166"/></svg><span>Last stone lands in your store? <b>Go again!</b></span></div>
-  <div><svg viewBox="0 0 74 54"><ellipse cx="18" cy="28" rx="14" ry="11" fill="#5c3216" stroke="${T1}" stroke-width="2"/>${st(18,28,'#ff9a1f')}<ellipse cx="56" cy="28" rx="14" ry="11" fill="#5c3216" stroke="${T2}" stroke-width="2"/>${st(51,26,'#2c8cf5')+st(59,24,'#ee2f52')+st(57,33,'#1fc46c')}<path d="M44 10H30m5-5-6 5 6 5" stroke="#ffd166" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Last stone lands in <b>your own empty bowl</b>? Steal everything across from it.</span></div>
-  <div><svg viewBox="0 0 74 54"><ellipse cx="37" cy="26" rx="22" ry="16" fill="#5c3216" stroke="#ffe066" stroke-width="3"/>${st(30,24,'#17c3c4')+st(41,21,'#ee2f52')+st(38,31,'#ff9a1f')}<path d="M44 50c-5-5-9-8-6-10 2-1 4 1 5 2V30c0-4 5-4 5 0v7c6 0 10 1 9 7l-2 8z" fill="#fff" stroke="#2a2236" stroke-width="1.4"/></svg><span><b>Press and hold</b> a bowl to see where you’ll land. Slide off to cancel.</span></div>
+  <div><svg viewBox="0 0 74 54"><ellipse cx="18" cy="28" rx="14" ry="11" fill="#5c3216" stroke="${T1}" stroke-width="2"/>${st(18,28,'#94501a')}<ellipse cx="56" cy="28" rx="14" ry="11" fill="#5c3216" stroke="${T2}" stroke-width="2"/>${st(51,26,'#1f4488')+st(59,24,'#8a1a2a')+st(57,33,'#1e6642')}<path d="M44 10H30m5-5-6 5 6 5" stroke="#ffd166" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Last stone lands in <b>your own empty bowl</b>? Steal everything across from it.</span></div>
+  <div><svg viewBox="0 0 74 54"><ellipse cx="37" cy="26" rx="22" ry="16" fill="#5c3216" stroke="#ffe066" stroke-width="3"/>${st(30,24,'#156c64')+st(41,21,'#8a1a2a')+st(38,31,'#94501a')}<path d="M44 50c-5-5-9-8-6-10 2-1 4 1 5 2V30c0-4 5-4 5 0v7c6 0 10 1 9 7l-2 8z" fill="#fff" stroke="#2a2236" stroke-width="1.4"/></svg><span><b>Press and hold</b> a bowl to see where you’ll land. Slide off to cancel.</span></div>
   </div></div>`,1);acts({ok:()=>{shut()}})}
-function pauseM(){press=null;ov(`<div class="card"><h2>Paused</h2><button class="big gold" data-a="ok">Resume</button><div class="r2"><button class="small coral" data-a="re">Start over</button><button class="small teal" data-a="title">Change game</button></div><div class="r2"><button class="small amber" data-a="st">Stones</button><button class="small green" data-a="sc">Scene</button>${ROT?'<button class="small coral" data-a="fl">Flip screen</button>':''}</div><div class="r2"><button class="small plum" data-snd></button><button class="small blue" data-a="home">‹ Games</button></div></div>`);snds();
+const ICN={re: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>`, title: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>`, st: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3.4"/><circle cx="16" cy="9" r="3.4"/><circle cx="12" cy="16" r="3.4"/></svg>`, sc: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l6-9 4 5 3-4 5 8z"/><circle cx="17" cy="6" r="2"/></svg>`, fl: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6M18 3v4h-4M6 21v-4h4"/></svg>`, home: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>`};
+function pauseM(){press=null;const B=(k,t)=>`<button class="small" data-a="${k}">${ICN[k]}${t}</button>`;ov(`<div class="card"><h2>Paused</h2><button class="big gold" data-a="ok">Resume</button><div class="r2">${B('re','Start over')}${B('title','Change game')}</div><div class="r2">${B('st','Stones')}${B('sc','Scene')}${ROT?B('fl','Flip'):''}</div><div class="r2"><button class="small" data-snd></button>${B('home','Games')}</div></div>`);snds();
   const m=g.m,n2=g.n2;acts({ok:shut,fl:flip,re:()=>start(m,n2),title:toTitle,st:()=>openPick('st'),sc:()=>openPick('sc'),home:goHome})}
 function openTwo(){snd();const o=PL.filter(p=>String(p.id)!==String(PID||0)&&p.name);if(!o.length)return start('pp','Player 2');const c=['coral','plum','green','amber','blue'];
-  ov(`<div class="sheet"><div class="sh"><h3>Who’s up against ${esc(ME)}?</h3><button class="small gold" data-a="x">Back</button></div><div class="names">${o.map((p,i)=>`<button class="small ${c[i%5]}" data-n="${esc(p.name)}">${esc(p.name)}</button>`).join('')}<button class="small teal" data-n="Player 2">Someone else</button></div></div>`,1);
+  ov(`<div class="sheet"><div class="sh"><h3>Who’s up against ${esc(ME)}?</h3><button class="small gold" data-a="x">Back</button></div><div class="names">${o.map((p,i)=>`<button class="small" data-n="${esc(p.name)}">${esc(p.name)}</button>`).join('')}<button class="small" data-n="Player 2">Someone else</button></div></div>`,1);
   acts({x:shut});$('#ov').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>start('pp',b.dataset.n))}
 $('#home').onclick=goHome;$('#two').onclick=openTwo;$('#chSt').onclick=()=>openPick('st');$('#chSc').onclick=()=>openPick('sc');$('#howB').onclick=()=>openHow();$('#helpB').onclick=()=>openHow();$('#pause').onclick=pauseM;$('#undo').onclick=undo;document.querySelectorAll('[data-flip]').forEach(b=>b.onclick=flip);addEventListener('orientationchange',()=>setTimeout(()=>layout(true),250));
 $('#cont').onclick=()=>{snd();g=S.g;g.h=g.h||[];run++;busy=false;enter()};
